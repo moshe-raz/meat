@@ -463,6 +463,9 @@ body:not(.mgr-mode) #mgrJoin, body.mgr-ro #mgrJoin { display: none !important; }
 .shr-sp .top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; } .shr-sp .top span { font-size: 16px; font-weight: 600; } .shr-sp .top b { font-size: 28px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; }
 .shr-m { height: 12px; border-radius: 99px; overflow: hidden; margin: 8px 0 6px; } .shr-m i { display: block; height: 100%; min-width: 3px; border-radius: 99px; } .shr-m.beef { background: #f3dce0; } .shr-m.poultry { background: #f1e4cc; }
 .shr-sp p { margin: 0; font-size: 14px; color: var(--muted); }
+.shr-sp ul { list-style: none; margin: 10px 0 0; padding: 0; } .shr-sp li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 15px; } .shr-sp li b { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.shr-edit { width: 100%; min-height: 48px; margin-top: 14px; border: 2px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font: 600 16px var(--font); cursor: pointer; }
+.jd-card .sp-items + .jd-btns { margin-top: 12px; } .jd-card #spPq { width: 100%; box-sizing: border-box; min-height: 46px; font-size: 16px; margin-bottom: 8px; } .jd-card .sp-items { max-height: 46vh; text-align: right; } .jd-card .sp-item { min-height: 48px; font-size: 16px; } .jd-card .sp-item input { width: 22px; height: 22px; } .jd-card .sp-item small { font-size: 13.5px; } .jd-card .shead { position: sticky; top: 0; font-size: 15px; }
 /* the daily chart: this week's bars, last week's mark */
 .sl-chart { padding: 16px 12px 12px; border-radius: 16px; }
 .sl-chart .leg { justify-content: flex-start; flex-wrap: wrap; font-size: 14px; margin: 0 2px 14px; } .sl-chart .leg span::before { width: 12px; height: 12px; background: var(--cc); } .sl-chart .leg span.l::before { width: 18px; height: 4px; border-radius: 2px; background: #8d8489; vertical-align: 3px; }
@@ -4537,9 +4540,37 @@ function isSimilarReport(old, neu) {
 }
 
 // ---- shares: beef against poultry, and the specials inside each. pairs = [[week, day], …]
+// specials this phone added, besides the area manager's list (only here: the ranking of the branches keeps the manager's list)
+let mySpecials = []; try { mySpecials = (JSON.parse(localStorage.getItem('mySpecials') || '[]') || []).filter(n => typeof n === 'string'); } catch (e) {}
+const spMgrList = () => (spPack && spPack.list) || [], spAll = () => [...new Set(spMgrList().concat(mySpecials))];
+const spIsPoultry = n => !!slPoultry({ n, dept: '' });
+let spPickQ = '', spPickSel = null;
+function spPickOpen() {
+  spPickSel = new Set(mySpecials); spPickQ = '';
+  const box = mgrDlg(`<h3>בחירת מיוחדים</h3><p>מסמנים פריטים מדוח המכר. הבחירה נשמרת בטלפון הזה, ומשפיעה על האחוזים אצלכם ולא על דירוג הסניפים.</p>
+    <input type="search" id="spPq" placeholder="חיפוש פריט" aria-label="חיפוש פריט" autocomplete="off"><div class="sp-items" id="spPl"></div>
+    <div class="jd-btns"><button type="button" class="btn" id="spPs">שמירה</button><button type="button" class="btn jd-close" id="spPx">ביטול</button></div>`);
+  const close = () => { box.hidden = true; };
+  document.getElementById('spPx').onclick = close;
+  document.getElementById('spPq').oninput = e => { spPickQ = e.target.value.trim(); spPickDraw(); };
+  document.getElementById('spPl').onchange = e => { const c = e.target; if (c.checked) spPickSel.add(c.dataset.n); else spPickSel.delete(c.dataset.n); c.closest('.sp-item').classList.toggle('on', c.checked); };
+  document.getElementById('spPs').onclick = () => {
+    mySpecials = [...spPickSel]; try { localStorage.setItem('mySpecials', JSON.stringify(mySpecials)); } catch (e) { storageWarn(e); }
+    close(); if (pageIs('sales')) slRenderSales(); if (pageIs('sp')) spRenderBranch(); showOk('✓ המיוחדים נשמרו');
+  };
+  spPickDraw();
+}
+function spPickDraw() {
+  const kg = {}, mgrs = new Set(spMgrList());
+  slWeekKeys().slice(-8).forEach(w => slIt(w).forEach(it => { if (!slIsLamb(it)) kg[it.n] = (kg[it.n] || 0) + it.d.reduce((a, v) => a + (v || 0), 0); }));
+  spAll().forEach(n => { if (!(n in kg)) kg[n] = 0; });
+  const names = Object.keys(kg).filter(n => !spPickQ || n.includes(spPickQ)).sort((a, b) => ((mgrs.has(b) || mySpecials.includes(b)) - (mgrs.has(a) || mySpecials.includes(a))) || kg[b] - kg[a]);
+  const group = (t, l) => l.length ? `<div class="shead">${t}</div>` + l.map(n => { const m = mgrs.has(n), on = m || spPickSel.has(n); return `<label class="sp-item${on ? ' on' : ''}"><input type="checkbox" data-n="${esc(n)}"${on ? ' checked' : ''}${m ? ' disabled' : ''}><span>${esc(n)}</span><small>${m ? 'של מנהל האזור' : Math.round(kg[n]) + ' ק״ג'}</small></label>`; }).join('') : '';
+  document.getElementById('spPl').innerHTML = group('בקר', names.filter(n => !spIsPoultry(n))) + group('עוף והודו', names.filter(spIsPoultry)) || `<p style="padding:12px;margin:0">${spPickQ ? 'לא נמצא פריט כזה.' : 'הפריטים יופיעו אחרי שתעלו דוח מכר.'}</p>`;
+}
 const SHR = [['beef', 'בקר'], ['chicken', 'עוף'], ['turkey', 'הודו'], ['lamb', 'כבש'], ['other', 'אחר']];
 function slShare(pairs) {
-  const kg = { beef: 0, chicken: 0, turkey: 0, lamb: 0, other: 0 }, sp = { beef: 0, poultry: 0 }, by = {}, list = new Set((spPack && spPack.list) || []);
+  const kg = { beef: 0, chicken: 0, turkey: 0, lamb: 0, other: 0 }, sp = { beef: 0, poultry: 0 }, items = { beef: {}, poultry: {} }, by = {}, list = new Set(spAll());
   pairs.forEach(([w, k]) => { (by[w] = by[w] || []).push(k); });
   let extra = 0;
   Object.keys(by).forEach(w => slIt(w).forEach(it => {
@@ -4548,14 +4579,15 @@ function slShare(pairs) {
     let c = { 'בקר': 'beef', 'עוף': 'chicken', 'הודו': 'turkey', 'כבש': 'lamb' }[top] || 'other';
     if (c === 'other' && (it.dept === '3' || it.dept === '4' || list.has(it.n))) { c = 'beef'; extra += v; } // a beef item that isn't matched to a product
     kg[c] += v;
-    if (list.has(it.n)) { if (c === 'beef') sp.beef += v; else if (c === 'chicken' || c === 'turkey') sp.poultry += v; }
+    const g = c === 'beef' ? 'beef' : c === 'chicken' || c === 'turkey' ? 'poultry' : ''; // chicken and turkey specials are counted together
+    if (g && list.has(it.n)) { sp[g] += v; items[g][it.n] = (items[g][it.n] || 0) + v; }
   }));
   Object.keys(kg).forEach(c => { kg[c] = Math.max(0, kg[c]); });
   const total = Object.values(kg).reduce((a, v) => a + v, 0);
   // whole percents that add up to 100
   const pct = {}, ex = Object.keys(kg).map(c => [c, total ? kg[c] / total * 100 : 0]); ex.forEach(([c, v]) => { pct[c] = Math.floor(v); });
   let left = total ? 100 - Object.values(pct).reduce((a, v) => a + v, 0) : 0; ex.slice().sort((a, b) => b[1] % 1 - a[1] % 1).forEach(([c]) => { if (left > 0) { pct[c]++; left--; } });
-  return { kg, pct, total, extra, sp, poultry: kg.chicken + kg.turkey };
+  return { kg, pct, total, extra, sp, items, poultry: kg.chicken + kg.turkey };
 }
 const shrKg = v => Math.round(v).toLocaleString('he-IL') + ' ק״ג', shrP = (s, c) => s.kg[c] > 0 && s.pct[c] < 1 ? 'פחות מ־1%' : s.pct[c] + '%';
 function shrSplitHtml(s, old, title) {
@@ -4567,18 +4599,19 @@ function shrSplitHtml(s, old, title) {
     <table><thead><tr><th scope="col">סוג</th><th scope="col">נמכר</th><th scope="col">חלק</th>${was ? '<th scope="col">שבוע קודם</th>' : ''}</tr></thead><tbody>${has.map(([c, n]) => `<tr><td><span class="sw c-${c}"></span>${n}${c === 'beef' && s.extra >= 1 ? `<small>כולל ${shrKg(s.extra)} שלא שויכו למוצר</small>` : ''}</td><td>${shrKg(s.kg[c])}</td><td class="p">${shrP(s, c)}</td>${was ? `<td>${shrP(was, c)}</td>` : ''}</tr>`).join('')}</tbody></table></section>`;
 }
 function shrSpecHtml(s, old, title) {
-  const list = (spPack && spPack.list) || [];
+  const list = spAll(), edit = '<button type="button" class="shr-edit" onclick="spPickOpen()">+ בחירת מיוחדים</button>';
   if (!s.total) return '';
   const head = `<section class="shr"><h3>המיוחדים</h3><p>${title}, לפי ק״ג</p>`;
-  if (!list.length) return head + '<p style="margin:0">עוד לא נבחרו מוצרים מיוחדים. מנהל האזור בוחר אותם במסך "מיוחדים", ואז האחוזים יופיעו כאן.</p></section>';
-  const pick = { beef: false, poultry: false }; list.forEach(n => { pick[slPoultry({ n, dept: '' }) ? 'poultry' : 'beef'] = true; });
+  if (!list.length) return head + '<p style="margin:0">עוד לא נבחרו מוצרים מיוחדים. בחרו אותם כאן, והאחוזים יופיעו.</p>' + edit + '</section>';
+  const pick = { beef: false, poultry: false }; list.forEach(n => { pick[spIsPoultry(n) ? 'poultry' : 'beef'] = true; });
+  const sold = k => { const l = Object.entries(s.items[k]).filter(x => x[1] > 0).sort((x, y) => y[1] - x[1]); return l.length ? `<ul>${l.map(([n, v]) => `<li><span>${esc(n)}</span><b>${r1(v)} ק״ג</b></li>`).join('')}</ul>` : ''; };
   const row = (k, name, of, all, oldAll) => {
-    if (!pick[k]) return `<div class="shr-sp"><div class="top"><span>${name}</span></div><p>אין ברשימה מיוחדים של ${of}. מנהל האזור יכול להוסיף אותם במסך "מיוחדים".</p></div>`;
+    if (!pick[k]) return `<div class="shr-sp"><div class="top"><span>${name}</span></div><p>עוד לא נבחרו מיוחדים של ${of}.</p></div>`;
     if (!all) return `<div class="shr-sp"><div class="top"><span>${name}</span></div><p>לא נמכר ${of} בזמן הזה.</p></div>`;
     const p = Math.max(0, s.sp[k]) / all * 100, o = oldAll ? Math.max(0, old.sp[k]) / oldAll * 100 : null;
-    return `<div class="shr-sp"><div class="top"><span>${name}</span><b>${p.toFixed(1)}%</b></div><div class="shr-m ${k}" role="img" aria-label="${p.toFixed(1)} אחוז"><i class="c-${k === 'beef' ? 'beef' : 'chicken'}" style="width:${p}%"></i></div><p>${shrKg(s.sp[k])} מתוך ${shrKg(all)}${o != null ? `. שבוע קודם: ${o.toFixed(1)}%` : ''}</p></div>`;
+    return `<div class="shr-sp"><div class="top"><span>${name}</span><b>${p.toFixed(1)}%</b></div><div class="shr-m ${k}" role="img" aria-label="${p.toFixed(1)} אחוז"><i class="c-${k === 'beef' ? 'beef' : 'chicken'}" style="width:${p}%"></i></div><p>${shrKg(s.sp[k])} מתוך ${shrKg(all)}${o != null ? `. שבוע קודם: ${o.toFixed(1)}%` : ''}</p>${sold(k)}</div>`;
   };
-  return head + row('beef', 'מיוחדים מתוך הבקר', 'בקר', s.kg.beef, old && old.kg.beef) + row('poultry', 'מיוחדים מתוך העופות', 'עוף והודו', s.poultry, old && old.poultry) + '</section>';
+  return head + row('beef', 'מיוחדים מתוך הבקר', 'בקר', s.kg.beef, old && old.kg.beef) + row('poultry', 'מיוחדים מתוך העוף וההודו', 'עוף והודו', s.poultry, old && old.poultry) + edit + '</section>';
 }
 
 // ---- sales: day / week / week so far
@@ -4964,13 +4997,18 @@ function spCompute(pack, period) {
 
 // this branch's specials inside its own beef and poultry, for the period on screen
 function spOwnShare(C) {
+  if (!C) { // no ranking yet: the latest reported week / month of this branch
+    const W = slWeekKeys().pop(); if (!W) return '';
+    const k = [5, 4, 3, 2, 1, 0].find(k => slIt(W).some(it => it.d[k] != null)) || 0, M = spDay(W, k).slice(0, 7);
+    C = { W, M, label: spPeriod === 'week' ? 'שבוע ' + spDm(W) + '–' + spDm(spDay(W, 5)) : SP_MONTHS[+M.slice(5) - 1] + ' ' + M.slice(0, 4) };
+  }
   const inP = spPeriod === 'week' ? w => w === C.W : (w, k) => spDay(w, k).slice(0, 7) === C.M, pairs = [];
-  Object.keys(slWeeks).forEach(w => [0, 1, 2, 3, 4, 5].forEach(k => { if (inP(w, k)) pairs.push([w, k]); }));
+  slWeekKeys().forEach(w => [0, 1, 2, 3, 4, 5].forEach(k => { if (inP(w, k)) pairs.push([w, k]); }));
   return pairs.length ? shrSpecHtml(slShare(pairs), null, 'הסניף שלכם, ' + esc(C.label)) : '';
 }
 function spHtml(pack, me, ctx) {
   const list = (pack && pack.list) || [];
-  if (!pack || !list.length) return `<div class="sp-empty"><b>🏆 עוד אין רשימת מיוחדים</b><br>${ctx === 'mgr' ? 'בוחרים כאן למעלה אילו פריטים מדוח המכר נחשבים מיוחדים, ואז כל הסניפים שלך רואים את הדירוג.' : 'מנהל האזור צריך לבחור באפליקציה אילו מוצרים נחשבים מיוחדים. אחרי זה יופיע כאן הדירוג של הסניפים.'}</div>`;
+  if (!pack || !list.length) return `<div class="sp-empty"><b>🏆 עוד אין דירוג סניפים</b><br>${ctx === 'mgr' ? 'בוחרים כאן למעלה אילו פריטים מדוח המכר נחשבים מיוחדים, ואז כל הסניפים שלך רואים את הדירוג.' : 'הדירוג יופיע אחרי שמנהל האזור יבחר מיוחדים באפליקציה שלו. האחוזים של הסניף שלכם מופיעים כאן למטה, אחרי שמעלים דוח מכר.'}</div>`;
   const C = spCompute(pack, spPeriod);
   if (!C || !C.rows.length) return `<div class="sp-empty"><b>🏆 עוד אין מכר להשוואה</b><br>הדירוג יופיע אחרי שהסניפים יעלו דוח מכר במסך "מכר והזמנה".</div>`;
   const R = C.rows, max = R[0].pct || 1, f1 = v => v.toFixed(1);
@@ -4978,13 +5016,14 @@ function spHtml(pack, me, ctx) {
   const cell = (r, i) => r ? `<div class="sp-place p${i}${r.b === me ? ' me' : ''}"><span class="ic">${['', '👑', '🥈', '🥉'][r.rank] || ''}</span><div class="who">${esc(r.b)}${cupTag(r.b)}</div>
     <div class="blk"><div class="rk">${r.rank}</div><div class="pc">${f1(r.pct)}%</div><div class="kg">${Math.round(r.kg)} ק״ג</div></div></div>` : '<div></div>';
   const mi = me ? R.findIndex(r => r.b === me) : -1;
+  const own = ctx === 'branch' ? spOwnShare(C) : '';
   let mine = '';
   if (me && mi >= 0) {
     const r = R[mi], tops = Object.keys(r.per).filter(n => r.per[n] > 0).sort((a, b) => r.per[b] - r.per[a]);
     mine = `<div class="sp-mine"><div class="n">${r.rank}</div><div class="t"><b>${esc(me)} · ${f1(r.pct)}%</b><br>${r.rank <= 3 ? `🏆 אתם על הפודיום · מקום ${r.rank} מתוך ${R.length}` : `מקום ${r.rank} מתוך ${R.length} · עוד ${f1(Math.max(0.1, R[2].pct - r.pct))}% לפודיום`}
       ${won(me) ? `<br><b class="sp-cupme">🏆 אתם אלופי ${C.cup.label}!</b>` : ''}
       <br><span class="sub">${Math.round(r.kg)} ק״ג מיוחדים מתוך ${Math.round(r.total)} ק״ג מכר</span></div></div>
-      ${tops.length ? `<h2 class="sp-h">המיוחדים אצלכם <small>${esc(C.label)}</small></h2><div class="sp-list">${tops.map(n => `<div class="sp-row two"><span class="name">${esc(n)}</span><span class="p">${f2(r.per[n])} ק״ג</span></div>`).join('')}</div>` : ''}`;
+      ${tops.length && !own ? `<h2 class="sp-h">המיוחדים אצלכם <small>${esc(C.label)}</small></h2><div class="sp-list">${tops.map(n => `<div class="sp-row two"><span class="name">${esc(n)}</span><span class="p">${f2(r.per[n])} ק״ג</span></div>`).join('')}</div>` : ''}`;
   } else if (me) mine = `<div class="sp-mine"><div class="n">–</div><div class="t"><b>${esc(me)}</b><br>אין לכם עוד מכר ב${spPeriod === 'week' ? 'שבוע הזה' : 'חודש הזה'} · מעלים דוח במסך "המכר"</div></div>`;
   const champs = list.filter(n => C.champ[n]).map(n => `<div class="sp-champ"><div class="prod">${esc(n)}</div><div class="br">🏅 ${esc(C.champ[n].b)}</div><div class="v">${f1(C.champ[n].s)}% מהמכר שלה · ${Math.round(C.champ[n].kg)} ק״ג</div></div>`).join('');
   const jumps = C.jumps.map(j => `<div class="sp-row jump${j.b === me ? ' me' : ''}"><span class="r">📈</span><span><b>${esc(j.b)}</b> · ${esc(j.n)}<br><span class="sub">${f2(j.now)} ק״ג במקום ${f2(j.avg)} בממוצע</span></span><span class="up">+${Math.round(j.up)}%</span></div>`).join('');
@@ -4992,7 +5031,7 @@ function spHtml(pack, me, ctx) {
     <p class="sp-sub">כמה מהמכר של המחלקה הם מוצרים מיוחדים · לפי ק״ג · ${esc(C.label)}</p>
     ${C.cup ? `<div class="sp-cup">🏆 אלוף ${C.cup.label}: <b>${C.cup.names.map(esc).join(', ')}</b></div>` : ''}
     <div class="sp-podium">${cell(R[1], 2)}${cell(R[0], 1)}${cell(R[2], 3)}</div><div class="sp-floor"></div>
-    ${mine}${ctx === 'branch' ? spOwnShare(C) : ''}
+    ${mine}${own}
     ${R.length > 3 ? `<h2 class="sp-h">כל הסניפים <small>אחוז מיוחדים מתוך כל המכר</small></h2><div class="sp-list">${R.slice(3).map((r, k) => `<div class="sp-row${r.b === me ? ' me' : ''}"><span class="r">${r.rank}</span><span class="name">${esc(r.b)}${cupTag(r.b)}</span><span class="bar"><i style="width:${Math.max(3, r.pct / max * 100)}%"></i></span><span class="p">${f1(r.pct)}%</span></div>`).join('')}</div>` : ''}
     ${C.missing.length ? `<p class="sp-sub">עוד לא העלו דוח ל${spPeriod === 'week' ? 'שבוע הזה' : 'חודש הזה'}: ${C.missing.map(esc).join(', ')}</p>` : ''}
     ${champs ? `<h2 class="sp-h">אלופים לפי מוצר <small>מי מכר הכי הרבה ביחס למכר שלו</small></h2><div class="sp-champs">${champs}</div>` : ''}
@@ -5006,7 +5045,8 @@ function spBind(el, rerender) {
 // ---------- in the branch: its own page in the bottom bar ----------
 function spRenderBranch() {
   const box = document.getElementById('spBox'); if (!box) return;
-  box.innerHTML = spHtml(spPack, branch && branch.name ? cleanName(branch.name) : '', 'branch');
+  const C = spPack && spMgrList().length ? spCompute(spPack, spPeriod) : null;
+  box.innerHTML = spHtml(spPack, branch && branch.name ? cleanName(branch.name) : '', 'branch') + (C && C.rows.length ? '' : spOwnShare(null)); // without a ranking the branch still sees its own
   spBind(box, spRenderBranch);
 }
 
