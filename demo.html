@@ -117,25 +117,32 @@
   .br-grid .pill { text-align: center; }
   #calcSteps { font-size: 13px; color: #555; min-height: 16px; margin-bottom: 6px; word-break: break-word; }
 
-/* ---------- opening screen: the scale weighs "בשר" and "מלאי" ---------- */
-#splash { position: fixed; inset: 0; z-index: 9999; overflow: hidden; color: #fff;
+/* ---------- opening screen: a steak tips the scale, brass weights bring it back, then the name ---------- */
+#splash { position: fixed; inset: 0; z-index: 9999; overflow: hidden; color: #fff; clip-path: inset(0);
   background: radial-gradient(90% 55% at 50% 38%, #a8313a 0%, #6e1a22 48%, #3d0c12 100%);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity .6s ease, transform .6s ease; }
-#splash::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(40% 26% at 50% 40%, rgba(255,214,140,.22), transparent 70%); }
+  display: flex; flex-direction: column; align-items: center; justify-content: center; }
 /* safety: the opening screen leaves by itself even if its script fails */
 #splash { animation: splashLeave .5s 7s forwards; }
 @keyframes splashLeave { to { opacity: 0; visibility: hidden; pointer-events: none; } }
-#splash.out { opacity: 0; transform: scale(1.04); pointer-events: none; }
-#splash svg { width: 100%; max-width: 400px; overflow: visible; position: relative; z-index: 1; shape-rendering: geometricPrecision; text-rendering: geometricPrecision; }
-#splash .lock { position: relative; z-index: 1; text-align: center; margin-top: -6px; }
-#splash .brand { font-family: 'Frank Ruhl Libre', 'David', serif; font-weight: 900; font-size: 34px; letter-spacing: .5px;
-  background: linear-gradient(180deg, #ffe8a0 0%, #f5d060 35%, #d4a017 60%, #b8860b 85%, #8b6914 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
-  opacity: 0; transform: translateY(10px); transition: opacity .7s ease, transform .7s ease; }
-#splash .rule { display: flex; align-items: center; gap: 10px; justify-content: center; margin: 6px 0 0; opacity: 0; transition: opacity .7s .2s; }
-#splash .rule i { display: block; height: 1px; width: 54px; background: linear-gradient(90deg, transparent, #e8c272, transparent); }
-#splash .rule span { font-size: 13px; letter-spacing: 2.5px; color: #f3e3c3; font-weight: 500; }
-#splash.done .brand { opacity: 1; transform: none; } #splash.done .rule { opacity: 1; }
-#splash .skip { position: absolute; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); left: 0; right: 0; text-align: center; color: rgba(243,227,195,.38); font-size: 11.5px; z-index: 1; }
+/* leaving: the screen shrinks into the app's own header */
+#splash::after { content: ''; position: absolute; inset: 0; background: var(--sp-head, #5f1520); opacity: 0; transition: opacity .3s ease; z-index: 2; }
+#splash.out { clip-path: inset(var(--sp-top, 0px) 0 var(--sp-bottom, 100%) 0); opacity: 0; transition: clip-path .5s cubic-bezier(.7, 0, .2, 1) .1s, opacity .2s ease .56s; pointer-events: none; }
+#splash.out::after { opacity: 1; }
+#splash svg { width: 100%; max-width: 430px; overflow: visible; position: relative; z-index: 1; }
+#splash .lock { position: relative; z-index: 1; text-align: center; margin-top: -4px; }
+#splash .brand { font-family: 'Frank Ruhl Libre', 'David', serif; font-weight: 900; font-size: 58px; line-height: 1.15; display: flex; justify-content: center; }
+#splash .brand span { display: block; padding: 0 1px; color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: linear-gradient(105deg, transparent 38%, #fffdf2 50%, transparent 62%), linear-gradient(180deg, #ffe8a0 0%, #f0c95a 45%, #c8942a 100%);
+  background-size: 300% 100%, 100% 100%; background-position: 120% 0, 0 0; background-repeat: no-repeat;
+  opacity: 0; transform: translateY(26px) scale(.94); }
+#splash.done .brand span { opacity: 1; transform: none; background-position: -20% 0, 0 0;
+  transition: opacity .28s ease, transform .5s cubic-bezier(.2, 1.3, .4, 1), background-position .8s ease .3s; transition-delay: calc(var(--i) * 60ms), calc(var(--i) * 60ms), calc(var(--i) * 60ms + 320ms); }
+#splash .rule { display: flex; align-items: center; gap: 12px; justify-content: center; margin: 4px 0 0; }
+#splash .rule i { display: block; height: 1.5px; width: 54px; background: #e8c272; transform: scaleX(0); transform-origin: 0 50%; } #splash .rule i:last-child { transform-origin: 100% 50%; }
+#splash .rule span { font-size: 16px; color: #f7e9cd; font-weight: 500; opacity: 0; }
+#splash.done .rule i { transform: none; transition: transform .45s cubic-bezier(.2, .8, .2, 1) .35s; } #splash.done .rule span { opacity: 1; transition: opacity .4s ease .35s; }
+#splash .skip { position: absolute; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); left: 0; right: 0; text-align: center; color: rgba(247,233,205,.72); font-size: 13px; z-index: 1; }
+#splash.quick .skip { display: none; }
 
 /* ---------- sales & order recommendation ---------- */
 #page-sales { --ok:#1b6b34; --ok-soft:#e3f4e8; --gold:#b8860b; --gold-soft:#fff6dc; }
@@ -937,24 +944,29 @@ body:not(.mgr-mode) #meatSelect, body:not(.mgr-mode) #typeSelect { display: none
         <radialGradient id="ball" cx=".35" cy=".3" r=".75">
           <stop offset="0" stop-color="#fffbe6"/><stop offset=".35" stop-color="#f0cd7a"/><stop offset="1" stop-color="#8a5c0f"/>
         </radialGradient>
-        <linearGradient id="wordGold" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#ffe8a0"/><stop offset=".25" stop-color="#f5d060"/><stop offset=".5" stop-color="#d4a017"/><stop offset=".75" stop-color="#b8860b"/><stop offset="1" stop-color="#8b6914"/>
-        </linearGradient>
         <radialGradient id="floor"><stop offset="0" stop-color="#14020a" stop-opacity=".6"/><stop offset="1" stop-color="#14020a" stop-opacity="0"/></radialGradient>
-        <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#1a0306" flood-opacity=".55"/></filter>
-        <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-        <g id="panShape">
+        <g id="panBack">
           <circle cx="0" cy="0" r="6" fill="none" stroke="url(#brassH)" stroke-width="3.5"/>
-          
-          <path d="M0 5 L-66 74 M0 5 L66 74" stroke="#d9a945" stroke-width="3.6" stroke-linecap="round" fill="none"/>
-          <path d="M-0.8 5 L-66.8 74 M0.8 5 L65.2 74" stroke="#fff1bf" stroke-width="1.1" stroke-linecap="round" fill="none" opacity=".8"/>
-          <path d="M-72 76 Q-70 106 0 108 Q70 106 72 76 Z" fill="url(#dish)"/>
-          <ellipse cx="0" cy="76" rx="72" ry="9" fill="url(#dishTop)" stroke="url(#brassH)" stroke-width="3"/>
-          <path d="M-54 92 Q0 100 54 92" stroke="rgba(255,240,190,.45)" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M0 5 L-66 74 M0 5 L66 74" stroke="#d9a945" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+          <path d="M-0.8 5 L-66.8 74 M0.8 5 L65.2 74" stroke="#fff1bf" stroke-width="1" stroke-linecap="round" fill="none" opacity=".8"/>
+          <ellipse cx="0" cy="76" rx="72" ry="10" fill="url(#dishTop)" stroke="url(#brassH)" stroke-width="3"/>
+        </g>
+        <g id="panFront">
+          <path d="M-73 76 A73 10 0 0 0 73 76 Q70 108 0 110 Q-70 108 -73 76 Z" fill="url(#dish)"/>
+          <path d="M-73 76 A73 10 0 0 0 73 76" fill="none" stroke="#f7dc95" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M-52 95 Q0 104 52 95" stroke="rgba(255,240,190,.45)" stroke-width="2" fill="none" stroke-linecap="round"/>
+        </g>
+        <radialGradient id="meat" cx=".42" cy=".3" r=".8"><stop offset="0" stop-color="#e5565a"/><stop offset=".55" stop-color="#c22f3a"/><stop offset="1" stop-color="#8f1c28"/></radialGradient>
+        <clipPath id="beamClip"><path d="M150 175 Q256 166 362 175 Q256 186 150 175 Z"/></clipPath>
+        <linearGradient id="shine"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        <g id="weight">
+          <path d="M-20 0 L-20 -25 Q-20 -30 -15 -30 L15 -30 Q20 -30 20 -25 L20 0 Q0 5 -20 0 Z" fill="url(#brassH)"/>
+          <ellipse cx="0" cy="-29" rx="18" ry="3.6" fill="#f7dc95"/><path d="M-20 -7 Q0 -2 20 -7" stroke="#7c520c" stroke-opacity=".55" stroke-width="1.4" fill="none"/>
+          <rect x="-4" y="-38" width="8" height="10" fill="url(#brassH)"/><circle cx="0" cy="-41" r="7" fill="url(#ball)"/>
         </g>
       </defs>
       <ellipse cx="256" cy="436" rx="150" ry="13" fill="url(#floor)"/>
-      <g>
+      <g id="scale" opacity="0"><g>
         <path d="M186 430 Q186 414 206 410 L306 410 Q326 414 326 430 Z" fill="url(#brassV)"/>
         <rect x="214" y="398" width="84" height="14" rx="5" fill="url(#brassH)"/>
         <path d="M232 400 Q240 378 248 372 L264 372 Q272 378 280 400 Z" fill="url(#brassH)"/>
@@ -965,18 +977,23 @@ body:not(.mgr-mode) #meatSelect, body:not(.mgr-mode) #typeSelect { display: none
       <g id="beam">
         <path d="M150 175 Q256 166 362 175 Q256 186 150 175 Z" fill="url(#brassV)"/>
         <path d="M156 172.5 Q256 165 356 172.5" stroke="rgba(255,248,215,.75)" stroke-width="1.6" fill="none"/>
+        <g clip-path="url(#beamClip)"><rect id="gleam" x="90" y="160" width="70" height="30" fill="url(#shine)" opacity="0"/></g>
         <circle cx="148" cy="175" r="7.5" fill="url(#ball)"/><circle cx="364" cy="175" r="7.5" fill="url(#ball)"/>
       </g>
       <circle cx="256" cy="174" r="11" fill="url(#ball)"/>
       <path d="M256 128 L262 150 L250 150 Z" fill="url(#brassH)"/>
       <circle cx="256" cy="154" r="9" fill="url(#ball)"/>
-      <g id="panR"><use href="#panShape"/></g>
-      <g id="panL"><use href="#panShape"/></g>
-      <g id="sparks"></g>
-      <text id="wR" text-anchor="middle" font-family="Frank Ruhl Libre, David, serif" font-weight="900" font-size="27" fill="url(#wordGold)" stroke="#3d0c12" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke">בשר</text>
-      <text id="wL" text-anchor="middle" font-family="Frank Ruhl Libre, David, serif" font-weight="900" font-size="27" fill="url(#wordGold)" stroke="#3d0c12" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke">מלאי</text>
+      <g id="panR"><use href="#panBack"/><g id="steak" visibility="hidden">
+          <path d="M-51 -10 C-54 6 -30 5 -8 5 C16 6 46 5 52 -9 L51 -18 L-51 -18 Z" fill="#8f1c28"/>
+          <path d="M-52 -17 C-55 -33 -35 -45 -13 -43 C3 -42 11 -49 29 -45 C50 -40 58 -27 52 -14 C45 -3 15 0 -8 -1 C-31 -2 -49 -5 -52 -17 Z" fill="#f6dfc2"/>
+          <path d="M-45 -18 C-47 -30 -32 -38 -13 -37 C4 -36 12 -42 28 -39 C44 -35 50 -26 46 -16 C40 -8 14 -6 -8 -7 C-28 -8 -43 -9 -45 -18 Z" fill="url(#meat)"/>
+          <g fill="none" stroke="#f8dcc4" stroke-linecap="round" stroke-width="2"><path d="M-35 -22 Q-26 -31 -13 -28 Q-6 -26 -2 -31"/><path d="M-27 -13 Q-14 -20 0 -15"/><path d="M9 -33 Q15 -23 10 -12"/><path d="M20 -31 Q31 -29 37 -20" /><path d="M20 -15 Q27 -18 32 -13" stroke-width="1.6"/></g>
+          <path d="M-36 -28 Q-26 -35 -14 -34" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2.4" stroke-linecap="round"/>
+        </g><use href="#panFront"/></g>
+      <g id="panL"><use href="#panBack"/><g id="w3" visibility="hidden"><use href="#weight" transform="scale(.62)"/></g><g id="w1" visibility="hidden"><use href="#weight" transform="scale(1.1)"/></g><g id="w2" visibility="hidden"><use href="#weight" transform="scale(.86)"/></g><use href="#panFront"/></g></g>
+      <g id="bits"></g>
     </svg>
-  <div class="lock"><div class="brand">גורמה</div><div class="rule"><i></i><span>שקילות בשר ומלאי</span><i></i></div></div>
+  <div class="lock"><div class="brand"><span style="--i:0">ג</span><span style="--i:1">ו</span><span style="--i:2">ר</span><span style="--i:3">מ</span><span style="--i:4">ה</span></div><div class="rule"><i></i><span>שקילות בשר ומלאי</span><i></i></div></div>
   <div class="skip">נגיעה במסך מדלגת</div>
 </div>
 <script>
@@ -995,69 +1012,71 @@ var demoLS = (function () {
 // The full animation once a day; on later opens the scale is already balanced and the screen leaves within a second.
 (() => {
   const today = new Date().toDateString();
-  let seen = ''; try { seen = demoLS.getItem('splashDay') || ''; demoLS.setItem('splashDay', today); } catch (e) {}
-  const quick = seen === today || matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const PIV = { x: 256, y: 175 }, HALF = 108;
-  const $ = id => document.getElementById(id);
-  const beam = $('beam'), panR = $('panR'), panL = $('panL'), wR = $('wR'), wL = $('wL'), splash = $('splash'), sparksG = $('sparks');
-  const SIT = 71;  // a word rests on the dish, just above its rim
-  const NS = 'http://www.w3.org/2000/svg';
-  let raf = 0, timers = [];
-  function run() {
-    cancelAnimationFrame(raf); timers.forEach(clearTimeout); timers = [];
-    splash.classList.remove('out', 'done'); sparksG.innerHTML = '';
-    let th = 0, vel = 0, sw = 0, swv = 0, t0 = performance.now(), last = t0;
-    const sparks = [];
-    const words = [
-      { el: wR, side: 1, at: 500, y: -70, v: 0, landed: false },   // בשר: right pan, first
-      { el: wL, side: -1, at: 1700, y: -70, v: 0, landed: false }  // מלאי: left pan, second
-    ];
-    
-    const burst = (x, y) => { for (let i = 0; i < 16; i++) {
-      const a = Math.PI + Math.random() * Math.PI, sp = 70 + Math.random() * 150, c = document.createElementNS(NS, 'circle');
-      c.setAttribute('r', (1 + Math.random() * 2.2).toFixed(1)); c.setAttribute('fill', i % 3 ? '#f5d060' : '#ffe8a0'); sparksG.appendChild(c);
-      sparks.push({ c, x: x + (Math.random() - .5) * 70, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1 }); } };
-    function frame(now) {
-      const dt = Math.min(0.032, (now - last) / 1000); last = now; const t = now - t0;
-      const onR = words[0].landed, onL = words[1].landed;
-      const target = onR && !onL ? 0.24 : 0;
-      const acc = -34 * (th - target) - (onR && onL ? 2.6 : 4) * vel;
-      vel += acc * dt; th += vel * dt;
-      swv += (-60 * sw - 5 * swv - acc * 0.9) * dt; sw += swv * dt;   // pans swing a little behind the beam
-      beam.setAttribute('transform', `rotate(${th * 180 / Math.PI} ${PIV.x} ${PIV.y})`);
-      const hook = s => ({ x: PIV.x + s * HALF * Math.cos(th), y: PIV.y + s * HALF * Math.sin(th) });
-      const r = hook(1), l = hook(-1), deg = sw * 180 / Math.PI;
-      panR.setAttribute('transform', `translate(${r.x} ${r.y}) rotate(${deg})`);
-      panL.setAttribute('transform', `translate(${l.x} ${l.y}) rotate(${deg})`);
-      words.forEach(w => {
-        const p = w.side > 0 ? r : l;
-        const rx = p.x - Math.sin(sw) * SIT, ry = p.y + Math.cos(sw) * SIT;
-        if (t < w.at) { w.el.setAttribute('opacity', 0); return; }
-        let y;
-        if (!w.landed) {
-          w.v += 2400 * dt; w.y += w.v * dt; y = w.y;
-          if (w.y >= ry) { w.landed = true; w.b = 1; vel += w.side * 2.1; swv += w.side * 1.2; burst(rx, ry); y = ry; }
-          w.el.setAttribute('opacity', Math.min(1, (t - w.at) / 160));
-        } else {
-          w.el.setAttribute('opacity', 1);
-          w.b = Math.max(0, w.b - dt * 3.2);
-          y = ry - Math.sin((1 - w.b) * Math.PI) * 9 * w.b;
-        }
-        w.el.setAttribute('x', w.landed ? rx : p.x); w.el.setAttribute('y', y);
-        w.el.setAttribute('transform', w.landed ? `rotate(${deg} ${rx} ${y})` : '');
-      });
-      sparks.forEach(s => { if (s.life <= 0) return; s.vy += 420 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt * 1.4;
-        s.c.setAttribute('cx', s.x); s.c.setAttribute('cy', s.y); s.c.setAttribute('opacity', Math.max(0, s.life)); });
-      if (t > 3200 && !splash.classList.contains('done')) splash.classList.add('done');
-      if (t < 5600) raf = requestAnimationFrame(frame);
+  let seen = ''; try { seen = demoLS.getItem('splashDay2') || ''; demoLS.setItem('splashDay2', today); } catch (e) {}
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, quick = seen === today || still;
+  const $ = id => document.getElementById(id), splash = $('splash'), bits = $('bits'), PIV = { x: 256, y: 175 }, HALF = 108, FALL = 380, FLOOR = 79;
+  // side 1 = right pan. Each landing pushes the beam (kick) and sets where it wants to rest (tilt)
+  const items = [
+    { el: $('steak'), side: 1, x: 0, y: 0, at: 950, kick: 2.6, tilt: .3, soft: .24, spin: -26, salt: 14 },
+    { el: $('w1'), side: -1, x: -24, y: 0, at: 1650, kick: 1.5, tilt: .16, soft: .07, spin: 0, salt: 5 },
+    { el: $('w2'), side: -1, x: 25, y: 0, at: 1980, kick: 1, tilt: .06, soft: .07, spin: 0, salt: 4 },
+    { el: $('w3'), side: -1, x: -24, y: -38, at: 2280, kick: .7, tilt: 0, soft: .07, spin: 0, salt: 3 }
+  ];
+  const DONE = 2700, LEAVE = 4300;
+  let raf = 0, th = 0, v = 0, target = 0, sw = quick ? 0 : .16, sv = 0, jolt = 0, jv = 0, last = 0, t0 = 0;
+  const grains = [];
+  function land(p, x, y) {
+    p.down = true; v += p.side * p.kick; target = p.tilt; sv += p.side * p.kick * .35; jv += p.kick * 34;
+    for (let i = 0; i < p.salt; i++) {
+      const c = document.createElementNS('http://www.w3.org/2000/svg', 'rect'), s = 2 + Math.random() * 2.6, a = -Math.PI * (.12 + Math.random() * .76), q = 90 + Math.random() * 170;
+      c.setAttribute('width', s); c.setAttribute('height', s); c.setAttribute('rx', .7); c.setAttribute('fill', p.side > 0 ? '#fff6e6' : '#f5d060'); bits.appendChild(c);
+      grains.push({ c, x: x + (Math.random() - .5) * 70, y: y - 14, vx: Math.cos(a) * q, vy: Math.sin(a) * q, r: Math.random() * 360, vr: (Math.random() - .5) * 700, life: 1 });
     }
-    if (quick) { words.forEach(w => { w.landed = true; w.b = 0; w.at = 0; }); splash.classList.add('done'); }
-    raf = requestAnimationFrame(frame);
-    timers.push(setTimeout(leave, quick ? 1100 : 4900));
   }
-  const leave = () => { if (splash.classList.contains('out')) return; splash.classList.add('out'); setTimeout(() => { cancelAnimationFrame(raf); splash.remove(); }, 650); };
+  function step(dt) { // small fixed steps, so a slow phone gives the same movement
+    const acc = -62 * (th - target) - 5.2 * v; v += acc * dt; th += v * dt;
+    sv += (-70 * sw - 3.6 * sv - acc * .55) * dt; sw += sv * dt;
+    jv += (-900 * jolt - 34 * jv) * dt; jolt += jv * dt;
+  }
+  function draw(t) {
+    const deg = sw * 57.3, hook = s => [PIV.x + s * HALF * Math.cos(th), PIV.y + s * HALF * Math.sin(th)];
+    $('beam').setAttribute('transform', `rotate(${th * 57.3} ${PIV.x} ${PIV.y})`);
+    [['panR', 1], ['panL', -1]].forEach(([id, s]) => { const [x, y] = hook(s); $(id).setAttribute('transform', `translate(${x} ${y}) rotate(${deg})`); });
+    const come = quick ? 1 : 1 - Math.pow(1 - Math.min(1, t / 520), 3);
+    $('scale').setAttribute('transform', `translate(0 ${(1 - come) * 70 + jolt})`); $('scale').setAttribute('opacity', come);
+    items.forEach(p => {
+      const s = (t - p.at) / 1000; // before 0: falling; after: a short squash
+      if (s < -FALL / 1000) { p.el.setAttribute('visibility', 'hidden'); return; }
+      p.el.setAttribute('visibility', 'visible');
+      const u = Math.min(0, s) * 1000 / FALL, d = s < 0 ? 430 * (1 - (1 + u) * (1 + u)) : 0; // height above the dish
+      const sq = s < 0 ? -.06 : p.soft * Math.exp(-9 * s) * Math.cos(24 * s), far = Math.min(1, d / 60);
+      p.el.setAttribute('transform', `rotate(${-deg * far}) translate(${p.x} ${p.y + FLOOR - d}) rotate(${p.spin * d / 430}) scale(${1 + sq * .7} ${1 - sq})`);
+    });
+    const g = Math.max(0, Math.min(1, (t - (quick ? 150 : DONE)) / 650)); $('gleam').setAttribute('x', 90 + 300 * g); $('gleam').setAttribute('opacity', g > 0 && g < 1 ? 1 : 0);
+  }
+  function frame(now) {
+    if (!last) { t0 = last = now; }
+    const t = now - t0; let dt = Math.min(.1, (now - last) / 1000); last = now;
+    if (!quick) items.forEach(p => { if (!p.down && t >= p.at) { const a = [PIV.x + p.side * HALF * Math.cos(th) + p.x, PIV.y + p.side * HALF * Math.sin(th) + FLOOR + p.y]; land(p, a[0], a[1]); } });
+    grains.forEach(g => { if (g.life <= 0) return; g.vy += 620 * dt; g.x += g.vx * dt; g.y += g.vy * dt; g.r += g.vr * dt; g.life -= dt * 1.5; g.c.setAttribute('transform', `translate(${g.x} ${g.y}) rotate(${g.r})`); g.c.setAttribute('opacity', Math.max(0, Math.min(1, g.life * 2))); });
+    while (dt > 0) { step(Math.min(dt, 1 / 240)); dt -= 1 / 240; }
+    draw(t);
+    if (t > DONE) splash.classList.add('done');
+    raf = requestAnimationFrame(frame);
+  }
+  function leave() {
+    if (splash.classList.contains('out')) return;
+    // shrink into the header that is already waiting underneath
+    const h = document.querySelector('h1'), bar = document.querySelector('.branch-bar'), top = h ? h.getBoundingClientRect().top : 0, low = Math.max(h ? h.getBoundingClientRect().bottom : 0, bar && bar.offsetHeight ? bar.getBoundingClientRect().bottom : 0);
+    if (h) { splash.style.setProperty('--sp-head', getComputedStyle(h).backgroundColor); splash.style.setProperty('--sp-top', Math.max(0, top) + 'px'); splash.style.setProperty('--sp-bottom', Math.max(0, innerHeight - low) + 'px'); }
+    splash.classList.add('out');
+    setTimeout(() => { cancelAnimationFrame(raf); splash.remove(); }, still ? 50 : 780);
+  }
   splash.addEventListener('click', leave);
-  run();
+  if (quick) { items.forEach(p => { p.at = -5000; p.down = true; }); splash.classList.add('done', 'quick'); }
+  draw(0);
+  if (!still) raf = requestAnimationFrame(frame);
+  setTimeout(leave, quick ? 1000 : LEAVE);
 })();
 </script>
 <div class="preview-note"><b>🎬 הדמיה · כל הנתונים מומצאים ולא נשלחים לשום מקום</b><br>סניף רמת גן לדוגמה, עם חודש של שימוש. אפשר לשקול, לספור ולשנות הכול. <a href="#" onclick="resetDemo();return false">החזרה להתחלה</a><br>לראות את מסך מנהל האזור (13 סניפים): <a href="#" onclick="demoMgr();return false">כניסה כמנהל אזור</a><br><b>🎤 חדש לניסיון:</b> הקלדת משקל בקול. לוחצים על המיקרופון בשדה המשקל ואומרים את המספר.</div>
