@@ -889,6 +889,7 @@ body:not(.mgr-mode) #meatSelect, body:not(.mgr-mode) #typeSelect { display: none
 .t-hours { --c: #0f6f69; --s: #e2f3f1; text-decoration: none; }
 .tile.t-hours { grid-column: 1 / -1; min-height: 0; flex-direction: row; align-items: center; gap: 12px; padding: 14px; } .tile.t-hours svg { margin: 0; } .tile.t-hours b { margin: 0; }
 </style>
+<script src="hours.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&family=Frank+Ruhl+Libre:wght@900&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -1097,7 +1098,7 @@ var demoLS = (function () {
     <button type="button" class="tile t-sales entry-only" onclick="window.scrollTo(0,0);showPage('sales')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11h11l2-8H6.2"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg><b>מכר והזמנה</b><small>דוחות והמלצת הזמנה</small></button>
     <button type="button" class="tile t-sp " onclick="window.scrollTo(0,0);showPage(mgrMode ? 'mgrsp' : 'sp')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h6v12H9zM2.5 13H9v8H2.5zM15 15h6.5v6H15zM12 2.5l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z"/></svg><b>מיוחדים</b><small>דירוג הסניפים</small></button>
     <button type="button" class="tile t-mine entry-only" onclick="window.scrollTo(0,0);setWeighMode(true);showPage('weigh')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5M8 11l2 2 4-4"/></svg><b>בדיקה אישית</b><small>רק בטלפון שלך</small></button>
-    <a class="tile t-hours entry-only" href="hours.html?demo=1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><b>שעות עובדים</b><small>כניסה, יציאה ופריון</small></a>
+    <a class="tile t-hours entry-only" href="hours.html?demo=1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><b>שעות ופריון</b><small id="homeHours">כניסה, יציאה ופריון</small></a>
     <a class="tile t-muse" href="https://muse.ai" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-4 4v-4H4zM8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></svg><b>שאל את Muse</b><small>נפתח באתר של Muse</small></a>
     <button type="button" class="tile t-set entry-only" onclick="window.scrollTo(0,0);showPage('settings')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><b>הגדרות</b><small>סניף, פחת ומחיקה</small></button>
   </div>
@@ -1499,9 +1500,22 @@ function goAdd() {
 function pageTitle(page) {
   return { home: 'מעדני גורמה', weigh: mgrMode ? 'פחת ושקילות' : 'שקילת בשר', inventory: 'ספירת מלאי', sales: 'מכר והזמנה', sp: 'מיוחדים', mgrsp: 'מיוחדים', settings: 'הגדרות', mgr: 'הסניפים שלך' }[page] || 'שקילות בשר ומלאי';
 }
+// the hours tile: who is working now and the last known sold kg per hour
+function renderHomeHours() {
+  let list = []; try { list = (JSON.parse(demoLS.getItem('hoursData') || '{}') || {}).list || []; } catch (e) {}
+  if (mgrMode || typeof HOURS === 'undefined' || !list.length) return;
+  let weeks = {}; try { weeks = slWeeks; } catch (e) {} // not ready yet on the first draw
+  const now = list.filter(e => HOURS.active(e)).length, last = HOURS.days(list, history, weeks).find(d => d.r != null);
+  document.getElementById('homeHours').textContent = (now === 1 ? 'עובד אחד עכשיו' : now ? now + ' עובדים עכשיו' : 'אין עובדים כרגע') + (last ? `, ${last.r.toFixed(1)} ק״ג נמכר לשעה (${heDate(last.date).replace('יום ', '')})` : '');
+}
+setInterval(() => { if (!document.hidden && pageIs('home')) renderHomeHours(); }, 30000);
+window.addEventListener('storage', e => { if (/hoursData$/.test(e.key || '') && pageIs('home')) renderHomeHours(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && pageIs('home')) renderHomeHours(); });
+window.addEventListener('pageshow', () => { if (pageIs('home')) renderHomeHours(); });
 // the weighing tile says how many weighings this phone's branch has today
 function renderHome() {
   const today = ymd(new Date()), n = history.filter(h => h.date === today && h.by !== 'דוח מכר').length;
+  renderHomeHours();
   document.getElementById('homeToday').textContent = n === 1 ? 'שקילה אחת היום' : n ? n + ' שקילות היום' : 'עוד אין שקילות היום';
 }
 // Home screen. Every other page sits one step above it in the phone's history, so Back returns to the tiles.

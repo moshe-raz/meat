@@ -31,6 +31,8 @@ select, input { min-height: 48px; border: 2px solid var(--line); border-radius: 
 #punch small { display: block; font-size: 16px; font-weight: 500; }
 .late { background: #fdeee2; border-radius: 12px; padding: 12px; margin: 12px 0; } .late button { margin-top: 8px; }
 .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 26px; }
+#team { border: 2px solid var(--ink); border-radius: 16px; padding: 14px; margin-bottom: 26px; } #team h2 { margin: 0 0 4px; font-size: 18px; } #team .big { font-size: 40px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; } #team .big small { font-size: 17px; font-weight: 600; } #team p { margin: 4px 0 0; }
+tfoot td { font-weight: 800; border-top: 2px solid var(--ink); border-bottom: 0; }
 .month { display: flex; align-items: center; gap: 8px; border-bottom: 2px solid var(--ink); padding-bottom: 8px; }
 .month h2 { flex: 1; margin: 0; font-size: 20px; text-align: center; }
 .month button { width: 48px; font-size: 20px; padding: 0; }
@@ -62,10 +64,12 @@ label { display: block; font-size: 15px; font-weight: 600; margin-bottom: 10px; 
   <button id="punch" type="button"></button>
   <p id="msg" class="note" role="status"></p>
   <div class="quick"><button class="btn" type="button" data-k="off">יום חופש</button><button class="btn" type="button" data-k="holiday">יום חג</button><button class="btn" type="button" data-k="work">רישום ידני</button></div>
+  <section id="team" aria-live="off"></section>
   <div class="month"><button class="btn" id="prev" type="button" aria-label="החודש הקודם">›</button><h2 id="mTitle"></h2><button class="btn" id="next" type="button" aria-label="החודש הבא">‹</button></div>
   <dl id="sum"></dl>
   <button class="btn" id="share" type="button" hidden>שליחת השעות שלא שולמו בוואטסאפ</button>
-  <h3>פריון</h3><div id="prod"></div>
+  <h3>נמכר מול שעות, כל הצוות</h3><div id="sold"></div>
+  <h3>הכנות לפי עובד</h3><div id="prod"></div>
   <h3>הימים בחודש</h3><div id="days"></div>
   <p class="note">השעות נשמרות רק במכשיר הזה.</p>
 </main>
@@ -80,6 +84,7 @@ label { display: block; font-size: 15px; font-weight: 600; margin-bottom: 10px; 
   <div class="acts"><button class="btn main" id="fS" type="button">שמירה</button><button class="btn" value="x">ביטול</button><button class="btn del" id="fX" type="button">מחיקה</button></div>
 </form></dialog>
 <dialog id="wDlg"><form method="dialog"><h2>עובד חדש</h2><label>שם, בדיוק כמו באפליקציית השקילות<input id="wN" maxlength="40" autocomplete="off"></label><p class="err" id="wE" role="alert"></p><div class="acts"><button class="btn main" id="wS" type="button">הוספה</button><button class="btn" value="x">ביטול</button></div></form></dialog>
+<script src="hours.js"></script>
 <script>
 const DEMO = new URLSearchParams(location.search).has('demo'), P = DEMO ? 'demo:' : '';
 if (DEMO) $('back').href = 'demo.html';
@@ -108,11 +113,9 @@ function save() {
   try { localStorage.setItem(P + 'hoursData', JSON.stringify(data)); localStorage.setItem(P + 'hoursWho', who); return true; }
   catch (e) { $('msg').textContent = 'השמירה נכשלה: אין מקום פנוי במכשיר או שהדפדפן חוסם שמירה.'; return false; }
 }
-function span(e) { let s = mins(e.in), t = mins(e.out); if (t <= s) t += 1440; return [s, t]; } // past midnight
-function worked(e) { if (e.kind !== 'work' || !e.out) return 0; const [s, t] = span(e); return Math.max(0, t - s - (e.brk || 0)); }
+const { span, stale, worked } = HOURS;
 const mine = w => data.list.filter(e => e.w === w);
 const openOf = w => mine(w).find(e => e.kind === 'work' && !e.out);
-const stale = e => Date.now() - new Date(e.date + 'T' + e.in) > 16 * 3600000; // forgot to clock out
 
 // why this record cannot be saved, or ''
 function problem(r) {
@@ -148,7 +151,18 @@ function render() {
   $('sum').innerHTML = `<div><dt>שעות עבודה</dt><dd>${dur(tot(list))}</dd></div><div><dt>ימי עבודה</dt><dd>${new Set(list.filter(e => e.kind === 'work').map(e => e.date)).size}</dd></div><div><dt>ימי חופש</dt><dd>${n('off')}</dd></div><div><dt>ימי חג</dt><dd>${n('holiday')}</dd></div><div class="${un.length ? 'owed' : ''}"><dt>שעות שלא שולמו</dt><dd>${dur(tot(un))}</dd></div>`;
   $('share').hidden = !un.length;
   $('days').innerHTML = list.map(e => `<button class="day" type="button" data-id="${e.id}"><b>${day(e.date)}</b><span class="h">${e.kind === 'work' && e.out ? dur(worked(e)) : ''}</span><span class="${e.kind === 'work' ? '' : 'kind'}">${e.kind === 'work' ? `${e.in} עד ${e.out || 'עכשיו'}${e.brk ? `, הפסקה ${e.brk} דק׳` : ''}` : KIND[e.kind]}</span>${e.unpaid ? '<span class="un">לא שולם</span>' : ''}</button>`).join('') || '<p class="note">אין רישומים בחודש הזה.</p>';
-  renderProd();
+  renderTeam(); renderProd();
+}
+
+// the whole team: who is working now, and sold kg against hours
+function renderTeam() {
+  const hist = (get('meatWeighing', {}) || {}).history || [], weeks = get('salesWeeks', {}) || {}, today = ymd(new Date());
+  const now = data.list.filter(e => HOURS.active(e)), t = HOURS.days(data.list, hist, weeks).find(d => d.date === today);
+  const last = HOURS.days(data.list, hist, weeks).find(d => d.r != null);
+  $('team').innerHTML = `<h2>מצב הצוות עכשיו</h2>` + (last ? `<div class="big">${last.r.toFixed(1)} <small>ק״ג נמכר לשעה</small></div><p>${day(last.date)}: ${last.kg.toFixed(1)} ק״ג ב־${dur(last.m)} שעות</p>` : '<p>המספר יופיע כשיהיה יום עם שעות סגורות ועם נתוני מכר.</p>')
+    + `<p><b>${now.length ? 'בעבודה עכשיו: ' + now.map(e => esc(e.w)).join(', ') : 'אף אחד לא בעבודה כרגע'}</b></p><p>היום עד עכשיו: ${dur(t ? t.m : 0)} שעות</p>`;
+  const ds = HOURS.days(data.list, hist, weeks, month), tot = HOURS.total(ds);
+  $('sold').innerHTML = ds.length ? `<table><thead><tr><th>יום</th><th>נמכר, ק״ג</th><th>שעות</th><th>ק״ג לשעה</th></tr></thead><tbody>${ds.map(d => `<tr><td>${day(d.date).replace('יום ', '')}</td><td>${d.kg == null ? 'אין עדיין' : d.kg.toFixed(1) + (d.full ? '' : '*')}</td><td>${dur(d.m)}</td><td>${d.r == null ? '' : d.r.toFixed(1)}</td></tr>`).join('')}</tbody>${tot ? `<tfoot><tr><td>סה״כ</td><td>${tot.kg.toFixed(1)}</td><td>${dur(tot.m)}</td><td>${tot.r.toFixed(1)}</td></tr></tfoot>` : ''}</table><p class="note">הנמכר מגיע מדוח המכר, בדרך כלל למחרת. הסה״כ כולל רק ימים שיש להם גם מכר וגם שעות סגורות.${ds.some(d => d.kg != null && !d.full) ? ' * אין דוח ליום הזה, נספר רק הנמכר שנרשם בשקילות' + (tot && tot.full ? ', והוא לא נכלל בסה״כ' : '') + '.' : ''}</p>` : '<p class="note">אין שעות בחודש הזה.</p>';
 }
 
 // preparations (kg) per hour, only on days with recorded hours for that worker
@@ -202,6 +216,7 @@ $('share').onclick = () => {
 // another tab changed the hours or the weighings
 addEventListener('storage', e => { if (e.key === P + 'hoursData') data = get('hoursData', data); render(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+setInterval(() => { if (!document.hidden && !$('dlg').open) renderTeam(); }, 30000); // the open shifts keep counting
 render();
 </script>
 </body>
