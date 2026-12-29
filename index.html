@@ -449,6 +449,36 @@ body:not(.mgr-mode) #mgrJoin, body.mgr-ro #mgrJoin { display: none !important; }
 .jd-warn { font-size: 12.5px; color: #7a4f00; background: #fff3cd; border-radius: 10px; padding: 7px 9px; margin-top: 10px; }
 .jd-rot { display: block; width: 100%; margin-top: 10px; background: #fff; border: 1px solid #e6c34d; color: #6d4c00; border-radius: 12px; padding: 9px; font: 700 14px inherit; font-family: inherit; cursor: pointer; }
 .jd-close { margin-top: 10px !important; background: #6c757d !important; }
+/* ---------- shares of the sales: beef against the rest, and the specials inside each ---------- */
+.shr { --beef: #a3233a; --chicken: #a06800; --turkey: #2563b0; --lamb: #2a8052; --other: #6d6468; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 14px; margin: 12px 0; text-align: right; color: var(--ink); }
+.shr h3 { margin: 0; font-size: 18px; } .shr h3 + p { margin: 2px 0 12px; font-size: 14px; color: var(--muted); }
+.shr-vs { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; } .shr-vs div:last-child { text-align: left; }
+.shr-vs b { display: block; font-size: 34px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; } .shr-vs span { font-size: 15px; font-weight: 600; }
+.shr-bar { display: flex; gap: 2px; height: 28px; } .shr-bar i { display: grid; place-items: center; min-width: 3px; border-radius: 4px; color: #fff; font: 700 14px/1 var(--font); }
+.shr table { width: 100%; border-collapse: collapse; margin-top: 12px; } .shr th { font-size: 14px; font-weight: 500; color: var(--muted); text-align: right; padding: 4px 2px; border-bottom: 1px solid var(--line); }
+.shr td { padding: 10px 2px; border-bottom: 1px solid var(--line); font-size: 16px; font-variant-numeric: tabular-nums; } .shr tr:last-child td { border-bottom: 0; } .shr td.p { font-weight: 800; font-size: 18px; } .shr td small { display: block; color: var(--muted); font-size: 13px; }
+.shr .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-inline-end: 8px; }
+.shr .c-beef { background: var(--beef); } .shr .c-chicken { background: var(--chicken); } .shr .c-turkey { background: var(--turkey); } .shr .c-lamb { background: var(--lamb); } .shr .c-other { background: var(--other); }
+.shr-sp { padding: 14px 0; border-bottom: 1px solid var(--line); } .shr-sp:first-of-type { padding-top: 2px; } .shr-sp:last-child { border-bottom: 0; padding-bottom: 0; }
+.shr-sp .top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; } .shr-sp .top span { font-size: 16px; font-weight: 600; } .shr-sp .top b { font-size: 28px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; }
+.shr-m { height: 12px; border-radius: 99px; overflow: hidden; margin: 8px 0 6px; } .shr-m i { display: block; height: 100%; min-width: 3px; border-radius: 99px; } .shr-m.beef { background: #f3dce0; } .shr-m.poultry { background: #f1e4cc; }
+.shr-sp p { margin: 0; font-size: 14px; color: var(--muted); }
+/* the daily chart: this week's bars, last week's mark */
+.sl-chart { padding: 16px 12px 12px; border-radius: 16px; }
+.sl-chart .leg { justify-content: flex-start; flex-wrap: wrap; font-size: 14px; margin: 0 2px 14px; } .sl-chart .leg span::before { width: 12px; height: 12px; background: var(--cc); } .sl-chart .leg span.l::before { width: 18px; height: 4px; border-radius: 2px; background: #8d8489; vertical-align: 3px; }
+.sl-plot { position: relative; height: 180px; display: flex; margin-right: 42px; }
+.sl-plot .gl { position: absolute; left: 0; right: 0; height: 1px; background: #e6e6e9; } .sl-plot .gl.z { background: #a7a2a5; } .sl-plot .gl span { position: absolute; right: -42px; width: 36px; top: -9px; line-height: 18px; font-size: 13px; color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }
+.sl-plot button { position: relative; flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; border-radius: 8px 8px 0 0; cursor: pointer; } .sl-plot button:disabled { cursor: default; } .sl-plot button.on { background: rgba(22,18,19,.07); }
+.sl-plot i { position: absolute; bottom: 0; left: 50%; width: min(38px, 84%); transform: translateX(-50%); border-radius: 4px 4px 0 0; background: var(--cc); } .sl-plot .dim i { opacity: .45; }
+.sl-plot u { position: absolute; left: 50%; width: min(46px, 96%); height: 4px; margin-bottom: -2px; transform: translateX(-50%); border-radius: 2px; background: #8d8489; box-shadow: 0 0 0 2px #fff; }
+.sl-plot b { position: absolute; left: 50%; transform: translateX(-50%); font: 700 14px/18px var(--font); color: #fff; font-variant-numeric: tabular-nums; } .sl-plot .dim b, .sl-plot b.out { color: var(--ink); }
+.sl-chart .lbl { display: flex; gap: 0; margin: 6px 42px 0 0; font-size: 14px; } .sl-chart .lbl span { flex: 1; } .sl-chart .lbl .on { color: var(--ink); }
+/* larger text and touch targets on the sales and specials screens */
+.sl-smode button, .sp-seg button { min-height: 44px; font-size: 16px; } .sl-sdays button { min-height: 50px; font-size: 16px; } .sl-sdays button small { font-size: 13px; }
+.sl-cats button { min-height: 50px; font-size: 16px; } .sl-cats button small { font-size: 12.5px; white-space: nowrap; }
+#page-sales .srow .n small, .sp-sub, .sp-note, .sp-row .sub, .sp-mine .sub, .sp-h small, .sp-champ .v, .sp-champ .prod, #slSdesc, .sl-total .meta { font-size: 14px; } .sp-mine .t { font-size: 16px; }
+#page-sales button:focus-visible, .sp-seg button:focus-visible { outline: 3px solid var(--brass, #e6bd62); outline-offset: 2px; }
+
 </style>
 
 <style>
@@ -1276,9 +1306,10 @@ body:not(.mgr-mode) #meatSelect, body:not(.mgr-mode) #typeSelect { display: none
     <div class="sl-smode" id="slSmode"><button type="button" data-m="day" class="on">יומי</button><button type="button" data-m="week">שבועי</button><button type="button" data-m="cum">מצטבר</button></div>
     <div class="sl-sdays" id="slSdays"></div>
     <p class="sl-cover" id="slSdesc"></p>
-    <div class="sl-cats" id="slScats"></div>
     <div class="sl-alltotal" id="slAllTotal"></div>
-    <div class="sl-chart" id="slChart" aria-hidden="true"></div>
+    <div id="slShares"></div>
+    <div class="sl-cats" id="slScats"></div>
+    <div class="sl-chart" id="slChart"></div>
     <div class="sl-total"><div class="big" id="slStotal"></div><div class="meta" id="slSmeta"></div></div>
     <div class="list" id="slSitems"></div>
   </div>
@@ -4505,15 +4536,60 @@ function isSimilarReport(old, neu) {
   return Math.abs(oldSum - newSum) / Math.max(oldSum, newSum) < 0.02; // less than 2% difference
 }
 
+// ---- shares: beef against poultry, and the specials inside each. pairs = [[week, day], …]
+const SHR = [['beef', 'בקר'], ['chicken', 'עוף'], ['turkey', 'הודו'], ['lamb', 'כבש'], ['other', 'אחר']];
+function slShare(pairs) {
+  const kg = { beef: 0, chicken: 0, turkey: 0, lamb: 0, other: 0 }, sp = { beef: 0, poultry: 0 }, by = {}, list = new Set((spPack && spPack.list) || []);
+  pairs.forEach(([w, k]) => { (by[w] = by[w] || []).push(k); });
+  let extra = 0;
+  Object.keys(by).forEach(w => slIt(w).forEach(it => {
+    const v = by[w].reduce((s, k) => s + (it.d[k] || 0), 0); if (!v) return;
+    const m = slProductOf(it), top = m ? SL_TOP(m.g) : slIsLamb(it) ? 'כבש' : slPoultry(it) || 'אחר';
+    let c = { 'בקר': 'beef', 'עוף': 'chicken', 'הודו': 'turkey', 'כבש': 'lamb' }[top] || 'other';
+    if (c === 'other' && (it.dept === '3' || it.dept === '4' || list.has(it.n))) { c = 'beef'; extra += v; } // a beef item that isn't matched to a product
+    kg[c] += v;
+    if (list.has(it.n)) { if (c === 'beef') sp.beef += v; else if (c === 'chicken' || c === 'turkey') sp.poultry += v; }
+  }));
+  Object.keys(kg).forEach(c => { kg[c] = Math.max(0, kg[c]); });
+  const total = Object.values(kg).reduce((a, v) => a + v, 0);
+  // whole percents that add up to 100
+  const pct = {}, ex = Object.keys(kg).map(c => [c, total ? kg[c] / total * 100 : 0]); ex.forEach(([c, v]) => { pct[c] = Math.floor(v); });
+  let left = total ? 100 - Object.values(pct).reduce((a, v) => a + v, 0) : 0; ex.slice().sort((a, b) => b[1] % 1 - a[1] % 1).forEach(([c]) => { if (left > 0) { pct[c]++; left--; } });
+  return { kg, pct, total, extra, sp, poultry: kg.chicken + kg.turkey };
+}
+const shrKg = v => Math.round(v).toLocaleString('he-IL') + ' ק״ג', shrP = (s, c) => s.kg[c] > 0 && s.pct[c] < 1 ? 'פחות מ־1%' : s.pct[c] + '%';
+function shrSplitHtml(s, old, title) {
+  if (!s.total) return '';
+  const has = SHR.filter(([c]) => s.kg[c] > 0), pp = s.pct.chicken + s.pct.turkey, was = old && old.total ? old : null;
+  return `<section class="shr"><h3>חלוקת המכר</h3><p>${title}, לפי ק״ג</p>
+    <div class="shr-vs"><div><b>${s.pct.beef}%</b><span>בקר</span></div><div><b>${pp}%</b><span>עוף והודו</span></div></div>
+    <div class="shr-bar" role="img" aria-label="${has.map(([c, n]) => n + ' ' + shrP(s, c)).join(', ')}">${has.map(([c]) => `<i class="c-${c}" style="flex:${s.kg[c] / s.total} 1 0">${s.pct[c] >= 12 ? s.pct[c] + '%' : ''}</i>`).join('')}</div>
+    <table><thead><tr><th scope="col">סוג</th><th scope="col">נמכר</th><th scope="col">חלק</th>${was ? '<th scope="col">שבוע קודם</th>' : ''}</tr></thead><tbody>${has.map(([c, n]) => `<tr><td><span class="sw c-${c}"></span>${n}${c === 'beef' && s.extra >= 1 ? `<small>כולל ${shrKg(s.extra)} שלא שויכו למוצר</small>` : ''}</td><td>${shrKg(s.kg[c])}</td><td class="p">${shrP(s, c)}</td>${was ? `<td>${shrP(was, c)}</td>` : ''}</tr>`).join('')}</tbody></table></section>`;
+}
+function shrSpecHtml(s, old, title) {
+  const list = (spPack && spPack.list) || [];
+  if (!s.total) return '';
+  const head = `<section class="shr"><h3>המיוחדים</h3><p>${title}, לפי ק״ג</p>`;
+  if (!list.length) return head + '<p style="margin:0">עוד לא נבחרו מוצרים מיוחדים. מנהל האזור בוחר אותם במסך "מיוחדים", ואז האחוזים יופיעו כאן.</p></section>';
+  const pick = { beef: false, poultry: false }; list.forEach(n => { pick[slPoultry({ n, dept: '' }) ? 'poultry' : 'beef'] = true; });
+  const row = (k, name, of, all, oldAll) => {
+    if (!pick[k]) return `<div class="shr-sp"><div class="top"><span>${name}</span></div><p>אין ברשימה מיוחדים של ${of}. מנהל האזור יכול להוסיף אותם במסך "מיוחדים".</p></div>`;
+    if (!all) return `<div class="shr-sp"><div class="top"><span>${name}</span></div><p>לא נמכר ${of} בזמן הזה.</p></div>`;
+    const p = Math.max(0, s.sp[k]) / all * 100, o = oldAll ? Math.max(0, old.sp[k]) / oldAll * 100 : null;
+    return `<div class="shr-sp"><div class="top"><span>${name}</span><b>${p.toFixed(1)}%</b></div><div class="shr-m ${k}" role="img" aria-label="${p.toFixed(1)} אחוז"><i class="c-${k === 'beef' ? 'beef' : 'chicken'}" style="width:${p}%"></i></div><p>${shrKg(s.sp[k])} מתוך ${shrKg(all)}${o != null ? `. שבוע קודם: ${o.toFixed(1)}%` : ''}</p></div>`;
+  };
+  return head + row('beef', 'מיוחדים מתוך הבקר', 'בקר', s.kg.beef, old && old.kg.beef) + row('poultry', 'מיוחדים מתוך העופות', 'עוף והודו', s.poultry, old && old.poultry) + '</section>';
+}
+
 // ---- sales: day / week / week so far
 function slRenderSales() {
   const keys = slWeekKeys(), W0 = (slViewWeek && slWeeks[slViewWeek]) ? slViewWeek : keys[keys.length - 1], W1 = keys[keys.indexOf(W0) - 1];
   const wk0 = { items: slIt(W0) }, rep = SL_L.map((_, k) => wk0.items.some(it => it.d[k] != null));
   const lastDay = rep.lastIndexOf(true);
   if (slSday == null || !rep[slSday]) slSday = lastDay;
-  document.querySelectorAll('#slSmode button').forEach(b => b.classList.toggle('on', b.dataset.m === slSview));
+  document.querySelectorAll('#slSmode button').forEach(b => { b.classList.toggle('on', b.dataset.m === slSview); b.setAttribute('aria-pressed', b.dataset.m === slSview); });
   const sd = document.getElementById('slSdays'); sd.hidden = slSview === 'week';
-  sd.innerHTML = SL_WD.map((w, k) => `<button type="button" data-d="${k}" ${rep[k] ? '' : 'disabled'} class="${k === slSday ? 'on' : slSview === 'cum' && k < slSday ? 'in' : ''}">${w}<small>${dm(slAddDays(W0, k))}</small></button>`).join('');
+  sd.innerHTML = SL_WD.map((w, k) => `<button type="button" aria-pressed="${k === slSday}" data-d="${k}" ${rep[k] ? '' : 'disabled'} class="${k === slSday ? 'on' : slSview === 'cum' && k < slSday ? 'in' : ''}">${w}<small>${dm(slAddDays(W0, k))}</small></button>`).join('');
   const A = slAverages();
   const rows = wk0.items.map(it => { const m = slProductOf(it); return { it, g: m ? m.g : (slIsLamb(it) ? 'כבש' : slPoultry(it) || 'אחר'), prev: W1 && slIt(W1).find(x => x.n === it.n && x.dept === it.dept) }; });
   const val = (d, days) => days.reduce((s, k) => s + (d && d[k] != null ? d[k] : 0), 0);
@@ -4527,20 +4603,25 @@ function slRenderSales() {
   if (!tops.includes(slCat)) slCat = 'בקר';
   document.getElementById('slScats').innerHTML = tops.map(t => {
     const has = rows.some(r => inTop(r, t));
-    return `<button type="button" data-c="${t}" class="${t === slCat ? 'on' : ''}${has ? '' : ' empty'}">${t}${has ? `<small>${Math.round(tot(t))} ק״ג</small>` : '<small>—</small>'}</button>`;
+    return `<button type="button" aria-pressed="${t === slCat}" data-c="${t}" class="${t === slCat ? 'on' : ''}${has ? '' : ' empty'}">${t}${has ? `<small>${Math.round(tot(t))} ק״ג</small>` : '<small>—</small>'}</button>`;
   }).join('');
   // grand total of all categories
   const allTotal = tops.reduce((s, t) => s + tot(t), 0);
   const viewLabel = slSview === 'day' ? 'יום ' + SL_DN[slSday] : slSview === 'week' ? 'שבוע' : 'מצטבר';
   document.getElementById('slAllTotal').innerHTML = `סה״כ כל המוצרים · ${viewLabel}: <b>${Math.round(allTotal)} ק״ג</b>`;
   const mine = rows.filter(r => inTop(r, slCat));
-  // chart: this week against the week before, per day
-  const perDay = (sel, k) => sel.reduce((s, r) => s + (r.it.d[k] || 0), 0), perDayPrev = (sel, k) => sel.reduce((s, r) => s + (r.prev && r.prev.d[k] ? r.prev.d[k] : 0), 0);
-  const mx = Math.max(1, ...SL_L.map((_, k) => Math.max(perDay(mine, k), perDayPrev(mine, k))));
-  document.getElementById('slChart').innerHTML = `<div class="bars">${SL_L.map((_, k) => { const a = perDay(mine, k), l = perDayPrev(mine, k), dim = !daysOf.includes(k);
-      return `<div class="col${dim ? ' dim' : ''}">${rep[k] ? `<b>${Math.round(a)}</b>` : ''}<i style="height:${a / mx * 92}%"></i><i class="last" style="height:${l / mx * 92}%"></i></div>`; }).join('')}</div>
-    <div class="lbl">${SL_WD.map((w, k) => `<span class="${slSview === 'day' && k === slSday ? 'on' : ''}">${w}</span>`).join('')}</div>
-    <div class="leg"><span>השבוע</span>${W1 ? '<span class="l">שבוע קודם</span>' : ''}</div>`;
+  // chart: this week's bars, last week's mark; a tap opens that day
+  const perDay = (sel, k) => Math.max(0, sel.reduce((s, r) => s + (r.it.d[k] || 0), 0)), perDayPrev = (sel, k) => Math.max(0, sel.reduce((s, r) => s + (r.prev && r.prev.d[k] ? r.prev.d[k] : 0), 0));
+  const need = Math.max(1, ...SL_L.map((_, k) => Math.max(rep[k] ? perDay(mine, k) : 0, perDayPrev(mine, k)))) * 1.03, gap = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000].find(g => need / g <= 5) || need / 4, mx = Math.ceil(need / gap) * gap, px = v => v / mx * 180;
+  const lines = []; for (let v = 0; v <= mx + .001; v += gap) lines.push(`<div class="gl${v ? '' : ' z'}" style="bottom:${px(v)}px"><span>${Math.round(v)}</span></div>`);
+  const cc = { 'בקר': '#a3233a', 'עוף': '#a06800', 'הודו': '#2563b0', 'כבש': '#2a8052' }[slCat] || '#6d6468';
+  document.getElementById('slChart').innerHTML = `<div style="--cc:${cc}"><div class="leg"><span>${slCat}, ק״ג ליום</span>${W1 ? '<span class="l">שבוע קודם</span>' : ''}</div><div class="sl-plot">${lines.join('')}${SL_L.map((_, k) => {
+      const a = rep[k] ? perDay(mine, k) : 0, l = perDayPrev(mine, k), up = px(a), was = px(l), out = up < 30, lift = !out && Math.abs(was - 17) < 14 ? 32 : 8;
+      return `<button type="button" data-d="${k}" ${rep[k] ? '' : 'disabled'} class="${daysOf.includes(k) ? '' : 'dim'}${slSview === 'day' && k === slSday ? ' on' : ''}" aria-label="יום ${SL_DN[k]}: ${rep[k] ? Math.round(a) + ' ק״ג' : 'אין עדיין דוח'}${l ? ', שבוע קודם ' + Math.round(l) + ' ק״ג' : ''}">${a ? `<i style="height:${up}px"></i>` : ''}${l ? `<u style="bottom:${was}px"></u>` : ''}${rep[k] ? `<b class="${out ? 'out' : ''}" style="bottom:${out ? Math.max(up, l && was < up + 24 ? was + 3 : 0) + 3 : lift}px">${Math.round(a)}</b>` : ''}</button>`; }).join('')}</div>
+    <div class="lbl">${SL_WD.map((w, k) => `<span class="${slSview === 'day' && k === slSday ? 'on' : ''}">${w}</span>`).join('')}</div></div>`;
+  // shares for the same days, against the same days a week earlier
+  const now = slShare(daysOf.map(k => [W0, k])), before = W1 ? slShare(daysOf.map(k => [W1, k])) : null, when = slSview === 'day' ? 'יום ' + SL_DN[slSday] : slSview === 'week' ? 'כל השבוע' : 'מתחילת השבוע עד יום ' + SL_DN[slSday];
+  document.getElementById('slShares').innerHTML = shrSplitHtml(now, before, when) + shrSpecHtml(now, before, when);
   const chg = (a, b) => { if (b == null || !b) return ['eq', '—']; const c = Math.round((a - b) / b * 100); return c > 2 ? ['up', '▲ ' + c + '%'] : c < -2 ? ['down', '▼ ' + Math.abs(c) + '%'] : ['eq', 'כרגיל']; };
   let T = 0, TP = 0;
   const html = r => { const now = val(r.it.d, daysOf); let prev, sub;
@@ -4726,6 +4807,7 @@ function slRenderMap() {
   $('slView').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; slView = b.dataset.v; renderSalesPage(); });
   $('slSmode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; slSview = b.dataset.m; slRenderSales(); });
   $('slSdays').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; slSday = +b.dataset.d; slRenderSales(); });
+  $('slChart').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; slSday = +b.dataset.d; if (slSview === 'week') slSview = 'day'; slRenderSales(); });
   $('slScats').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; slCat = b.dataset.c; slRenderSales(); });
   $('slCats').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; slCat = b.dataset.c; slEdits = {}; slRenderRec(); });
   $('slOtype').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return;
@@ -4880,6 +4962,12 @@ function spCompute(pack, period) {
   return { label, rows, missing: missing.sort((a, b) => a.localeCompare(b, 'he')), champ, jumps: jumps.slice(0, 6), W, M, lastDay, cup };
 }
 
+// this branch's specials inside its own beef and poultry, for the period on screen
+function spOwnShare(C) {
+  const inP = spPeriod === 'week' ? w => w === C.W : (w, k) => spDay(w, k).slice(0, 7) === C.M, pairs = [];
+  Object.keys(slWeeks).forEach(w => [0, 1, 2, 3, 4, 5].forEach(k => { if (inP(w, k)) pairs.push([w, k]); }));
+  return pairs.length ? shrSpecHtml(slShare(pairs), null, 'הסניף שלכם, ' + esc(C.label)) : '';
+}
 function spHtml(pack, me, ctx) {
   const list = (pack && pack.list) || [];
   if (!pack || !list.length) return `<div class="sp-empty"><b>🏆 עוד אין רשימת מיוחדים</b><br>${ctx === 'mgr' ? 'בוחרים כאן למעלה אילו פריטים מדוח המכר נחשבים מיוחדים, ואז כל הסניפים שלך רואים את הדירוג.' : 'מנהל האזור צריך לבחור באפליקציה אילו מוצרים נחשבים מיוחדים. אחרי זה יופיע כאן הדירוג של הסניפים.'}</div>`;
@@ -4904,7 +4992,7 @@ function spHtml(pack, me, ctx) {
     <p class="sp-sub">כמה מהמכר של המחלקה הם מוצרים מיוחדים · לפי ק״ג · ${esc(C.label)}</p>
     ${C.cup ? `<div class="sp-cup">🏆 אלוף ${C.cup.label}: <b>${C.cup.names.map(esc).join(', ')}</b></div>` : ''}
     <div class="sp-podium">${cell(R[1], 2)}${cell(R[0], 1)}${cell(R[2], 3)}</div><div class="sp-floor"></div>
-    ${mine}
+    ${mine}${ctx === 'branch' ? spOwnShare(C) : ''}
     ${R.length > 3 ? `<h2 class="sp-h">כל הסניפים <small>אחוז מיוחדים מתוך כל המכר</small></h2><div class="sp-list">${R.slice(3).map((r, k) => `<div class="sp-row${r.b === me ? ' me' : ''}"><span class="r">${r.rank}</span><span class="name">${esc(r.b)}${cupTag(r.b)}</span><span class="bar"><i style="width:${Math.max(3, r.pct / max * 100)}%"></i></span><span class="p">${f1(r.pct)}%</span></div>`).join('')}</div>` : ''}
     ${C.missing.length ? `<p class="sp-sub">עוד לא העלו דוח ל${spPeriod === 'week' ? 'שבוע הזה' : 'חודש הזה'}: ${C.missing.map(esc).join(', ')}</p>` : ''}
     ${champs ? `<h2 class="sp-h">אלופים לפי מוצר <small>מי מכר הכי הרבה ביחס למכר שלו</small></h2><div class="sp-champs">${champs}</div>` : ''}
