@@ -887,7 +887,8 @@ body:not(.mgr-mode) #meatSelect, body:not(.mgr-mode) #typeSelect { display: none
 .section.prep > div:first-child { background-color: #e3f4e8; color: var(--t-prep-c); } .prep .total { color: var(--t-prep-c); }
 .section.close > div:first-child { background-color: #fdeee2; color: var(--t-close-c); } .close .total { color: var(--t-close-c); }
 .t-hours { --c: #0f6f69; --s: #e2f3f1; text-decoration: none; }
-.tile.t-hours { grid-column: 1 / -1; min-height: 0; flex-direction: row; align-items: center; gap: 12px; padding: 14px; } .tile.t-hours svg { margin: 0; } .tile.t-hours b { margin: 0; }
+.t-prod { --c: #8a6200; --s: #fff6dc; text-decoration: none; } .t-prod.good { --c: #1b6b34; --s: #e3f4e8; } .t-prod.bad { --c: #b3261e; --s: #fdecea; }
+.tile.t-prod.good small { color: #1b6b34; font-weight: 600; } .tile.t-prod.bad small { color: #b3261e; font-weight: 600; }
 </style>
 <script src="hours.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1098,7 +1099,8 @@ var demoLS = (function () {
     <button type="button" class="tile t-sales entry-only" onclick="window.scrollTo(0,0);showPage('sales')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11h11l2-8H6.2"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg><b>מכר והזמנה</b><small>דוחות והמלצת הזמנה</small></button>
     <button type="button" class="tile t-sp " onclick="window.scrollTo(0,0);showPage(mgrMode ? 'mgrsp' : 'sp')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h6v12H9zM2.5 13H9v8H2.5zM15 15h6.5v6H15zM12 2.5l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z"/></svg><b>מיוחדים</b><small>דירוג הסניפים</small></button>
     <button type="button" class="tile t-mine entry-only" onclick="window.scrollTo(0,0);setWeighMode(true);showPage('weigh')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5M8 11l2 2 4-4"/></svg><b>בדיקה אישית</b><small>רק בטלפון שלך</small></button>
-    <a class="tile t-hours entry-only" href="hours.html?demo=1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><b>שעון גורמה</b><small id="homeHours">כניסה, יציאה ופריון</small></a>
+    <a class="tile t-hours entry-only" href="hours.html?demo=1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><b>שעון גורמה</b><small id="homeHours">כניסה ויציאה</small></a>
+    <a class="tile t-prod entry-only" id="prodTile" href="productivity.html?demo=1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 20v-9M12 20V5M17 20v-6"/></svg><b>פריון</b><small id="homeProd">שעות לטון, יעד וגרף</small></a>
     <a class="tile t-muse" href="https://muse.ai" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-4 4v-4H4zM8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></svg><b>שאל את Muse</b><small>נפתח באתר של Muse</small></a>
     <button type="button" class="tile t-set entry-only" onclick="window.scrollTo(0,0);showPage('settings')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><b>הגדרות</b><small>סניף, פחת ומחיקה</small></button>
   </div>
@@ -1500,16 +1502,20 @@ function goAdd() {
 function pageTitle(page) {
   return { home: 'גורמה', weigh: mgrMode ? 'פחת ושקילות' : 'שקילת בשר', inventory: 'ספירת מלאי', sales: 'מכר והזמנה', sp: 'מיוחדים', mgrsp: 'מיוחדים', settings: 'הגדרות', mgr: 'הסניפים שלך' }[page] || 'שקילות בשר ומלאי';
 }
-// the hours tile: who is working now and the last known sold kg per hour
+// the clock tile (who is working now) and the productivity tile (this week against the goal)
 function renderHomeHours() {
   let list = []; try { list = (JSON.parse(demoLS.getItem('hoursData') || '{}') || {}).list || []; } catch (e) {}
   if (mgrMode || typeof HOURS === 'undefined' || !list.length) return;
   let weeks = {}; try { weeks = slWeeks; } catch (e) {} // not ready yet on the first draw
-  const now = list.filter(e => HOURS.active(e)).length, last = HOURS.days(list, history, weeks).find(d => d.r != null);
-  document.getElementById('homeHours').textContent = (now === 1 ? 'עובד אחד עכשיו' : now ? now + ' עובדים עכשיו' : 'אין עובדים כרגע') + (last ? `, ${last.r.toFixed(1)} ק״ג נמכר לשעה (${heDate(last.date).replace('יום ', '')})` : '');
+  const now = list.filter(e => HOURS.active(e)).length;
+  document.getElementById('homeHours').textContent = now === 1 ? 'עובד אחד עכשיו' : now ? now + ' עובדים עכשיו' : 'אין עובדים כרגע';
+  let goal = 0; try { goal = Number(demoLS.getItem('hoursTarget')) || 0; } catch (e) {}
+  const t = HOURS.week(list, history, weeks, HOURS.weekStart()).total, ok = t && goal ? t.hpt <= goal : null, el = document.getElementById('prodTile');
+  el.classList.toggle('good', ok === true); el.classList.toggle('bad', ok === false);
+  document.getElementById('homeProd').textContent = t ? `${t.hpt.toFixed(1)} שעות לטון${ok === null ? '' : ok ? ', ביעד' : ', מעל היעד'}` : 'אין עדיין נתונים השבוע';
 }
 setInterval(() => { if (!document.hidden && pageIs('home')) renderHomeHours(); }, 30000);
-window.addEventListener('storage', e => { if (/hoursData$/.test(e.key || '') && pageIs('home')) renderHomeHours(); });
+window.addEventListener('storage', e => { if (/(hoursData|hoursTarget)$/.test(e.key || '') && pageIs('home')) renderHomeHours(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && pageIs('home')) renderHomeHours(); });
 window.addEventListener('pageshow', () => { if (pageIs('home')) renderHomeHours(); });
 // the weighing tile says how many weighings this phone's branch has today

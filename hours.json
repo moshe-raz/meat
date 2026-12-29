@@ -2,7 +2,7 @@
   "id": "./hours.html",
   "name": "שעון גורמה",
   "short_name": "שעון גורמה",
-  "description": "כניסה, יציאה, שעות ופריון",
+  "description": "כניסה, יציאה ושעות",
   "lang": "he",
   "dir": "rtl",
   "start_url": "./hours.html",

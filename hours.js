@@ -1,4 +1,4 @@
-// Shared by index.html and hours.html: hours worked and sold kg per hour for the whole team.
+// Shared by index.html, hours.html and productivity.html: the clock and the weekly hours per ton.
 const HOURS = (() => {
   const mins = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
   const span = e => { const s = mins(e.in); let t = mins(e.out); if (t <= s) t += 1440; return [s, t]; }; // past midnight
@@ -16,20 +16,30 @@ const HOURS = (() => {
     const h = (history || []).filter(x => x.date === date && x.type === 'נמכר');
     return h.length ? { kg: h.reduce((a, x) => a + (Number(x.weight) || 0), 0), full: false } : null;
   }
-  // newest day first; r (kg per hour) only on days whose shifts are all closed and whose sales are known
+  // newest day first; hpt = hours per ton sold, less is better; only on days whose shifts are all closed and whose sales are known
   function days(list, history, weeks, month, now) {
     const by = {};
     list.forEach(e => { if (e.kind === 'work' && (!month || e.date.startsWith(month))) (by[e.date] = by[e.date] || []).push(e); });
     return Object.keys(by).sort().reverse().map(date => {
       const m = by[date].reduce((a, e) => a + live(e, now), 0), open = by[date].some(e => !e.out), s = sold(date, history, weeks);
-      return { date, m, open, people: new Set(by[date].map(e => e.w)).size, kg: s ? s.kg : null, full: !!(s && s.full), r: s && !open && m ? s.kg / (m / 60) : null };
+      return { date, m, open, people: new Set(by[date].map(e => e.w)).size, kg: s ? s.kg : null, full: !!(s && s.full), hpt: s && s.kg > 0 && !open && m ? (m / 60) / (s.kg / 1000) : null };
     });
   }
+  const sum = ds => { const m = ds.reduce((a, d) => a + d.m, 0), kg = ds.reduce((a, d) => a + d.kg, 0); return { m, kg, hpt: (m / 60) / (kg / 1000) }; };
   // report days and partial days are never mixed in one average
-  function total(ds) {
-    const ok = ds.filter(d => d.r != null), use = ok.some(d => d.full) ? ok.filter(d => d.full) : ok;
-    const m = use.reduce((a, d) => a + d.m, 0), kg = use.reduce((a, d) => a + d.kg, 0);
-    return use.length ? { n: use.length, m, kg, r: kg / (m / 60), full: use[0].full } : null;
+  function pick(ds) { const ok = ds.filter(d => d.hpt != null); return ok.some(d => d.full) ? ok.filter(d => d.full) : ok; }
+  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return iso(new Date(y, m - 1, d + n)); };
+  const weekStart = d => { const x = d ? new Date(d) : new Date(); return addDays(iso(x), -x.getDay()); }; // Sunday
+  // one week, Sunday to Saturday. The trend compares only weekdays that both weeks have
+  function week(list, history, weeks, start, now) {
+    const range = s => list.filter(e => e.kind === 'work' && e.date >= s && e.date <= addDays(s, 6));
+    const mine = range(start), ds = days(mine, history, weeks, '', now), use = pick(ds), old = days(range(addDays(start, -7)), history, weeks, '', now);
+    const pairs = use.map(d => [d, old.find(o => o.date === addDays(d.date, -7) && o.hpt != null && o.full === d.full)]).filter(p => p[1]);
+    const a = pairs.length && sum(pairs.map(p => p[0])), b = pairs.length && sum(pairs.map(p => p[1]));
+    const by = {}; mine.forEach(e => { const p = by[e.w] = by[e.w] || { w: e.w, m: 0, d: new Set(), now: false }; p.m += live(e, now); p.d.add(e.date); if (active(e, now)) p.now = true; });
+    return { days: ds, total: use.length ? { ...sum(use), full: use[0].full } : null, trend: a ? { n: pairs.length, cur: a.hpt, prev: b.hpt, pct: (b.hpt - a.hpt) / b.hpt * 100 } : null,
+      people: Object.values(by).map(p => ({ w: p.w, m: p.m, days: p.d.size, now: p.now })).sort((x, y) => y.m - x.m) };
   }
-  return { span, stale, active, worked, live, days, total };
+  return { span, stale, active, worked, live, days, week, weekStart, addDays };
 })();

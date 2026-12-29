@@ -4,7 +4,7 @@
 // v6: the demo page is left alone (not saved with the app).
 // v5: the Excel library and the font are saved too, so Excel export works without internet.
 const CACHE = 'weighing-v6';
-const FILES = ['./index.html', './hours.html', './hours.js', './hours.json', './hours-192.png', './hours-512.png', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const FILES = ['./index.html', './hours.html', './hours.js', './productivity.html', './hours.json', './hours-192.png', './hours-512.png', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>פריון גורמה</title>
+<meta name="theme-color" content="#5f1520">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root { --font:'Rubik',Arial,sans-serif; --wine:#5f1520; --brass:#e6bd62; --ink:#161213; --muted:#564c4f; --line:#cfcfd3; --good:#1b6b34; --bad:#b3261e; --none:#6d6468; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font: 400 16px/1.45 var(--font); color: var(--ink); background: #fff; padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px)); }
+header { background: var(--wine); color: #fff; border-bottom: 3px solid var(--brass); padding: 14px; display: flex; align-items: center; gap: 12px; }
+header h1 { font-size: 22px; margin: 0; flex: 1; }
+header a { color: #fff; font-weight: 600; padding: 10px 14px; border-radius: 12px; background: rgba(255,255,255,.12); text-decoration: none; }
+main { max-width: 560px; margin: 0 auto; padding: 14px; }
+button, input { font: inherit; color: inherit; } button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+.week { display: flex; align-items: center; gap: 8px; }
+.week h2 { flex: 1; margin: 0; font-size: 18px; text-align: center; }
+.sq { width: 48px; height: 48px; border: 2px solid var(--line); border-radius: 12px; background: #fff; font-size: 22px; font-weight: 700; padding: 0; flex: none; } .sq:disabled { opacity: .3; cursor: default; }
+#hero { margin: 12px 0; padding: 18px 16px; border-radius: 16px; background: var(--none); color: #fff; }
+#hero.good { background: var(--good); } #hero.bad { background: var(--bad); }
+#hero .big { font-size: 56px; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; } #hero .big small { font-size: 19px; font-weight: 600; }
+#hero p { margin: 6px 0 0; } #hero .st { font-size: 20px; font-weight: 700; }
+.goal { display: flex; align-items: center; gap: 8px; border: 2px solid var(--line); border-radius: 16px; padding: 12px; }
+.goal label { flex: 1; font-weight: 600; } .goal label small { display: block; font-weight: 400; color: var(--muted); font-size: 14px; }
+.goal input { width: 76px; height: 48px; text-align: center; border: 2px solid var(--line); border-radius: 12px; font-size: 22px; font-weight: 700; padding: 0; }
+h3 { font-size: 18px; margin: 28px 0 8px; }
+.note { font-size: 14px; color: var(--muted); margin: 8px 0; }
+#plot { position: relative; height: 210px; margin-top: 26px; display: flex; gap: 6px; border-bottom: 2px solid var(--ink); }
+.col { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; background: none; border: 0; padding: 0; }
+.col b { position: relative; z-index: 1; background: #fff; padding: 0 3px; line-height: 1.2; font-size: 14px; font-variant-numeric: tabular-nums; } .col i { display: block; width: min(34px, 80%); border-radius: 4px 4px 0 0; background: var(--none); }
+.col.good i { background: var(--good); } .col.bad i { background: var(--bad); }
+#goalLine { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--ink); pointer-events: none; } #goalLine span { position: absolute; left: 0; bottom: 2px; background: #fff; font-size: 13px; font-weight: 600; padding: 0 4px; }
+.xl { display: flex; gap: 6px; } .xl span { flex: 1; text-align: center; font-size: 13px; color: var(--muted); padding-top: 4px; }
+#tip { min-height: 44px; }
+table { width: 100%; border-collapse: collapse; } th { font-size: 14px; font-weight: 500; color: var(--muted); text-align: right; padding: 6px 2px; border-bottom: 1px solid var(--line); }
+td { padding: 11px 2px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; } td:first-child { overflow-wrap: anywhere; } td:last-child { font-weight: 800; font-size: 18px; }
+.now { color: var(--good); font-size: 14px; font-weight: 600; }
+tfoot td { border-top: 2px solid var(--ink); border-bottom: 0; font-weight: 800; }
+</style>
+</head>
+<body>
+<header><h1>פריון</h1><a id="back" href="index.html">לגורמה</a></header>
+<main>
+  <div class="week"><button class="sq" id="prev" type="button" aria-label="השבוע הקודם">›</button><h2 id="wT"></h2><button class="sq" id="next" type="button" aria-label="השבוע הבא">‹</button></div>
+  <section id="hero" aria-live="polite"></section>
+  <div class="goal"><label for="goal">היעד שלי<small>שעות עבודה לטון, לכל היותר</small></label><button class="sq" id="up" type="button" aria-label="העלאת היעד">+</button><input id="goal" inputmode="decimal" placeholder="?" autocomplete="off"><button class="sq" id="down" type="button" aria-label="הורדת היעד">−</button></div>
+  <p class="note" id="gMsg" role="status"></p>
+  <h3>שעות לטון בכל יום</h3><div id="chart"></div>
+  <h3>כמה שעות כל עובד עשה</h3><div id="people"></div>
+  <h3>פירוט הימים</h3><div id="days"></div>
+</main>
+<script src="hours.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const DEMO = new URLSearchParams(location.search).has('demo'), P = DEMO ? 'demo:' : '';
+if (DEMO) $('back').href = 'demo.html';
+const get = (k, d) => { try { return JSON.parse(localStorage.getItem(P + k)) ?? d; } catch (e) { return d; } };
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const dur = m => Math.floor(m / 60) + ':' + String(Math.round(m % 60)).padStart(2, '0');
+const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+const dm = s => Number(s.slice(8)) + '.' + Number(s.slice(5, 7));
+const n1 = v => v.toFixed(1), ton = kg => (kg / 1000).toFixed(2);
+let start = HOURS.weekStart();
+
+function render() {
+  const list = (get('hoursData', {}) || {}).list || [], hist = (get('meatWeighing', {}) || {}).history || [], weeks = get('salesWeeks', {}) || {};
+  const goal = Number(get('hoursTarget', 0)) || 0, w = HOURS.week(list, hist, weeks, start), cur = start === HOURS.weekStart(), t = w.total;
+  const cls = v => !goal || v == null ? '' : v <= goal ? 'good' : 'bad';
+  $('wT').textContent = (cur ? 'השבוע, ' : '') + dm(start) + ' עד ' + dm(HOURS.addDays(start, 6)); $('next').disabled = cur;
+  if (document.activeElement !== $('goal')) $('goal').value = goal || '';
+
+  $('hero').className = t ? cls(t.hpt) : '';
+  const tr = w.trend, trend = !tr ? (t ? 'אין עדיין נתונים מהשבוע הקודם להשוואה.' : '') : Math.abs(tr.pct) < 1 ? 'כמעט בלי שינוי מהשבוע הקודם.' : `${tr.pct > 0 ? '▼ בשיפור' : '▲ בלי שיפור'}: ${n1(Math.abs(tr.pct))}% ${tr.pct > 0 ? 'פחות' : 'יותר'} שעות לטון מהשבוע הקודם. ${tr.n === 1 ? 'לפי יום אחד שיש בשניהם' : `לפי ${tr.n} ימים שיש בשניהם`}: ${n1(tr.prev)} אז, ${n1(tr.cur)} עכשיו.`;
+  $('hero').innerHTML = t ? `<div class="big">${n1(t.hpt)} <small>שעות לטון</small></div><p class="st">${!goal ? 'בחרו יעד כדי לראות אם עומדים בו' : t.hpt <= goal ? '✓ עומדים ביעד' : `✗ מעל היעד ב־${n1(t.hpt - goal)} שעות לטון`}</p><p>${trend}</p>`
+    : `<p class="st">${cur ? 'שבוע חדש, מתחילים מאפס' : 'אין נתונים לשבוע הזה'}</p><p>המספר מופיע כשיש יום עם נתוני מכר ועם שעות שנרשמה להן יציאה.</p>`;
+
+  const top = Math.max(goal, ...w.days.map(d => d.hpt || 0)) * 1.18;
+  const cols = DAYS.map((n, i) => ({ n, date: HOURS.addDays(start, i), d: w.days.find(d => d.date === HOURS.addDays(start, i)) })).filter((c, i) => i < 6 || c.d);
+  const why = d => !d ? 'לא נרשמו שעות.' : d.open ? 'יש כניסה בלי יציאה.' : d.kg == null ? 'עוד אין נתוני מכר.' : 'לא נרשם מכר.';
+  $('chart').innerHTML = top ? `<div id="plot">${cols.map((c, i) => `<button type="button" class="col ${c.d ? cls(c.d.hpt) : ''}" data-i="${i}" aria-label="${c.n}: ${c.d && c.d.hpt ? n1(c.d.hpt) + ' שעות לטון' : why(c.d)}">${c.d && c.d.hpt ? `<b>${n1(c.d.hpt)}</b><i style="height:${c.d.hpt / top * 100}%"></i>` : ''}</button>`).join('')}${goal ? `<div id="goalLine" style="bottom:${goal / top * 100}%"><span>היעד ${goal}</span></div>` : ''}</div><div class="xl">${cols.map(c => `<span>${c.n}</span>`).join('')}</div><p class="note" id="tip">${goal ? 'ירוק: עד היעד. אדום: מעל היעד. ' : ''}לחיצה על יום מציגה פרטים.</p>` : '<p class="note">הגרף יופיע כשיהיה יום עם מכר ועם שעות.</p>';
+  const show = e => { const b = e.target.closest('.col'); if (!b) return; const c = cols[b.dataset.i]; $('tip').textContent = `יום ${c.n} ${dm(c.date)}: ` + (c.d && c.d.hpt ? `${dur(c.d.m)} שעות על ${ton(c.d.kg)} טון, ${n1(c.d.hpt)} שעות לטון.` : why(c.d)); };
+  if ($('plot')) { $('plot').onclick = show; $('plot').onpointerover = show; }
+
+  const ppl = w.people, all = ppl.reduce((a, p) => a + p.m, 0);
+  $('people').innerHTML = ppl.length ? `<table><thead><tr><th>עובד</th><th>ימים</th><th>שעות</th></tr></thead><tbody>${ppl.map(p => `<tr><td>${esc(p.w)}${p.now ? ' <span class="now">בעבודה עכשיו</span>' : ''}</td><td>${p.days}</td><td>${dur(p.m)}</td></tr>`).join('')}</tbody><tfoot><tr><td>סה״כ</td><td></td><td>${dur(all)}</td></tr></tfoot></table>` : '<p class="note">עוד לא נרשמו שעות בשבוע הזה. רושמים כניסה ויציאה בשעון גורמה.</p>';
+  $('days').innerHTML = w.days.length ? `<table><thead><tr><th>יום</th><th>נמכר, טון</th><th>שעות</th><th>שעות לטון</th></tr></thead><tbody>${w.days.map(d => `<tr><td>${DAYS[new Date(d.date + 'T00:00:00').getDay()]} ${dm(d.date)}</td><td>${d.kg == null ? 'אין עדיין' : ton(d.kg) + (d.full ? '' : '*')}</td><td>${dur(d.m)}</td><td>${d.hpt ? n1(d.hpt) : ''}</td></tr>`).join('')}</tbody></table><p class="note">הנמכר מגיע מדוח המכר, בדרך כלל למחרת. המכר הוא של כל הצוות ולא של עובד מסוים.${w.days.some(d => d.kg != null && !d.full) ? ' * אין דוח ליום הזה, נספר רק הנמכר שנרשם בשקילות' + (t && t.full ? ', והוא לא נכלל במספר השבועי' : '') + '.' : ''}</p>` : '<p class="note">אין רישומים בשבוע הזה.</p>';
+}
+function setGoal(v) {
+  if (v !== '' && !(v >= 1 && v <= 999)) { $('gMsg').textContent = 'היעד צריך להיות מספר בין 1 ל־999.'; return; }
+  try { localStorage.setItem(P + 'hoursTarget', JSON.stringify(v === '' ? 0 : Math.round(v * 10) / 10)); $('gMsg').textContent = ''; } catch (e) { $('gMsg').textContent = 'השמירה נכשלה במכשיר הזה.'; }
+  render(); $('goal').value = get('hoursTarget', 0) || '';
+}
+// with no goal yet, + and − start from this week's own figure
+const step = n => { const g = Number(get('hoursTarget', 0)), d = get('hoursData', {}) || {}, t = HOURS.week(d.list || [], (get('meatWeighing', {}) || {}).history || [], get('salesWeeks', {}) || {}, start).total; setGoal(g ? Math.min(999, Math.max(1, g + n)) : t ? Math.min(999, Math.max(1, Math.round(t.hpt))) : 25); };
+$('up').onclick = () => step(1); $('down').onclick = () => step(-1);
+$('goal').onchange = () => { const s = $('goal').value.trim().replace(',', '.'); setGoal(s === '' ? '' : Number(s)); };
+$('goal').onkeydown = e => { if (e.key === 'Enter') $('goal').blur(); };
+$('prev').onclick = () => { start = HOURS.addDays(start, -7); render(); }; $('next').onclick = () => { start = HOURS.addDays(start, 7); render(); };
+let seen = HOURS.weekStart(); // a new week opens by itself on Sunday
+const tick = () => { if (document.hidden) return; const w = HOURS.weekStart(); if (w !== seen) { if (start === seen) start = w; seen = w; } render(); };
+setInterval(tick, 60000); document.addEventListener('visibilitychange', tick); addEventListener('storage', tick); addEventListener('pageshow', tick);
+render();
+</script>
+</body>
+</html>
