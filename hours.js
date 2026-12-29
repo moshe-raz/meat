@@ -36,9 +36,12 @@ const HOURS = (() => {
     const range = s => list.filter(e => e.kind === 'work' && e.date >= s && e.date <= addDays(s, 6));
     const mine = range(start), ds = days(mine, history, weeks, '', now), use = pick(ds), old = days(range(addDays(start, -7)), history, weeks, '', now);
     const pairs = use.map(d => [d, old.find(o => o.date === addDays(d.date, -7) && o.hpt != null && o.full === d.full)]).filter(p => p[1]);
+    // each weekday against the same weekday a week earlier
+    const byDay = [0, 1, 2, 3, 4, 5, 6].map(i => { const d = ds.find(x => x.date === addDays(start, i)), o = old.find(x => x.date === addDays(start, i - 7)), c = d && d.hpt != null ? d : null, p = o && o.hpt != null ? o : null;
+      return { i, cur: c && c.hpt, prev: p && p.hpt, pct: c && p && c.full === p.full ? (p.hpt - c.hpt) / p.hpt * 100 : null }; });
     const a = pairs.length && sum(pairs.map(p => p[0])), b = pairs.length && sum(pairs.map(p => p[1]));
     const by = {}; mine.forEach(e => { const p = by[e.w] = by[e.w] || { w: e.w, m: 0, d: new Set(), now: false }; p.m += live(e, now); p.d.add(e.date); if (active(e, now)) p.now = true; });
-    return { days: ds, total: use.length ? { ...sum(use), full: use[0].full } : null, trend: a ? { n: pairs.length, cur: a.hpt, prev: b.hpt, pct: (b.hpt - a.hpt) / b.hpt * 100 } : null,
+    return { byDay, days: ds, total: use.length ? { ...sum(use), full: use[0].full } : null, trend: a ? { n: pairs.length, cur: a.hpt, prev: b.hpt, pct: (b.hpt - a.hpt) / b.hpt * 100 } : null,
       people: Object.values(by).map(p => ({ w: p.w, m: p.m, days: p.d.size, now: p.now })).sort((x, y) => y.m - x.m) };
   }
   return { span, stale, active, worked, live, days, week, weekStart, addDays };

@@ -40,6 +40,9 @@ h3 { font-size: 18px; margin: 28px 0 8px; }
 #tip { min-height: 44px; }
 table { width: 100%; border-collapse: collapse; } th { font-size: 14px; font-weight: 500; color: var(--muted); text-align: right; padding: 6px 2px; border-bottom: 1px solid var(--line); }
 td { padding: 11px 2px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; } td:first-child { overflow-wrap: anywhere; } td:last-child { font-weight: 800; font-size: 18px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: #e2e2e5; border-radius: 12px; } .seg button { min-height: 44px; border: 0; border-radius: 9px; background: none; font-weight: 600; } .seg button[aria-pressed=true] { background: #fff; }
+#cmp td:last-child { font-size: 16px; } .up { color: var(--good); } .dn { color: var(--bad); }
+.guest { color: var(--muted); font-size: 14px; }
 .now { color: var(--good); font-size: 14px; font-weight: 600; }
 tfoot td { border-top: 2px solid var(--ink); border-bottom: 0; font-weight: 800; }
 </style>
@@ -52,6 +55,8 @@ tfoot td { border-top: 2px solid var(--ink); border-bottom: 0; font-weight: 800;
   <div class="goal"><label for="goal">היעד שלי<small>שעות עבודה לטון, לכל היותר</small></label><button class="sq" id="up" type="button" aria-label="העלאת היעד">+</button><input id="goal" inputmode="decimal" placeholder="?" autocomplete="off"><button class="sq" id="down" type="button" aria-label="הורדת היעד">−</button></div>
   <p class="note" id="gMsg" role="status"></p>
   <h3>שעות לטון בכל יום</h3><div id="chart"></div>
+  <h3>השוואה לשבוע הקודם</h3>
+  <div class="seg" role="group" aria-label="סוג ההשוואה"><button type="button" data-m="day">יום מול אותו יום</button><button type="button" data-m="week">שבוע מול שבוע</button></div><div id="cmp"></div>
   <h3>כמה שעות כל עובד עשה</h3><div id="people"></div>
   <h3>פירוט הימים</h3><div id="days"></div>
 </main>
@@ -66,7 +71,8 @@ const dur = m => Math.floor(m / 60) + ':' + String(Math.round(m % 60)).padStart(
 const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 const dm = s => Number(s.slice(8)) + '.' + Number(s.slice(5, 7));
 const n1 = v => v.toFixed(1), ton = kg => (kg / 1000).toFixed(2);
-let start = HOURS.weekStart();
+let start = HOURS.weekStart(), mode = get('hoursCompare', 'day') === 'week' ? 'week' : 'day';
+const change = p => p == null ? '' : Math.abs(p) < 1 ? 'כמעט זהה' : p > 0 ? `<span class="up">▼ בשיפור ${n1(p)}%</span>` : `<span class="dn">▲ בלי שיפור ${n1(-p)}%</span>`;
 
 function render() {
   const list = (get('hoursData', {}) || {}).list || [], hist = (get('meatWeighing', {}) || {}).history || [], weeks = get('salesWeeks', {}) || {};
@@ -87,8 +93,12 @@ function render() {
   const show = e => { const b = e.target.closest('.col'); if (!b) return; const c = cols[b.dataset.i]; $('tip').textContent = `יום ${c.n} ${dm(c.date)}: ` + (c.d && c.d.hpt ? `${dur(c.d.m)} שעות על ${ton(c.d.kg)} טון, ${n1(c.d.hpt)} שעות לטון.` : why(c.d)); };
   if ($('plot')) { $('plot').onclick = show; $('plot').onpointerover = show; }
 
-  const ppl = w.people, all = ppl.reduce((a, p) => a + p.m, 0);
-  $('people').innerHTML = ppl.length ? `<table><thead><tr><th>עובד</th><th>ימים</th><th>שעות</th></tr></thead><tbody>${ppl.map(p => `<tr><td>${esc(p.w)}${p.now ? ' <span class="now">בעבודה עכשיו</span>' : ''}</td><td>${p.days}</td><td>${dur(p.m)}</td></tr>`).join('')}</tbody><tfoot><tr><td>סה״כ</td><td></td><td>${dur(all)}</td></tr></tfoot></table>` : '<p class="note">עוד לא נרשמו שעות בשבוע הזה. רושמים כניסה ויציאה בשעון גורמה.</p>';
+  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === mode));
+  const rows = mode === 'day' ? w.byDay.filter(d => d.cur != null || d.prev != null).map(d => ({ n: DAYS[d.i], ...d })) : tr ? [{ ...tr, n: 'ממוצע' }] : [];
+  $('cmp').innerHTML = rows.length ? `<table><thead><tr><th>${mode === 'day' ? 'יום' : ''}</th><th>שבוע קודם</th><th>${cur ? 'השבוע' : 'השבוע הזה'}</th><th>שינוי</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.n}</td><td>${r.prev == null ? 'אין נתון' : n1(r.prev)}</td><td>${r.cur == null ? 'אין עדיין' : n1(r.cur)}</td><td>${change(r.pct)}</td></tr>`).join('')}</tbody></table><p class="note">בשעות לטון, פחות זה טוב יותר.${mode === 'week' ? ` ההשוואה כוללת ${tr.n === 1 ? 'יום אחד שיש' : tr.n + ' ימים שיש'} בשני השבועות.` : ''}</p>` : '<p class="note">אין עדיין ימים להשוואה.</p>';
+
+  const guests = (get('hoursData', {}) || {}).guests || {}, ppl = w.people, all = ppl.reduce((a, p) => a + p.m, 0);
+  $('people').innerHTML = ppl.length ? `<table><thead><tr><th>עובד</th><th>ימים</th><th>שעות</th></tr></thead><tbody>${ppl.map(p => `<tr><td>${esc(p.w)}${Object.hasOwn(guests, p.w) ? ' <span class="guest">אורח</span>' : ''}${p.now ? ' <span class="now">בעבודה עכשיו</span>' : ''}</td><td>${p.days}</td><td>${dur(p.m)}</td></tr>`).join('')}</tbody><tfoot><tr><td>סה״כ</td><td></td><td>${dur(all)}</td></tr></tfoot></table>` : '<p class="note">עוד לא נרשמו שעות בשבוע הזה. רושמים כניסה ויציאה בשעון גורמה.</p>';
   $('days').innerHTML = w.days.length ? `<table><thead><tr><th>יום</th><th>נמכר, טון</th><th>שעות</th><th>שעות לטון</th></tr></thead><tbody>${w.days.map(d => `<tr><td>${DAYS[new Date(d.date + 'T00:00:00').getDay()]} ${dm(d.date)}</td><td>${d.kg == null ? 'אין עדיין' : ton(d.kg) + (d.full ? '' : '*')}</td><td>${dur(d.m)}</td><td>${d.hpt ? n1(d.hpt) : ''}</td></tr>`).join('')}</tbody></table><p class="note">הנמכר מגיע מדוח המכר, בדרך כלל למחרת. המכר הוא של כל הצוות ולא של עובד מסוים.${w.days.some(d => d.kg != null && !d.full) ? ' * אין דוח ליום הזה, נספר רק הנמכר שנרשם בשקילות' + (t && t.full ? ', והוא לא נכלל במספר השבועי' : '') + '.' : ''}</p>` : '<p class="note">אין רישומים בשבוע הזה.</p>';
 }
 function setGoal(v) {
@@ -101,6 +111,7 @@ const step = n => { const g = Number(get('hoursTarget', 0)), d = get('hoursData'
 $('up').onclick = () => step(1); $('down').onclick = () => step(-1);
 $('goal').onchange = () => { const s = $('goal').value.trim().replace(',', '.'); setGoal(s === '' ? '' : Number(s)); };
 $('goal').onkeydown = e => { if (e.key === 'Enter') $('goal').blur(); };
+document.querySelector('.seg').onclick = e => { const b = e.target.closest('button'); if (!b) return; mode = b.dataset.m; try { localStorage.setItem(P + 'hoursCompare', JSON.stringify(mode)); } catch (err) {} render(); };
 $('prev').onclick = () => { start = HOURS.addDays(start, -7); render(); }; $('next').onclick = () => { start = HOURS.addDays(start, 7); render(); };
 let seen = HOURS.weekStart(); // a new week opens by itself on Sunday
 const tick = () => { if (document.hidden) return; const w = HOURS.weekStart(); if (w !== seen) { if (start === seen) start = w; seen = w; } render(); };

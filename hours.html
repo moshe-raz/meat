@@ -30,6 +30,7 @@ select, input { min-height: 48px; border: 2px solid var(--line); border-radius: 
 #punch { width: 100%; min-height: 128px; margin: 14px 0 6px; border: 0; border-radius: 16px; background: var(--in); color: #fff; font-size: 34px; font-weight: 800; line-height: 1.2; }
 #punch.out { background: var(--out); }
 #punch small { display: block; font-size: 16px; font-weight: 500; }
+#addGuest { width: 100%; margin-top: 8px; }
 .late { background: #fdeee2; border-radius: 12px; padding: 12px; margin: 12px 0; } .late button { margin-top: 8px; }
 .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 26px; }
 .month { display: flex; align-items: center; gap: 8px; border-bottom: 2px solid var(--ink); padding-bottom: 8px; }
@@ -57,7 +58,9 @@ label { display: block; font-size: 15px; font-weight: 600; margin-bottom: 10px; 
 <header><h1>שעון גורמה</h1><a id="back" href="index.html">לגורמה</a></header>
 <main>
   <div class="who"><select id="who" aria-label="עובד"></select><button class="btn" id="addWho" type="button">עובד חדש</button></div>
+  <button class="btn" id="addGuest" type="button">אורח ליום אחד</button>
   <div id="late" class="late" hidden></div>
+  <div id="missing"></div>
   <button id="punch" type="button"></button>
   <p id="msg" class="note" role="status"></p>
   <div class="quick"><button class="btn" type="button" data-k="off">יום חופש</button><button class="btn" type="button" data-k="holiday">יום חג</button><button class="btn" type="button" data-k="work">רישום ידני</button></div>
@@ -77,6 +80,7 @@ label { display: block; font-size: 15px; font-weight: 600; margin-bottom: 10px; 
   <p class="err" id="fE" role="alert"></p>
   <div class="acts"><button class="btn main" id="fS" type="button">שמירה</button><button class="btn" value="x">ביטול</button><button class="btn del" id="fX" type="button">מחיקה</button></div>
 </form></dialog>
+<dialog id="gDlg"><form method="dialog"><h2>אורח ליום אחד</h2><p class="note">מישהו שבא לעזור רק היום. השעות שלו נכנסות לפריון, והוא לא נשאר ברשימת העובדים.</p><label>שם האורח<input id="gN" maxlength="40" autocomplete="off"></label><p class="err" id="gE" role="alert"></p><div class="acts"><button class="btn main" id="gIn" type="button">כניסה עכשיו</button><button class="btn" id="gMan" type="button">הזנת שעות</button><button class="btn" value="x">ביטול</button></div></form></dialog>
 <dialog id="wDlg"><form method="dialog"><h2>עובד חדש</h2><label>שם, בדיוק כמו באפליקציית השקילות<input id="wN" maxlength="40" autocomplete="off"></label><p class="err" id="wE" role="alert"></p><div class="acts"><button class="btn main" id="wS" type="button">הוספה</button><button class="btn" value="x">ביטול</button></div></form></dialog>
 <script src="hours.js"></script>
 <script>
@@ -98,10 +102,13 @@ const KIND = { off: 'יום חופש', holiday: 'יום חג' };
 
 // { workers: [name], list: [{ id, w, kind, date, in, out, brk, unpaid }] } · a shift without "out" is still open
 let data = get('hoursData', null) || { workers: [], list: [] };
+data.guests = data.guests || {}; // { name: the last day he came }, never in the workers list
 const me = key(raw('workerName'));
-if (me && !data.workers.includes(me)) data.workers.unshift(me);
-let who = key(raw('hoursWho')); if (!data.workers.includes(who)) who = data.workers[0] || '';
+if (me && !data.workers.includes(me)) { data.workers.unshift(me); delete data.guests[me]; }
 let month = ymd(new Date()).slice(0, 7), editing = null;
+// a guest is offered on the day he came, while his shift is open, and in months he has records in
+const guestsShown = () => Object.keys(data.guests).filter(n => data.guests[n] === ymd(new Date()) || data.list.some(e => e.w === n && (e.date.startsWith(month) || (e.kind === 'work' && !e.out))));
+let who = key(raw('hoursWho')); if (!data.workers.includes(who) && !(data.guests[who] === ymd(new Date()) || data.list.some(e => e.w === who && e.kind === 'work' && !e.out))) who = data.workers[0] || '';
 
 function save() {
   try { localStorage.setItem(P + 'hoursData', JSON.stringify(data)); localStorage.setItem(P + 'hoursWho', who); return true; }
@@ -131,7 +138,10 @@ function problem(r) {
 }
 
 function render() {
-  $('who').innerHTML = data.workers.map(w => `<option${w === who ? ' selected' : ''}>${esc(w)}</option>`).join('') || '<option value="">אין עדיין עובדים</option>';
+  const gs = guestsShown(), opt = w => `<option${w === who ? ' selected' : ''}>${esc(w)}</option>`;
+  if (who && !data.workers.includes(who) && !gs.includes(who)) who = data.workers[0] || '';
+  $('who').innerHTML = (data.workers.map(opt).join('') || (gs.length && who ? '' : '<option value="">אין עדיין עובדים</option>')) + (gs.length ? `<optgroup label="אורחים">${gs.map(opt).join('')}</optgroup>` : '');
+  $('missing').innerHTML = data.list.filter(e => e.w !== who && e.kind === 'work' && !e.out && stale(e)).map(e => `<div class="late">חסרה יציאה ל${esc(e.w)}, ${day(e.date)}.<br><button class="btn" type="button" data-id="${e.id}">השלמת יציאה</button></div>`).join('');
   const o = who && openOf(who), old = o && stale(o), b = $('punch');
   b.disabled = false; b.className = o ? 'out' : '';
   b.innerHTML = !who ? 'הוספת עובד<small>כדי להתחיל לרשום שעות</small>' : old ? 'השלמת יציאה<small>שעת היציאה חסרה</small>' : o ? `יציאה<small>בעבודה מ־${o.in}</small>` : `כניסה<small>${esc(who)}</small>`;
@@ -172,9 +182,20 @@ $('punch').onclick = () => {
 };
 document.querySelector('.quick').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (!who) { $('addWho').click(); return; } openForm({ w: who, kind: b.dataset.k, date: ymd(new Date()) }, b.textContent); };
 $('days').onclick = e => { const b = e.target.closest('.day'); if (b) openForm(data.list.find(x => x.id === b.dataset.id), 'עריכת רישום'); };
+$('missing').onclick = e => { const b = e.target.closest('button'); if (!b) return; const r = data.list.find(x => x.id === b.dataset.id); who = r.w; save(); render(); openForm(r, 'השלמת יציאה'); };
+$('addGuest').onclick = () => { $('gN').value = ''; $('gE').textContent = ''; $('gDlg').showModal(); };
+function addGuest() {
+  const n = key($('gN').value);
+  if (!n) { $('gE').textContent = 'צריך לכתוב שם.'; return false; }
+  if (data.workers.includes(n)) { $('gE').textContent = 'השם הזה כבר ברשימת העובדים. לאורח אחר עם אותו שם הוסיפו שם משפחה.'; return false; }
+  data.guests[n] = ymd(new Date()); who = n; month = ymd(new Date()).slice(0, 7); save(); $('gDlg').close(); render(); return true;
+}
+$('gIn').onclick = () => { if (!addGuest()) return; if (openOf(who)) $('msg').textContent = `ל${who} כבר יש כניסה פתוחה.`; else $('punch').click(); };
+$('gMan').onclick = () => { if (addGuest()) openForm({ w: who, kind: 'work', date: ymd(new Date()) }, 'שעות של ' + who); };
+$('gN').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('gIn').click(); } };
 $('who').onchange = () => { who = $('who').value; $('msg').textContent = ''; save(); render(); };
 $('addWho').onclick = () => { $('wN').value = ''; $('wE').textContent = ''; $('wDlg').showModal(); };
-$('wS').onclick = () => { const n = key($('wN').value); if (!n) { $('wE').textContent = 'צריך לכתוב שם.'; return; } if (data.workers.includes(n)) { $('wE').textContent = 'העובד הזה כבר ברשימה.'; return; } data.workers.push(n); who = n; save(); $('wDlg').close(); render(); };
+$('wS').onclick = () => { const n = key($('wN').value); if (!n) { $('wE').textContent = 'צריך לכתוב שם.'; return; } if (data.workers.includes(n)) { $('wE').textContent = 'העובד הזה כבר ברשימה.'; return; } data.workers.push(n); delete data.guests[n]; who = n; save(); $('wDlg').close(); render(); };
 $('wN').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('wS').click(); } };
 $('dlg').querySelector('form').onsubmit = e => { if (!e.submitter || e.submitter.value !== 'x') { e.preventDefault(); $('fS').click(); } };
 const shift = n => { const [y, m] = month.split('-').map(Number); month = ymd(new Date(y, m - 1 + n, 1)).slice(0, 7); render(); };
@@ -185,7 +206,7 @@ $('share').onclick = () => {
   window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener');
 };
 // another tab changed the hours or the weighings
-addEventListener('storage', e => { if (e.key === P + 'hoursData') data = get('hoursData', data); render(); });
+addEventListener('storage', e => { if (e.key === P + 'hoursData') { data = get('hoursData', data); data.guests = data.guests || {}; } render(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); // opens offline too
 render();
