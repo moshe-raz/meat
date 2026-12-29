@@ -1456,20 +1456,25 @@ const supplyGroups = [
 ];
 const supplyProducts = supplyGroups.flatMap(g => g[1]);
 const products = beefProducts.concat(lambProducts, poultryProducts, supplyProducts); // one list, so every product has a fixed index (new ones only at the end)
-// fish and frozen: each branch adds its own products (kept on the phone, and learned from the other phones' counts)
+// each branch can add its own products to any category (kept on the phone, and learned from the other phones' counts)
 const EXTRA_CATS = { fish: 'דגים', frozen: 'קפואים' };
-const extra = { fish: [], frozen: [] };
+const extra = { beef: [], lamb: [], chicken: [], turkey: [], fish: [], frozen: [], supply: [] };
+const isAdded = p => Object.keys(extra).some(k => extra[k].includes(p));
+// an added product also joins the built-in lists, so totals, units, export and the typing list treat it like any other
+const builtIn = { beef: [beefProducts], lamb: [lambGroups[0][1], lambProducts], chicken: [poultryGroups[0][1], poultryProducts],
+  turkey: [poultryGroups[1][1], poultryProducts], supply: [supplyGroups[0][1], supplyProducts] };
+const CAT_KIND = { 'בקר': 'beef', 'בקר מעובד': 'beef', 'כבש': 'lamb', 'כבש מעובד': 'lamb', 'עוף': 'chicken', 'ארוזים': 'chicken', 'הודו': 'turkey',
+  'דגים': 'fish', 'קפואים': 'frozen', 'שונות': 'supply', 'פלסטונים': 'supply', 'משטחים': 'supply' };
 const cleanProduct = n => String(n || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
 function saveExtra() { try { demoLS.setItem('invExtra', JSON.stringify(extra)); } catch (e) {} }
 function addExtra(kind, name) {
   if (!extra[kind] || !name || name !== cleanProduct(name) || products.includes(name)) return false;
-  extra[kind].push(name); products.push(name); return true;
+  extra[kind].push(name); products.push(name); (builtIn[kind] || []).forEach(l => l.push(name)); return true;
 }
-function learnExtra(e) { // a count of a fish / frozen product that another phone added
-  const kind = Object.keys(EXTRA_CATS).find(k => EXTRA_CATS[k] === e.cat);
-  if (kind && addExtra(kind, e.product)) saveExtra();
+function learnExtra(e) { // a count of a product that another phone added
+  if (addExtra(CAT_KIND[e.cat], e.product)) saveExtra();
 }
-try { const x = JSON.parse(demoLS.getItem('invExtra') || '{}') || {}; Object.keys(EXTRA_CATS).forEach(k => (x[k] || []).forEach(n => addExtra(k, n))); } catch (e) {}
+try { const x = JSON.parse(demoLS.getItem('invExtra') || '{}') || {}; Object.keys(extra).forEach(k => (x[k] || []).forEach(n => addExtra(k, n))); } catch (e) {}
 // beef and lamb are reported together, chicken and turkey together; supplies apart
 function familyOf(cat) { return cat === 'דגים' ? 'fish' : cat === 'קפואים' ? 'frozen' : ['עוף', 'הודו', 'ארוזים'].includes(cat) ? 'poultry' : supplyGroups.some(g => g[0] === cat) ? 'supply' : 'meat'; }
 function isUnit(p) { return supplyProducts.includes(p); }
@@ -2362,7 +2367,7 @@ function invRow(p) {
   if (!invValue(p)) cls += ' empty'; // not counted yet
   if (p === selectedProduct) cls += ' selected';
   return `<div class="${cls}" data-idx="${i}" onclick="selectProduct(${i})" style="cursor:pointer">
-      <span>${p}${(extra.fish.includes(p) || extra.frozen.includes(p)) && !mgrMode && !invEvents.some(e => e.product === p) ? `<button type="button" class="inv-remove entry-only" aria-label="הסרת המוצר" onclick="event.stopPropagation(); removeInvProduct(${i})">✕</button>` : ''}</span>
+      <span>${p}${isAdded(p) && !mgrMode && !invEvents.some(e => e.product === p) ? `<button type="button" class="inv-remove entry-only" aria-label="הסרת המוצר" onclick="event.stopPropagation(); removeInvProduct(${i})">✕</button>` : ''}</span>
       <span class="inv-val">${invValue(p) ? qtyText(p, invValue(p)) : 'לא נספר'}</span>
     </div>`;
 }
@@ -2394,9 +2399,9 @@ function renderInventory() {
   const groups = g => g.map(([name, items]) => { const shown = items.filter(p => p.includes(q)); return shown.length ? `<div class="inv-group">${name}</div>` + shown.map(invRow).join('') : ''; }).join('');
   let html = home ? '' : groups(invTab ? invGroups(invTab) : INV_CATS.flatMap(c => invGroups(c[0])));
   if (!home && !html) html = `<div class="kv-note" style="text-align:center;padding:20px">${q ? 'לא נמצא מוצר' : 'עוד אין מוצרים. מוסיפים כאן למטה.'}</div>`;
-  if (EXTRA_CATS[invTab] && !q && !mgrMode) {
+  if (invTab && !q && !mgrMode) {
     const typedName = ((document.getElementById('invNewName') || {}).value) || '';
-    html += `<div class="inv-add entry-only"><input type="text" id="invNewName" maxlength="40" autocomplete="off" value="${cleanProduct(typedName)}" placeholder="${invTab === 'fish' ? 'למשל: פילה סלמון' : 'למשל: שניצל קפוא'}" onkeydown="if(event.key==='Enter')addInvProduct()"><button type="button" class="btn" onclick="addInvProduct()">+ הוסף מוצר</button></div>`;
+    html += `<div class="inv-add entry-only"><input type="text" id="invNewName" maxlength="40" autocomplete="off" value="${cleanProduct(typedName)}" placeholder="שם המוצר" onkeydown="if(event.key==='Enter')addInvProduct()"><button type="button" class="btn" onclick="addInvProduct()">+ הוסף מוצר</button></div>`;
   }
   el.innerHTML = html;
   const m = document.getElementById('invMonth'); if (m && m.value !== invMonth) m.value = invMonth;
@@ -2449,7 +2454,8 @@ function addInvProduct() {
 function removeInvProduct(i) {
   const name = products[i];
   if (invEvents.some(e => e.product === name)) { renderInventory(); return; }
-  Object.keys(EXTRA_CATS).forEach(k => { const n = extra[k].indexOf(name); if (n >= 0) { extra[k].splice(n, 1); products.splice(i, 1); } });
+  const drop = l => { const n = l.indexOf(name); if (n >= 0) l.splice(n, 1); };
+  Object.keys(extra).forEach(k => { if (extra[k].includes(name)) { drop(extra[k]); drop(products); (builtIn[k] || []).forEach(drop); } });
   saveExtra();
   if (selectedProduct === name) { selectedProduct = null; document.getElementById('calcPanel').style.display = 'none'; }
   renderInventory();
