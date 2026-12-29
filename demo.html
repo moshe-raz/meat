@@ -474,6 +474,7 @@ body:not(.mgr-mode) #mgrJoin, body.mgr-ro #mgrJoin { display: none !important; }
 .fw { display: flex; align-items: center; gap: 8px; margin: 4px 0; } .fw h2 { flex: 1; margin: 0; font-size: 18px; text-align: center; } .fw button { width: 48px; height: 48px; border: 2px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font: 700 22px var(--font); cursor: pointer; } .fw button:disabled { opacity: .3; }
 .fh-l { display: block; font-size: 15px; font-weight: 600; margin: 10px 0 4px; } #page-fish input { width: 100%; box-sizing: border-box; min-height: 48px; font: 400 17px var(--font); margin: 0; padding: 8px 12px; border: 2px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); text-align: right; }
 .fh-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .fh-two > div { min-width: 0; } #fhErr { color: #b3261e; font-weight: 600; min-height: 20px; margin: 6px 0; font-size: 15px; } #fhAdd { width: 100%; min-height: 52px; margin: 0; font-size: 18px; } #fhStock, #fhRep { margin: 4px 0 0 !important; }
+.fh-up { display: grid; place-items: center; box-sizing: border-box; } .fh-up input { position: absolute; width: 1px !important; height: 1px; min-height: 0 !important; opacity: 0; pointer-events: none; } #fhFileDel { display: block; margin: 8px auto 0; min-height: 44px; } #fhFileDel[hidden] { display: none; } #fiErr { color: #b3261e; font-weight: 600; margin: 6px 0; } .jd-card select, .jd-card #fiDate { width: 100%; box-sizing: border-box; min-height: 48px; font: 400 16px var(--font); text-align: right; } .jd-card p.fh-l { color: var(--ink); }
 .fh-del { width: 44px; height: 44px; border: 0; background: none; color: var(--muted); font-size: 18px; cursor: pointer; }
 .inv-unit { margin-inline: auto 10px; min-height: 36px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font: 500 14px var(--font); padding: 4px 10px; cursor: pointer; white-space: nowrap; }
 .inv-how { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--seg); border-radius: 12px; margin: 14px 0 0; } .inv-how button { min-height: 44px; border: 0; border-radius: 9px; background: none; color: var(--ink); font: 600 16px var(--font); cursor: pointer; } .inv-how button[aria-pressed=true] { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
@@ -1189,7 +1190,8 @@ var demoLS = (function () {
 <div id="page-fish" class="page">
   <div class="fw"><button type="button" id="fhPrev" aria-label="השבוע הקודם">›</button><h2 id="fhWeek"></h2><button type="button" id="fhNext" aria-label="השבוע הבא">‹</button></div>
   <div id="fhSum"></div>
-  <section class="shr"><h3>רישום מכר דגים</h3><p>כשאין דוח מכר לדגים, רושמים כאן בסוף היום</p>
+  <section class="shr"><h3>קובץ מכר</h3><p id="fhFileTxt"></p><label class="shr-edit fh-up" tabindex="0">העלאת קובץ מכר<input type="file" id="fhFile" accept=".xlsx,.xls,.xlsm,.csv"></label><button type="button" class="link-btn" id="fhFileDel" hidden>מחיקת הקובץ של השבוע הזה</button></section>
+  <section class="shr"><h3>רישום ידני</h3><p>כשאין קובץ, רושמים כאן בסוף היום</p>
     <label class="fh-l" for="fhName">איזה דג</label><input type="text" id="fhName" list="fhNames" maxlength="40" autocomplete="off" placeholder="למשל סלמון"><datalist id="fhNames"></datalist>
     <div class="fh-two"><div><label class="fh-l" for="fhKg">נמכר, ק״ג</label><input type="text" id="fhKg" inputmode="decimal" autocomplete="off"></div><div><label class="fh-l" for="fhDate">תאריך</label><input type="date" id="fhDate"></div></div>
     <p id="fhErr" role="alert"></p><button type="button" class="btn" id="fhAdd">רישום מכר</button></section>
@@ -4713,9 +4715,12 @@ function spPickOpen() {
 // ---------- fish: sales (from the report, or typed at the end of the day) and stock ----------
 let fishSales = []; try { fishSales = JSON.parse(demoLS.getItem('fishSales') || '[]') || []; } catch (e) {} // [{ id, date, n, kg }], on this phone
 let fishWeek = '';
+let fishFiles = {}; try { fishFiles = JSON.parse(demoLS.getItem('fishFiles') || '{}') || {}; } catch (e) {} // { Sunday: { items: [{ n, d: [6] }], at } }: files uploaded here, on this phone
 // one day: the report when it has fish that day, otherwise what was typed, so nothing is counted twice
 function fishDay(date) {
   const k = new Date(date + 'T12:00:00').getDay(), out = {}, add = (n, v) => { if (v) out[n] = Math.round(((out[n] || 0) + v) * 1000) / 1000; };
+  const file = k < 6 && fishFiles[weekStartOf(date)];
+  if (file && file.items.some(it => it.d[k] != null)) { file.items.forEach(it => add(it.n, it.d[k])); return { by: out, kg: Object.values(out).reduce((a, v) => a + v, 0), rep: true }; }
   if (k < 6) slIt(weekStartOf(date)).filter(slIsFish).forEach(it => add(it.n, it.d[k]));
   const rep = Object.values(out).some(v => v > 0);
   if (!rep) fishSales.filter(e => e.date === date).forEach(e => add(e.n, e.kg));
@@ -4724,16 +4729,19 @@ function fishDay(date) {
 function fishRender() {
   const $ = id => document.getElementById(id), cur = weekStartOf(ymd(new Date())), days = [0, 1, 2, 3, 4, 5].map(k => fishDay(slAddDays(fishWeek, k))), old = [0, 1, 2, 3, 4, 5].map(k => fishDay(slAddDays(fishWeek, k - 7)));
   $('fhWeek').textContent = (fishWeek === cur ? 'השבוע, ' : '') + dm(fishWeek) + ' עד ' + dm(slAddDays(fishWeek, 5)); $('fhNext').disabled = fishWeek >= cur;
-  const sum = l => l.reduce((a, d) => a + d.kg, 0), T = sum(days), today = ymd(new Date()), was = sum(old.filter((d, k) => slAddDays(fishWeek, k) <= today)), by = {};
+  const sum = l => l.reduce((a, d) => a + d.kg, 0), T = sum(days), was = sum(old.filter((d, k) => days[k].kg > 0)), by = {}; // only the weekdays that already have sales this week
   days.forEach(d => Object.entries(d.by).forEach(([n, v]) => { by[n] = (by[n] || 0) + v; }));
   const high = Math.max(...days.concat(old).map(d => d.kg)) * 1.03, gap = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000].find(g => high / g <= 5) || high / 4, top = Math.ceil(high / gap) * gap || 1, px = v => Math.max(0, v) / top * 180;
   const lines = []; if (high) for (let v = 0; v <= top + .001; v += gap) lines.push(`<div class="gl${v ? '' : ' z'}" style="bottom:${px(v)}px"><span>${Math.round(v)}</span></div>`);
-  $('fhSum').innerHTML = !high ? '<section class="shr"><h3>עוד אין מכר דגים</h3><p style="margin-bottom:0">רושמים כאן למטה כמה נמכר, או מעלים דוח מכר שיש בו דגים. אז יופיעו כאן גרף וסיכום.</p></section>'
+  $('fhSum').innerHTML = !high ? '<section class="shr"><h3>עוד אין מכר דגים</h3><p style="margin-bottom:0">מעלים כאן למטה קובץ מכר, או רושמים כמה נמכר. אז יופיעו כאן גרף וסיכום.</p></section>'
     : `<section class="shr"><h3>מכר דגים</h3><div class="shr-vs" style="margin-top:8px"><div><b>${r1(T)}</b><span>ק״ג השבוע</span></div><div><b>${r1(was)}</b><span>שבוע קודם, אותם ימים</span></div></div>
       <div class="sl-chart" style="--cc:#7a4fc0;border:0;padding:8px 0 0"><div class="leg"><span>ק״ג ליום</span>${sum(old) ? '<span class="l">שבוע קודם</span>' : ''}</div><div class="sl-plot">${lines.join('')}${days.map((d, k) => { const up = px(d.kg), l = px(old[k].kg), out = up < 30; return `<button type="button" disabled aria-label="יום ${SL_DN[k]}: ${r1(d.kg)} ק״ג">${d.kg ? `<i style="height:${up}px"></i>` : ''}${old[k].kg ? `<u style="bottom:${l}px"></u>` : ''}${d.kg ? `<b class="${out ? 'out' : ''}" style="bottom:${out ? Math.max(up, old[k].kg && l < up + 24 ? l + 3 : 0) + 3 : Math.abs(l - 17) < 14 && old[k].kg ? 32 : 8}px">${r1(d.kg)}</b>` : ''}</button>`; }).join('')}</div><div class="lbl">${SL_WD.map(w => `<span>${w}</span>`).join('')}</div></div>
       ${T ? `<table><thead><tr><th scope="col">דג</th><th scope="col">נמכר</th><th scope="col">חלק</th></tr></thead><tbody>${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([n, v]) => `<tr><td>${esc(n)}</td><td>${r1(v)} ק״ג</td><td class="p">${Math.round(v / T * 100)}%</td></tr>`).join('')}</tbody></table>` : ''}</section>`;
   const mine = fishSales.filter(e => weekStartOf(e.date) === fishWeek).sort((a, b) => b.date.localeCompare(a.date));
-  $('fhList').innerHTML = mine.length ? `<section class="shr"><h3>מה שנרשם ידנית</h3><table><tbody>${mine.map(e => `<tr><td>${esc(e.n)}<small>${heDate(e.date)}${fishDay(e.date).rep ? ', לא נספר: יש דוח ליום הזה' : ''}</small></td><td>${r1(e.kg)} ק״ג</td><td style="text-align:left"><button type="button" class="fh-del" data-id="${esc(e.id)}" aria-label="מחיקת ${esc(e.n)}">✕</button></td></tr>`).join('')}</tbody></table></section>` : '';
+  $('fhList').innerHTML = mine.length ? `<section class="shr"><h3>מה שנרשם ידנית</h3><table><tbody>${mine.map(e => `<tr><td>${esc(e.n)}<small>${heDate(e.date)}${fishDay(e.date).rep ? ', לא נספר: יש קובץ ליום הזה' : ''}</small></td><td>${r1(e.kg)} ק״ג</td><td style="text-align:left"><button type="button" class="fh-del" data-id="${esc(e.id)}" aria-label="מחיקת ${esc(e.n)}">✕</button></td></tr>`).join('')}</tbody></table></section>` : '';
+  const F = fishFiles[fishWeek], fd = F ? SL_WD.filter((x, k) => F.items.some(it => it.d[k] != null)) : [];
+  $('fhFileTxt').textContent = F ? `לשבוע הזה יש קובץ, ימים: ${fd.join(' ')}. עודכן ${dm(ymd(new Date(F.at)))}. אפשר להעלות קובץ חדש והוא יחליף את אותם ימים.` : 'קובץ אקסל או CSV, של יום אחד או של כל השבוע, כמו בקצביה.';
+  $('fhFileDel').hidden = !F;
   const items = [...new Set(slWeekKeys().slice(-8).flatMap(w => slIt(w).filter(slIsFish).map(it => it.n)))];
   $('fhNames').innerHTML = [...new Set(extra.fish.concat(fishSales.map(e => e.n)))].map(n => `<option value="${esc(n)}">`).join('');
   $('fhRep').textContent = items.length ? (items.length === 1 ? 'זוהה פריט אחד: ' : 'זוהו ' + items.length + ' פריטים: ') + items.slice(0, 6).join(', ') + (items.length > 6 ? ' ועוד' : '') + '.' : 'לא זוהו דגים בדוחות שהעליתם. אם יש פריט שלא זוהה, בוחרים אותו כאן.';
@@ -4745,6 +4753,72 @@ function fishPick() {
   itemPick({ title: 'פריטי דגים בדוח', text: 'מסמנים פריטים שהם דגים ולא זוהו לבד. הם ייספרו כדגים ולא כבשר.', now: myFish, locked: [], lockText: '', skip: it => !myFish.includes(it.n) && slIsFish(it), groups: l => [['פריטים מהדוח', l]],
     save: l => { myFish = l; try { demoLS.setItem('myFish', JSON.stringify(l)); } catch (e) { storageWarn(e); } fishRender(); showOk('✓ נשמר'); } });
 }
+// ---- a sales file for fish: the weekly report (a column per weekday), or a file of one day (item + quantity)
+function fishParseDay(rows, fileName) {
+  for (let r = 0; r < Math.min(rows.length, 40); r++) {
+    const row = (rows[r] || []).map(slClean), it = row.findIndex(x => /^(שם )?(ה)?(פריט|מוצר)|^ת[יא]*אור/.test(x));
+    if (it < 0) continue;
+    const qs = row.map((x, j) => [x, j]).filter(([x, j]) => j !== it && /כמות|משקל|ק.?["״']?ג|נמכר/.test(x) && !/₪|ש.?["״]ח|מחיר|סכום|פדיון|אחוז|%/.test(x));
+    if (!qs.length) continue;
+    const q = (qs.find(([x]) => /ק.?["״']?ג|משקל/.test(x)) || qs[0])[1], dep = row.findIndex(x => /מחלקה/.test(x)), by = {};
+    rows.slice(r + 1).forEach(x => { const n = slClean((x || [])[it]); if (!n || /^סה.?כ/.test(n)) return; const v = slNum(x[q]); by[n] = by[n] || { n, dept: dep < 0 ? '' : slClean(x[dep]), kg: 0 }; by[n].kg = Math.round((by[n].kg + v) * 1000) / 1000; });
+    const items = Object.values(by).filter(x => x.kg);
+    if (items.length) return { items, date: fishFindDate(rows, fileName) };
+  }
+  return null;
+}
+function fishFindDate(rows, fileName) {
+  const ok = (y, m, d) => { const t = ymd(new Date(y, m - 1, d)); return t <= ymd(new Date()) ? t : null; };
+  for (const t of [String(fileName || '')].concat(rows.slice(0, 8).flat().map(x => x instanceof Date ? ymd(x) : String(x == null ? '' : x)))) {
+    let m = t.match(/(20\d\d)-(\d\d)-(\d\d)/); if (m && ok(+m[1], +m[2], +m[3])) return ok(+m[1], +m[2], +m[3]);
+    m = t.match(/(?:^|\D)(\d{1,2})[./](\d{1,2})[./](20\d\d|\d\d)(?!\d)/); if (m) { const v = ok(+m[3] < 100 ? 2000 + +m[3] : +m[3], +m[2], +m[1]); if (v) return v; }
+  }
+  return null;
+}
+async function fishFile(input) {
+  const f = input.files && input.files[0]; input.value = ''; if (!f) return;
+  if (typeof XLSX === 'undefined') { alert('לקריאת אקסל צריך אינטרנט בפעם הראשונה. נסו שוב כשיש חיבור.'); return; }
+  let week = null, one = null;
+  try {
+    const wb = await slReadBook(f), sheets = wb.SheetNames.map(n => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' }));
+    for (const rows of sheets) { const r = slParse(rows, f.name); if (!r.error) { week = r; break; } }
+    if (!week) for (const rows of sheets) { one = fishParseDay(rows, f.name); if (one) break; }
+  } catch (e) { alert('לא הצלחתי לקרוא את הקובץ. צריך קובץ אקסל או CSV.'); return; }
+  if (!week && !one) { alert('לא מצאתי בקובץ עמודה של פריט ועמודה של כמות או ק״ג. אפשר לשלוח אותו לבדיקה.'); return; }
+  fishImport(f.name, week, one);
+}
+function fishImport(fileName, week, one) {
+  const meat = it => !slIsFish(it) && (/^[3-7]$/.test(String(it.dept || '').trim()) || !!slProductOf(it) || slIsLamb(it) || !!slPoultry(it));
+  const all = (week || one).items, list = all.filter(it => !meat(it)), mixed = list.length < all.length; // a file of the whole shop: only what is known as fish is ticked
+  if (!list.length) { alert('בקובץ הזה יש רק בשר ועופות. מעלים אותו במסך "מכר והזמנה".'); return; }
+  const thisW = slSun(new Date()), pick = week && (week.week || slGuessWeek(week.reported)), weeks = week ? [...new Set([pick, thisW, slAddDays(thisW, -7), slAddDays(thisW, -14)])].sort().reverse() : [];
+  const kgOf = it => week ? it.d.reduce((a, v) => a + (v || 0), 0) : it.kg;
+  const box = mgrDlg(`<h3>קובץ מכר דגים</h3><p>${esc(fileName)}</p>
+    ${week ? `<label class="fh-l" for="fiWeek">של איזה שבוע?</label><select id="fiWeek">${weeks.map(w => `<option value="${w}"${w === pick ? ' selected' : ''}>${slWeekLabel(w)}${w === thisW ? ', השבוע' : ''}</option>`).join('')}</select>` : `<label class="fh-l" for="fiDate">של איזה יום?</label><input type="date" id="fiDate" max="${ymd(new Date())}" value="${one.date || ymd(prevWorkDay(new Date()))}">`}
+    <p class="fh-l">מה לקלוט</p><div class="sp-items" id="fiList">${list.map((it, i) => { const on = slIsFish(it) || !mixed; return `<label class="sp-item${on ? ' on' : ''}"><input type="checkbox" data-i="${i}"${on ? ' checked' : ''}><span>${esc(it.n)}</span><small>${r1(kgOf(it))} ק״ג</small></label>`; }).join('')}</div>
+    ${mixed ? `<p>${all.length - list.length} פריטי בשר ועוף בקובץ לא ייקלטו כאן.</p>` : ''}<p id="fiErr" role="alert"></p>
+    <div class="jd-btns"><button type="button" class="btn" id="fiOk">שמירה</button><button type="button" class="btn jd-close" id="fiNo">ביטול</button></div>`);
+  const $ = id => document.getElementById(id), close = () => { box.hidden = true; };
+  $('fiNo').onclick = close; $('fiList').onchange = e => e.target.closest('.sp-item').classList.toggle('on', e.target.checked);
+  $('fiOk').onclick = () => {
+    const err = t => { $('fiErr').textContent = t; }, take = [...$('fiList').querySelectorAll('input:checked')].map(c => list[+c.dataset.i]);
+    if (!take.length) return err('סמנו לפחות פריט אחד.');
+    const today = ymd(new Date()), date = one && $('fiDate').value, w = week ? $('fiWeek').value : date && weekStartOf(date), k = date ? new Date(date + 'T12:00:00').getDay() : -1;
+    if (one && (!date || date > today)) return err('צריך לבחור תאריך שכבר היה.');
+    if (k === 6) return err('שבת לא מופיעה בסיכום. בחרו יום אחר.');
+    if (week && take.some(it => it.d.some((v, i) => v > 0 && slAddDays(w, i) > today))) return err('בקובץ יש מכר לימים שעוד לא הגיעו בשבוע הזה. בחרו שבוע אחר.');
+    const days = week ? [0, 1, 2, 3, 4, 5].filter(i => week.reported[i]) : [k], old = (fishFiles[w] || { items: [] }).items, by = {}; // the new file replaces only its own days
+    old.forEach(it => { by[it.n] = { n: it.n, d: it.d.map((v, i) => days.includes(i) ? 0 : v) }; });
+    take.forEach(it => { const x = by[it.n] = by[it.n] || { n: it.n, d: [0, 0, 0, 0, 0, 0] }; days.forEach(i => { x.d[i] = week ? it.d[i] || 0 : it.kg; }); });
+    const known = [0, 1, 2, 3, 4, 5].map(i => days.includes(i) || old.some(it => it.d[i] != null));
+    const items = Object.values(by).map(it => ({ n: it.n, d: it.d.map((v, i) => known[i] ? v || 0 : null) })).filter(it => it.d.some(v => v));
+    fishFiles[w] = { items, at: Date.now() }; fishFileStore(); close(); fishWeek = w; fishRender(); window.scrollTo(0, 0); showOk('✓ הקובץ נקלט, ' + (take.length === 1 ? 'פריט אחד' : take.length + ' פריטים'));
+  };
+}
+function fishFileStore() { try { demoLS.setItem('fishFiles', JSON.stringify(fishFiles)); } catch (e) { storageWarn(e); } }
+document.getElementById('fhFile').onchange = e => fishFile(e.target);
+document.querySelector('.fh-up').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); document.getElementById('fhFile').click(); } };
+document.getElementById('fhFileDel').onclick = async () => { if (!await ask({ title: 'למחוק את קובץ הדגים של השבוע הזה?', text: 'המכר שהגיע מהקובץ יימחק. רישומים ידניים נשארים.', ok: 'מחיקה', cancel: 'ביטול', icon: 'warn' })) return; delete fishFiles[fishWeek]; fishFileStore(); fishRender(); };
 function fishStore() { try { demoLS.setItem('fishSales', JSON.stringify(fishSales)); } catch (e) { storageWarn(e); } }
 document.getElementById('fhAdd').onclick = () => {
   const $ = id => document.getElementById(id), n = cleanProduct($('fhName').value), nums = parseNumbers($('fhKg').value.trim()), date = $('fhDate').value, err = t => { $('fhErr').textContent = t; };
