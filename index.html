@@ -859,6 +859,30 @@ body.mgr-mode .tile.t-weigh { --c: var(--pri); --s: var(--pri-soft); background:
 /* products not counted yet stay readable */
 .inventory-item.empty { background: #fff; } .inventory-item.empty span:first-child { color: var(--ink2); } .inventory-item.empty .inv-val { color: var(--muted) !important; }
 body:not(.on-home) .branch-bar { padding-inline: 62px; }
+/* ===== round 6: weighing by big buttons; the colour says which kind of weighing it is ===== */
+:root { --bg:#fff; --ink:#161213; --ink2:#2f2729; --muted:#564c4f; --line:#cfcfd3; --t-prep-c:#1b6b34; --t-close-c:#a84300; --t-sold-c:#1f5aa8; --t-more-c:#4a3f42; }
+body:not(.mgr-mode) #meatSelect, body:not(.mgr-mode) #typeSelect { display: none; }
+.pick { width: 100%; display: grid; gap: 8px; }
+.pick button { min-height: 54px; padding: 6px 4px; font: 700 17px var(--font); color: var(--ink); background: #fff; border: 2px solid var(--line); border-radius: 12px; cursor: pointer; line-height: 1.15; }
+.pick button:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+#pickMeat { grid-template-columns: repeat(6, 1fr); } #pickMeat button { grid-column: span 2; } #pickMeat button:nth-child(-n+2) { grid-column: span 3; }
+#pickMeat button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+#pickType { grid-template-columns: repeat(3, 1fr); }
+#pickType button { --k: var(--t-more-c); color: var(--k); border-color: var(--k); }
+#pickType button.on { background: var(--k); color: #fff; }
+#pickType .k-prep { --k: var(--t-prep-c); } #pickType .k-close { --k: var(--t-close-c); } #pickType .k-sold { --k: var(--t-sold-c); }
+#pickType .k-more { min-height: 40px; font-size: 15px; font-weight: 600; } #pickType #moreTypes { grid-column: 1 / -1; min-height: 40px; border: 0; font-size: 15px; text-decoration: underline; }
+#pickType button:disabled { opacity: .35; cursor: default; }
+#page-weigh #dateInput { width: 100%; font-weight: 600; }
+#page-weigh .controls { --k: var(--t-more-c); } #page-weigh .controls.k-prep { --k: var(--t-prep-c); } #page-weigh .controls.k-close { --k: var(--t-close-c); } #page-weigh .controls.k-sold { --k: var(--t-sold-c); }
+#page-weigh #weightInput { background: #fff; color: var(--ink); caret-color: var(--ink); font-size: 44px; box-shadow: inset 0 0 0 3px var(--k); }
+#page-weigh #weightInput::placeholder { color: var(--muted); }
+#page-weigh #weightWrap .mic-btn:not(.on) { background: #efeff1; }
+#page-weigh #addBtn { background: var(--k) !important; min-height: 62px; font-size: 20px; width: 100%; }
+.section.prep > div:first-child { background-color: #e3f4e8; color: var(--t-prep-c); } .prep .total { color: var(--t-prep-c); }
+.section.close > div:first-child { background-color: #fdeee2; color: var(--t-close-c); } .close .total { color: var(--t-close-c); }
+.t-hours { --c: #0f6f69; --s: #e2f3f1; text-decoration: none; }
+.tile.t-hours { grid-column: 1 / -1; min-height: 0; flex-direction: row; align-items: center; gap: 12px; padding: 14px; } .tile.t-hours svg { margin: 0; } .tile.t-hours b { margin: 0; }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&family=Frank+Ruhl+Libre:wght@900&display=swap" rel="stylesheet">
@@ -1060,6 +1084,7 @@ body:not(.on-home) .branch-bar { padding-inline: 62px; }
     <button type="button" class="tile t-sales entry-only" onclick="window.scrollTo(0,0);showPage('sales')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11h11l2-8H6.2"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg><b>מכר והזמנה</b><small>דוחות והמלצת הזמנה</small></button>
     <button type="button" class="tile t-sp " onclick="window.scrollTo(0,0);showPage(mgrMode ? 'mgrsp' : 'sp')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h6v12H9zM2.5 13H9v8H2.5zM15 15h6.5v6H15zM12 2.5l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z"/></svg><b>מיוחדים</b><small>דירוג הסניפים</small></button>
     <button type="button" class="tile t-mine entry-only" onclick="window.scrollTo(0,0);setWeighMode(true);showPage('weigh')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5M8 11l2 2 4-4"/></svg><b>בדיקה אישית</b><small>רק בטלפון שלך</small></button>
+    <a class="tile t-hours entry-only" href="hours.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><b>שעות עובדים</b><small>כניסה, יציאה ופריון</small></a>
     <a class="tile t-muse" href="https://muse.ai" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-4 4v-4H4zM8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></svg><b>שאל את Muse</b><small>נפתח באתר של Muse</small></a>
     <button type="button" class="tile t-set entry-only" onclick="window.scrollTo(0,0);showPage('settings')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><b>הגדרות</b><small>סניף, פחת ומחיקה</small></button>
   </div>
@@ -1099,6 +1124,8 @@ body:not(.on-home) .branch-bar { padding-inline: 62px; }
   </section>
   <div class="controls">
     <input type="date" id="dateInput">
+    <div id="pickMeat" class="pick entry-only" role="group" aria-label="איזה מוצר"></div>
+    <div id="pickType" class="pick entry-only" role="group" aria-label="סוג השקילה"></div>
     <select id="meatSelect" class="entry-only">
       <option value="entrecote">אנטריקוט</option>
       <option value="shoulder">צלי כתף</option>
@@ -1131,7 +1158,7 @@ body:not(.on-home) .branch-bar { padding-inline: 62px; }
       <div id="trayNote" class="tray-note" hidden></div>
     </div>
     <div id="soldNote" class="entry-only" style="font-size:13px;color:#1565C0;margin:4px 0" hidden></div>
-    <button class="btn entry-only" onclick="addWeight()">הוסף</button>
+    <button class="btn entry-only" id="addBtn" onclick="addWeight()">רישום</button>
     <div id="workerLine" class="entry-only" style="font-size:13px;color:#555;margin:4px 0"></div>
     <button class="btn entry-only" style="background:#6c757d" onclick="deleteLast()">מחק אחרון</button>
     <button class="btn" style="background:#28a745" onclick="exportToExcel()">ייצא לאקסל</button>
@@ -1412,6 +1439,30 @@ function canEnterSold(dateStr) {
 }
 
 // Iron steak is weighed only as "sold" (it comes out of the shoulder prep)
+let moreTypes = false;
+// the big buttons only drive the two hidden lists, so every rule of the lists still applies
+function renderPick() {
+  const ms = document.getElementById('meatSelect'), ts = document.getElementById('typeSelect'), main = ['prep', 'close', 'sold'];
+  document.getElementById('pickMeat').innerHTML = Array.from(ms.options).map(o => `<button type="button" data-v="${o.value}" class="${o.value === ms.value ? 'on' : ''}" aria-pressed="${o.value === ms.value}">${{ oven: 'לתנור', iron: 'איירון' }[o.value] || o.textContent}</button>`).join('');
+  const open = moreTypes || !main.includes(ts.value);
+  const btn = o => `<button type="button" data-v="${o.value}" class="k-${main.includes(o.value) ? o.value : 'more'}${o.value === ts.value ? ' on' : ''}" aria-pressed="${o.value === ts.value}"${o.disabled ? ' disabled' : ''}>${o.textContent}</button>`;
+  const opts = Array.from(ts.options);
+  document.getElementById('pickType').innerHTML = opts.filter(o => main.includes(o.value)).map(btn).join('')
+    + (open ? opts.filter(o => !main.includes(o.value) && !o.disabled).map(btn).join('') : '')
+    + (main.includes(ts.value) && ms.value !== 'iron' ? `<button type="button" id="moreTypes" aria-expanded="${open}">${open ? 'פחות' : 'סחורה, המרה, השמדה ועוד'}</button>` : '');
+  const k = main.includes(ts.value) ? ts.value : 'more';
+  const box = document.getElementById('addBtn').parentElement; ['prep', 'close', 'sold', 'more'].forEach(x => box.classList.toggle('k-' + x, x === k));
+  document.getElementById('addBtn').textContent = 'רישום ' + ts.options[ts.selectedIndex].textContent + ': ' + names[ms.value];
+}
+function pickFrom(boxId, selId) {
+  document.getElementById(boxId).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'moreTypes') { moreTypes = !moreTypes; renderPick(); return; }
+    const sel = document.getElementById(selId); sel.value = b.dataset.v; sel.dispatchEvent(new Event('change'));
+    const again = document.querySelector(`#${boxId} [data-v="${b.dataset.v}"]`); if (again) again.focus();
+  });
+}
+pickFrom('pickMeat', 'meatSelect'); pickFrom('pickType', 'typeSelect');
 function syncTypeForMeat() {
   const isIron = document.getElementById('meatSelect').value === 'iron';
   const typeSel = document.getElementById('typeSelect');
@@ -1424,6 +1475,7 @@ function syncTypeForMeat() {
   if (isIron) typeSel.value = 'sold';
   else if ((typeSel.value === 'xfer' && meat !== 'oven') || (typeSel.value === 'xfer2' && meat !== 'entrecote')) typeSel.value = 'prep';
   setCard(meat === 'iron' ? 'shoulder' : meat);
+  renderPick();
 }
 // Sales figures arrive the next working day: Thursday's on Friday, Friday's on Sunday.
 // So "sold" is recorded under the day the meat was sold, not the day you type it in.
@@ -1466,6 +1518,7 @@ function syncDateForType() {
   document.getElementById('convOther').hidden = type !== 'conv' || document.getElementById('convTo').value !== 'אחר';
   if (notes[type] && dateEl.value) { note.textContent = notes[type] + heDate(dateEl.value) + (type === 'sold' ? ' · לא נמכר כלום? רושמים 0' : ''); note.hidden = false; }
   else note.hidden = true;
+  renderPick();
 }
 document.getElementById('meatSelect').addEventListener('change', () => { syncTypeForMeat(); syncDateForType(); });
 document.getElementById('typeSelect').addEventListener('change', syncDateForType);

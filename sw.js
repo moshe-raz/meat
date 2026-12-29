@@ -3,8 +3,8 @@
 // The saved copy is only used when offline or when the site is down.
 // v6: the demo page is left alone (not saved with the app).
 // v5: the Excel library and the font are saved too, so Excel export works without internet.
-const CACHE = 'weighing-v5';
-const FILES = ['./index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const CACHE = 'weighing-v6';
+const FILES = ['./index.html', './hours.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();

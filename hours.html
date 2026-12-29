@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>שעות עובדים</title>
+<meta name="theme-color" content="#5f1520">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root { --font:'Rubik',Arial,sans-serif; --wine:#5f1520; --brass:#e6bd62; --ink:#161213; --muted:#564c4f; --line:#cfcfd3; --soft:#f4f4f5; --in:#1b6b34; --out:#a84300; --bad:#b3261e; --blue:#1f5aa8; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font: 400 16px/1.45 var(--font); color: var(--ink); background: #fff; padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px)); }
+header { background: var(--wine); color: #fff; border-bottom: 3px solid var(--brass); padding: 14px; display: flex; align-items: center; gap: 12px; }
+header h1 { font-size: 22px; margin: 0; flex: 1; }
+header a { color: #fff; font-weight: 600; padding: 10px 14px; border-radius: 12px; background: rgba(255,255,255,.12); text-decoration: none; }
+main { max-width: 560px; margin: 0 auto; padding: 14px; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+.who { display: flex; gap: 8px; }
+.who select { flex: 1; min-width: 0; }
+select, input { min-height: 48px; border: 2px solid var(--line); border-radius: 12px; background: #fff; padding: 8px 12px; width: 100%; }
+.btn { min-height: 48px; border: 2px solid var(--line); border-radius: 12px; background: #fff; font-weight: 600; padding: 8px 14px; }
+.btn.main { background: var(--ink); border-color: var(--ink); color: #fff; }
+.btn.del { color: var(--bad); border-color: var(--bad); }
+#punch { width: 100%; min-height: 128px; margin: 14px 0 6px; border: 0; border-radius: 16px; background: var(--in); color: #fff; font-size: 34px; font-weight: 800; line-height: 1.2; }
+#punch.out { background: var(--out); }
+#punch small { display: block; font-size: 16px; font-weight: 500; }
+.late { background: #fdeee2; border-radius: 12px; padding: 12px; margin: 12px 0; } .late button { margin-top: 8px; }
+.quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 26px; }
+.month { display: flex; align-items: center; gap: 8px; border-bottom: 2px solid var(--ink); padding-bottom: 8px; }
+.month h2 { flex: 1; margin: 0; font-size: 20px; text-align: center; }
+.month button { width: 48px; font-size: 20px; padding: 0; }
+dl { margin: 0; } dl div { display: flex; justify-content: space-between; gap: 12px; padding: 11px 2px; border-bottom: 1px solid var(--line); }
+dt { color: var(--muted); } dd { margin: 0; font-weight: 700; font-size: 18px; text-align: left; font-variant-numeric: tabular-nums; }
+.owed dd, .owed dt { color: var(--bad); }
+#share { width: 100%; margin-top: 12px; }
+h3 { font-size: 18px; margin: 28px 0 6px; }
+.note { font-size: 14px; color: var(--muted); margin: 6px 0; }
+table { width: 100%; border-collapse: collapse; } th { font-size: 14px; font-weight: 500; color: var(--muted); text-align: right; padding: 6px 2px; border-bottom: 1px solid var(--line); }
+td { padding: 11px 2px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; } td:last-child { font-weight: 800; font-size: 18px; } td:first-child { overflow-wrap: anywhere; }
+.day { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 0 10px; text-align: right; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 12px 2px; }
+.day b { font-size: 17px; } .day .h { font-weight: 800; font-size: 18px; font-variant-numeric: tabular-nums; } .day span { color: var(--muted); font-size: 15px; }
+.day .un { color: var(--bad); font-weight: 700; } .day .kind { color: var(--blue); }
+dialog { border: 0; border-radius: 18px; padding: 18px; width: min(94vw, 460px); color: var(--ink); } dialog::backdrop { background: rgba(22,18,19,.55); }
+dialog h2 { margin: 0 0 12px; font-size: 20px; }
+label { display: block; font-size: 15px; font-weight: 600; margin-bottom: 10px; } label input, label select { margin-top: 4px; font-weight: 400; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.chk { display: flex; align-items: center; gap: 12px; min-height: 48px; border: 2px solid var(--line); border-radius: 12px; padding: 8px 12px; } .chk input { width: 24px; min-height: 24px; height: 24px; margin: 0; accent-color: var(--bad); }
+.err { color: var(--bad); font-weight: 600; min-height: 22px; margin: 4px 0; }
+.acts { display: flex; gap: 8px; } .acts .main { flex: 1; }
+</style>
+</head>
+<body>
+<header><h1>שעות עובדים</h1><a id="back" href="index.html">לשקילות</a></header>
+<main>
+  <div class="who"><select id="who" aria-label="עובד"></select><button class="btn" id="addWho" type="button">עובד חדש</button></div>
+  <div id="late" class="late" hidden></div>
+  <button id="punch" type="button"></button>
+  <p id="msg" class="note" role="status"></p>
+  <div class="quick"><button class="btn" type="button" data-k="off">יום חופש</button><button class="btn" type="button" data-k="holiday">יום חג</button><button class="btn" type="button" data-k="work">רישום ידני</button></div>
+  <div class="month"><button class="btn" id="prev" type="button" aria-label="החודש הקודם">›</button><h2 id="mTitle"></h2><button class="btn" id="next" type="button" aria-label="החודש הבא">‹</button></div>
+  <dl id="sum"></dl>
+  <button class="btn" id="share" type="button" hidden>שליחת השעות שלא שולמו בוואטסאפ</button>
+  <h3>פריון</h3><div id="prod"></div>
+  <h3>הימים בחודש</h3><div id="days"></div>
+  <p class="note">השעות נשמרות רק במכשיר הזה.</p>
+</main>
+<dialog id="dlg"><form method="dialog" novalidate>
+  <h2 id="dT"></h2>
+  <label>סוג<select id="fK"><option value="work">יום עבודה</option><option value="off">יום חופש</option><option value="holiday">יום חג</option></select></label>
+  <label>תאריך<input type="date" id="fD"></label>
+  <div id="fW"><div class="two"><label>כניסה<input type="time" id="fI"></label><label>יציאה<input type="time" id="fO"></label></div>
+  <label>הפסקה (דקות)<input id="fB" inputmode="numeric"></label>
+  <label class="chk"><input type="checkbox" id="fU">עבדתי ולא שולם לי</label></div>
+  <p class="err" id="fE" role="alert"></p>
+  <div class="acts"><button class="btn main" id="fS" type="button">שמירה</button><button class="btn" value="x">ביטול</button><button class="btn del" id="fX" type="button">מחיקה</button></div>
+</form></dialog>
+<dialog id="wDlg"><form method="dialog"><h2>עובד חדש</h2><label>שם, בדיוק כמו באפליקציית השקילות<input id="wN" maxlength="40" autocomplete="off"></label><p class="err" id="wE" role="alert"></p><div class="acts"><button class="btn main" id="wS" type="button">הוספה</button><button class="btn" value="x">ביטול</button></div></form></dialog>
+<script>
+const DEMO = new URLSearchParams(location.search).has('demo'), P = DEMO ? 'demo:' : '';
+if (DEMO) $('back').href = 'demo.html';
+function $(id) { return document.getElementById(id); }
+const get = (k, d) => { try { return JSON.parse(localStorage.getItem(P + k)) ?? d; } catch (e) { return d; } };
+const raw = k => { try { return localStorage.getItem(P + k) || ''; } catch (e) { return ''; } };
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const key = s => String(s || '').replace(/\s+/g, ' ').trim();
+const p2 = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+const hm = d => p2(d.getHours()) + ':' + p2(d.getMinutes());
+const mins = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const dur = m => Math.floor(m / 60) + ':' + p2(Math.round(m % 60));
+const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+const day = s => { const d = new Date(s + 'T00:00:00'); return 'יום ' + DAYS[d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1); };
+const KIND = { off: 'יום חופש', holiday: 'יום חג' };
+
+// { workers: [name], list: [{ id, w, kind, date, in, out, brk, unpaid }] } · a shift without "out" is still open
+let data = get('hoursData', null) || { workers: [], list: [] };
+const me = key(raw('workerName'));
+if (me && !data.workers.includes(me)) data.workers.unshift(me);
+let who = key(raw('hoursWho')); if (!data.workers.includes(who)) who = data.workers[0] || '';
+let month = ymd(new Date()).slice(0, 7), editing = null;
+
+function save() {
+  try { localStorage.setItem(P + 'hoursData', JSON.stringify(data)); localStorage.setItem(P + 'hoursWho', who); return true; }
+  catch (e) { $('msg').textContent = 'השמירה נכשלה: אין מקום פנוי במכשיר או שהדפדפן חוסם שמירה.'; return false; }
+}
+function span(e) { let s = mins(e.in), t = mins(e.out); if (t <= s) t += 1440; return [s, t]; } // past midnight
+function worked(e) { if (e.kind !== 'work' || !e.out) return 0; const [s, t] = span(e); return Math.max(0, t - s - (e.brk || 0)); }
+const mine = w => data.list.filter(e => e.w === w);
+const openOf = w => mine(w).find(e => e.kind === 'work' && !e.out);
+const stale = e => Date.now() - new Date(e.date + 'T' + e.in) > 16 * 3600000; // forgot to clock out
+
+// why this record cannot be saved, or ''
+function problem(r) {
+  const now = new Date();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date)) return 'צריך לבחור תאריך.';
+  const same = mine(r.w).filter(e => e.id !== r.id);
+  if (r.kind !== 'work') return same.some(e => e.date === r.date) ? 'כבר יש רישום ביום הזה. אפשר לפתוח אותו ברשימה ולשנות.' : '';
+  if (!r.in) return 'צריך למלא שעת כניסה.';
+  if (new Date(r.date + 'T' + r.in) > now) return 'שעת הכניסה עוד לא הגיעה.';
+  if (same.some(e => e.kind !== 'work' && e.date === r.date)) return 'היום הזה כבר מסומן כחופש או חג. מוחקים את הסימון ואז רושמים שעות.';
+  if (!r.out) return openOf(r.w) && openOf(r.w).id !== r.id ? 'כבר יש כניסה פתוחה. קודם רושמים לה יציאה.' : '';
+  if (r.in === r.out) return 'שעת הכניסה והיציאה זהות.';
+  const [s, t] = span(r), base = new Date(r.date + 'T00:00:00');
+  if (new Date(base.getFullYear(), base.getMonth(), base.getDate(), 0, t) > now) return 'שעת היציאה עוד לא הגיעה.';
+  if (t - s > 960) return 'יוצאות יותר מ־16 שעות. בדקו את השעות.';
+  if ((r.brk || 0) >= t - s) return 'ההפסקה ארוכה מהמשמרת.';
+  const at = e => { const o = Math.round((new Date(e.date + 'T00:00:00') - base) / 86400000) * 1440; const [a, b] = span(e); return [a + o, b + o]; };
+  return same.some(e => { if (e.kind !== 'work' || !e.out) return false; const [a, b] = at(e); return a < t && s < b; }) ? 'השעות חופפות לרישום אחר.' : '';
+}
+
+function render() {
+  $('who').innerHTML = data.workers.map(w => `<option${w === who ? ' selected' : ''}>${esc(w)}</option>`).join('') || '<option value="">אין עדיין עובדים</option>';
+  const o = who && openOf(who), old = o && stale(o), b = $('punch');
+  b.disabled = false; b.className = o ? 'out' : '';
+  b.innerHTML = !who ? 'הוספת עובד<small>כדי להתחיל לרשום שעות</small>' : old ? 'השלמת יציאה<small>שעת היציאה חסרה</small>' : o ? `יציאה<small>בעבודה מ־${o.in}</small>` : `כניסה<small>${esc(who)}</small>`;
+  $('late').hidden = !old; if (old) $('late').textContent = `הכניסה מ${day(o.date)} בשעה ${o.in} עדיין פתוחה. משלימים את שעת היציאה לפני כניסה חדשה.`;
+  const [y, m] = month.split('-').map(Number);
+  $('mTitle').textContent = new Date(y, m - 1, 1).toLocaleDateString('he-IL', { month: 'long', year: 'numeric' });
+  $('next').disabled = month >= ymd(new Date()).slice(0, 7);
+  const list = mine(who).filter(e => e.date.startsWith(month)).sort((a, z) => (z.date + (z.in || '')).localeCompare(a.date + (a.in || '')));
+  const tot = l => l.reduce((a, e) => a + worked(e), 0), un = list.filter(e => e.unpaid && worked(e));
+  const n = k => list.filter(e => e.kind === k).length;
+  $('sum').innerHTML = `<div><dt>שעות עבודה</dt><dd>${dur(tot(list))}</dd></div><div><dt>ימי עבודה</dt><dd>${new Set(list.filter(e => e.kind === 'work').map(e => e.date)).size}</dd></div><div><dt>ימי חופש</dt><dd>${n('off')}</dd></div><div><dt>ימי חג</dt><dd>${n('holiday')}</dd></div><div class="${un.length ? 'owed' : ''}"><dt>שעות שלא שולמו</dt><dd>${dur(tot(un))}</dd></div>`;
+  $('share').hidden = !un.length;
+  $('days').innerHTML = list.map(e => `<button class="day" type="button" data-id="${e.id}"><b>${day(e.date)}</b><span class="h">${e.kind === 'work' && e.out ? dur(worked(e)) : ''}</span><span class="${e.kind === 'work' ? '' : 'kind'}">${e.kind === 'work' ? `${e.in} עד ${e.out || 'עכשיו'}${e.brk ? `, הפסקה ${e.brk} דק׳` : ''}` : KIND[e.kind]}</span>${e.unpaid ? '<span class="un">לא שולם</span>' : ''}</button>`).join('') || '<p class="note">אין רישומים בחודש הזה.</p>';
+  renderProd();
+}
+
+// preparations (kg) per hour, only on days with recorded hours for that worker
+function renderProd() {
+  const hist = (get('meatWeighing', {}) || {}).history || [], rows = data.workers.map(w => {
+    const sh = mine(w).filter(e => e.date.startsWith(month) && worked(e)), dates = new Set(sh.map(e => e.date));
+    const kg = hist.filter(h => h.type === 'הכנות' && key(h.by) === w && dates.has(h.date)).reduce((a, h) => a + (Number(h.weight) || 0), 0);
+    const m = sh.reduce((a, e) => a + worked(e), 0);
+    return { w, m, kg, r: m ? kg / (m / 60) : 0 };
+  }).filter(r => r.m);
+  $('prod').innerHTML = rows.length ? `<table><thead><tr><th>עובד</th><th>שעות</th><th>הכנות, ק״ג</th><th>ק״ג לשעה</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.w)}</td><td>${dur(r.m)}</td><td>${r.kg.toFixed(1)}</td><td>${r.r.toFixed(1)}</td></tr>`).join('')}</tbody></table><p class="note">נספרות ההכנות שהעובד רשם בשמו, בימים שיש לו בהם שעות.</p>` : '<p class="note">אחרי כניסה ויציאה יופיעו כאן ק״ג ההכנות לכל שעת עבודה.</p>';
+}
+
+function openForm(rec, title) {
+  editing = rec; $('dT').textContent = title; $('fK').value = rec.kind; $('fD').value = rec.date; $('fI').value = rec.in || ''; $('fO').value = rec.out || ''; $('fB').value = rec.brk || ''; $('fU').checked = !!rec.unpaid;
+  $('fE').textContent = ''; $('fX').hidden = !rec.id; $('fW').hidden = rec.kind !== 'work'; $('dlg').showModal();
+}
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+function put(r) { const i = data.list.findIndex(e => e.id === r.id); if (i < 0) data.list.push(r); else data.list[i] = r; }
+$('fK').onchange = () => { $('fW').hidden = $('fK').value !== 'work'; };
+$('fS').onclick = () => {
+  const k = $('fK').value, b = $('fB').value.trim(), r = { id: editing.id, w: editing.w, kind: k, date: $('fD').value };
+  if (k === 'work') { if (b && !/^\d{1,3}$/.test(b)) { $('fE').textContent = 'הפסקה כותבים בדקות, במספר שלם.'; return; } Object.assign(r, { in: $('fI').value, out: $('fO').value, brk: Number(b) || 0, unpaid: $('fU').checked }); }
+  const bad = problem(r); if (bad) { $('fE').textContent = bad; return; }
+  if (!r.id) r.id = newId(); put(r); month = r.date.slice(0, 7); if (save()) $('msg').textContent = 'הרישום נשמר.'; $('dlg').close(); render();
+};
+$('fX').onclick = () => { if (!confirm('למחוק את הרישום הזה?')) return; data.list = data.list.filter(e => e.id !== editing.id); if (save()) $('msg').textContent = 'הרישום נמחק.'; $('dlg').close(); render(); };
+$('punch').onclick = () => {
+  if (!who) { $('addWho').click(); return; }
+  const now = new Date(), o = openOf(who);
+  if (o && stale(o)) { openForm(o, 'השלמת יציאה'); return; }
+  const r = o ? { ...o, out: hm(now) } : { id: newId(), w: who, kind: 'work', date: ymd(now), in: hm(now), out: '', brk: 0, unpaid: false };
+  if (o && o.in === r.out && ymd(now) === o.date) { $('msg').textContent = 'הכניסה נרשמה לפני פחות מדקה.'; return; }
+  const bad = problem(r); if (bad) { $('msg').textContent = bad; return; }
+  put(r); month = r.date.slice(0, 7); if (save()) $('msg').textContent = o ? `היציאה נרשמה ב־${r.out}. עבדת ${dur(worked(r))} שעות.` : `הכניסה נרשמה ב־${r.in}.`; render();
+};
+document.querySelector('.quick').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (!who) { $('addWho').click(); return; } openForm({ w: who, kind: b.dataset.k, date: ymd(new Date()) }, b.textContent); };
+$('days').onclick = e => { const b = e.target.closest('.day'); if (b) openForm(data.list.find(x => x.id === b.dataset.id), 'עריכת רישום'); };
+$('who').onchange = () => { who = $('who').value; $('msg').textContent = ''; save(); render(); };
+$('addWho').onclick = () => { $('wN').value = ''; $('wE').textContent = ''; $('wDlg').showModal(); };
+$('wS').onclick = () => { const n = key($('wN').value); if (!n) { $('wE').textContent = 'צריך לכתוב שם.'; return; } if (data.workers.includes(n)) { $('wE').textContent = 'העובד הזה כבר ברשימה.'; return; } data.workers.push(n); who = n; save(); $('wDlg').close(); render(); };
+$('wN').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('wS').click(); } };
+$('dlg').querySelector('form').onsubmit = e => { if (!e.submitter || e.submitter.value !== 'x') { e.preventDefault(); $('fS').click(); } };
+const shift = n => { const [y, m] = month.split('-').map(Number); month = ymd(new Date(y, m - 1 + n, 1)).slice(0, 7); render(); };
+$('prev').onclick = () => shift(-1); $('next').onclick = () => shift(1);
+$('share').onclick = () => {
+  const l = mine(who).filter(e => e.unpaid && worked(e) && e.date.startsWith(month)).sort((a, z) => (a.date + a.in).localeCompare(z.date + z.in));
+  const t = [`שעות שעבדתי ולא שולמו, ${$('mTitle').textContent}`, who, '', ...l.map(e => `${day(e.date)}: ${e.in} עד ${e.out}, ${dur(worked(e))} שעות`), '', `סה״כ ${dur(l.reduce((a, e) => a + worked(e), 0))} שעות`].join('\n');
+  window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener');
+};
+// another tab changed the hours or the weighings
+addEventListener('storage', e => { if (e.key === P + 'hoursData') data = get('hoursData', data); render(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+render();
+</script>
+</body>
+</html>
