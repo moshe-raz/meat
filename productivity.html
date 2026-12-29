@@ -116,6 +116,9 @@ $('prev').onclick = () => { start = HOURS.addDays(start, -7); render(); }; $('ne
 let seen = HOURS.weekStart(); // a new week opens by itself on Sunday
 const tick = () => { if (document.hidden) return; const w = HOURS.weekStart(); if (w !== seen) { if (start === seen) start = w; seen = w; } render(); };
 setInterval(tick, 60000); document.addEventListener('visibilitychange', tick); addEventListener('storage', tick); addEventListener('pageshow', tick);
+// hours recorded on the workers' own phones
+const pull = () => { if (!DEMO && !document.hidden && HOURS.link()) HOURS.sync().then(d => { if (d.ok) tick(); }); };
+pull(); setInterval(pull, 60000); document.addEventListener('visibilitychange', pull);
 render();
 </script>
 </body>

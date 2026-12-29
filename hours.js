@@ -44,5 +44,30 @@ const HOURS = (() => {
     return { byDay, days: ds, total: use.length ? { ...sum(use), full: use[0].full } : null, trend: a ? { n: pairs.length, cur: a.hpt, prev: b.hpt, pct: (b.hpt - a.hpt) / b.hpt * 100 } : null,
       people: Object.values(by).map(p => ({ w: p.w, m: p.m, days: p.d.size, now: p.now })).sort((x, y) => y.m - x.m) };
   }
-  return { span, stale, active, worked, live, days, week, weekStart, addDays };
+  // ---------- one branch, several phones ----------
+  // hoursLink = { u: address, k: key, b: branch }. Without it everything stays on this phone, as before.
+  const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+  const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+  const link = () => get('hoursLink', null), waiting = () => get('hoursQueue', []);
+  const queue = ops => { const l = link(); if (l && l.b) set('hoursQueue', waiting().concat(ops.map(o => ({ ...o, b: l.b, o: Date.now().toString(36) + Math.random().toString(36).slice(2) })))); };
+  let run = null;
+  const sync = () => run || (run = pull().catch(() => ({ ok: false, error: 'offline' })).finally(() => { run = null; }));
+  async function pull() {
+    for (;;) {
+      const l = link(); if (!l) return { ok: false, error: 'no link' };
+      const ops = waiting().slice(0, 200), stop = new AbortController(), t = setTimeout(() => stop.abort(), 25000);
+      let d;
+      try { d = JSON.parse(await (await fetch(l.u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ k: l.k, branch: l.b || '', ops }), signal: stop.signal })).text()); } finally { clearTimeout(t); }
+      if (!d.ok) return d;
+      const sent = new Set(ops.map(o => o.o)), left = waiting().filter(o => !sent.has(o.o)); set('hoursQueue', left);
+      const now = link(); if (!now || (now.b || '') !== (l.b || '')) continue; // the branch was changed meanwhile
+      if (l.b && !left.length) {
+        const old = get('hoursData', null) || {};
+        const next = { workers: d.workers, list: (old.list || []).filter(e => e.date < d.since).concat(d.list), guests: d.guests };
+        if (!set('hoursData', next)) return { ok: false, error: 'full' };
+      }
+      if (!left.length) return d;
+    }
+  }
+  return { span, stale, active, worked, live, days, week, weekStart, addDays, link, waiting, queue, sync, set };
 })();

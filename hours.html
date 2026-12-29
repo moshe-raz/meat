@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#5f1520">
 <link rel="manifest" href="hours.json">
 <link rel="apple-touch-icon" href="hours-192.png">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root { --font:'Rubik',Arial,sans-serif; --wine:#5f1520; --brass:#e6bd62; --ink:#161213; --muted:#564c4f; --line:#cfcfd3; --soft:#f4f4f5; --in:#1b6b34; --out:#a84300; --bad:#b3261e; --blue:#1f5aa8; }
 * { box-sizing: border-box; }
@@ -37,12 +37,12 @@ select, input { min-height: 48px; border: 2px solid var(--line); border-radius: 
 .month h2 { flex: 1; margin: 0; font-size: 20px; text-align: center; }
 .month button { width: 48px; font-size: 20px; padding: 0; }
 dl { margin: 0; } dl div { display: flex; justify-content: space-between; gap: 12px; padding: 11px 2px; border-bottom: 1px solid var(--line); }
-dt { color: var(--muted); } dd { margin: 0; font-weight: 700; font-size: 18px; text-align: left; font-variant-numeric: tabular-nums; }
+dt { color: var(--muted); } dd { margin: 0; font-weight: 700; font-size: 18px; text-align: end; font-variant-numeric: tabular-nums; }
 .owed dd, .owed dt { color: var(--bad); }
 #share { width: 100%; margin-top: 12px; }
 h3 { font-size: 18px; margin: 28px 0 6px; }
 .note { font-size: 14px; color: var(--muted); margin: 6px 0; }
-.day { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 0 10px; text-align: right; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 12px 2px; }
+.day { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 0 10px; text-align: start; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 12px 2px; }
 .day b { font-size: 17px; } .day .h { font-weight: 800; font-size: 18px; font-variant-numeric: tabular-nums; } .day span { color: var(--muted); font-size: 15px; }
 .day .un { color: var(--bad); font-weight: 700; } .day .kind { color: var(--blue); }
 dialog { border: 0; border-radius: 18px; padding: 18px; width: min(94vw, 460px); color: var(--ink); } dialog::backdrop { background: rgba(22,18,19,.55); }
@@ -52,11 +52,16 @@ label { display: block; font-size: 15px; font-weight: 600; margin-bottom: 10px; 
 .chk { display: flex; align-items: center; gap: 12px; min-height: 48px; border: 2px solid var(--line); border-radius: 12px; padding: 8px 12px; } .chk input { width: 24px; min-height: 24px; height: 24px; margin: 0; accent-color: var(--bad); }
 .err { color: var(--bad); font-weight: 600; min-height: 22px; margin: 4px 0; }
 .acts { display: flex; gap: 8px; } .acts .main { flex: 1; }
+header button { min-height: 44px; color: #fff; font-weight: 600; font-size: 15px; padding: 6px 12px; border-radius: 12px; background: rgba(255,255,255,.12); border: 0; }
+#place { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--soft); border: 0; border-radius: 12px; min-height: 48px; padding: 8px 14px; margin-bottom: 10px; text-align: start; } #place b { font-weight: 700; } #place span { color: var(--muted); font-size: 14px; } #place .bad { color: var(--bad); }
+.names { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; } .names button { min-height: 64px; font-size: 19px; overflow-wrap: anywhere; }
+#qr { display: grid; place-items: center; min-height: 200px; } #qr svg, #qr img { width: 220px; height: 220px; }
 </style>
 </head>
 <body>
-<header><h1>שעון גורמה</h1><a id="back" href="index.html">לגורמה</a></header>
+<header><h1>שעון גורמה</h1><button id="lang" type="button" lang="th">ไทย</button><a id="back" href="index.html">לגורמה</a></header>
 <main>
+  <button id="place" type="button"><b id="pName"></b><span id="pState"></span></button>
   <div class="who"><select id="who" aria-label="עובד"></select><button class="btn" id="addWho" type="button">עובד חדש</button></div>
   <button class="btn" id="addGuest" type="button">אורח ליום אחד</button>
   <div id="late" class="late" hidden></div>
@@ -68,7 +73,8 @@ label { display: block; font-size: 15px; font-weight: 600; margin-bottom: 10px; 
   <dl id="sum"></dl>
   <button class="btn" id="share" type="button" hidden>שליחת השעות שלא שולמו בוואטסאפ</button>
   <h3>הימים בחודש</h3><div id="days"></div>
-  <p class="note">השעות נשמרות רק במכשיר הזה.</p>
+  <p class="note" id="local">השעות נשמרות רק במכשיר הזה.</p>
+  <button class="btn" id="invite" type="button" hidden style="width:100%">קישור לעובדים</button>
 </main>
 <dialog id="dlg"><form method="dialog" novalidate>
   <h2 id="dT"></h2>
@@ -82,6 +88,9 @@ label { display: block; font-size: 15px; font-weight: 600; margin-bottom: 10px; 
 </form></dialog>
 <dialog id="gDlg"><form method="dialog"><h2>אורח ליום אחד</h2><p class="note">מישהו שבא לעזור רק היום. השעות שלו נכנסות לפריון, והוא לא נשאר ברשימת העובדים.</p><label>שם האורח<input id="gN" maxlength="40" autocomplete="off"></label><p class="err" id="gE" role="alert"></p><div class="acts"><button class="btn main" id="gIn" type="button">כניסה עכשיו</button><button class="btn" id="gMan" type="button">הזנת שעות</button><button class="btn" value="x">ביטול</button></div></form></dialog>
 <dialog id="wDlg"><form method="dialog"><h2>עובד חדש</h2><label>שם, בדיוק כמו באפליקציית השקילות<input id="wN" maxlength="40" autocomplete="off"></label><p class="err" id="wE" role="alert"></p><div class="acts"><button class="btn main" id="wS" type="button">הוספה</button><button class="btn" value="x">ביטול</button></div></form></dialog>
+<dialog id="bDlg"><form method="dialog"><h2>באיזה סניף עובדים?</h2><div class="names" id="bList"></div><div id="bNew"><label>שם הסניף<input id="bN" maxlength="40" autocomplete="off"></label><p class="err" id="bE" role="alert"></p></div><div class="acts"><button class="btn main" id="bS" type="button">שמירה</button><button class="btn" value="x">ביטול</button></div></form></dialog>
+<dialog id="nDlg"><form method="dialog"><h2>מה השם שלך?</h2><div class="names" id="nList"></div><div class="acts"><button class="btn" id="nNew" type="button">השם שלי לא מופיע</button><button class="btn" value="x">ביטול</button></div></form></dialog>
+<dialog id="qDlg"><form method="dialog"><h2>קישור לעובדים</h2><p class="note">העובד סורק את הקוד בטלפון שלו, בוחר סניף ושם, ורושם כניסה ויציאה. אין צורך להתחבר לגורמה.</p><div id="qr"></div><p class="note">מי שיש לו את הקישור יכול לרשום שעות לכל שם. שלחו רק לעובדים.</p><div class="acts"><button class="btn main" id="qW" type="button">שליחה בוואטסאפ</button><button class="btn" id="qC" type="button">העתקה</button><button class="btn" value="x">סגירה</button></div></form></dialog>
 <script src="hours.js"></script>
 <script>
 const DEMO = new URLSearchParams(location.search).has('demo'), P = DEMO ? 'demo:' : '';
@@ -96,23 +105,78 @@ const ymd = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDa
 const hm = d => p2(d.getHours()) + ':' + p2(d.getMinutes());
 const mins = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 const dur = m => Math.floor(m / 60) + ':' + p2(Math.round(m % 60));
+// ---------- Thai: the Hebrew text is the key; {0} {1} are filled in ----------
+const TH = {
+  'שעון גורמה': 'นาฬิกากูร์เม่', 'לגורמה': 'ไปที่แอป', 'עובד': 'พนักงาน', 'עובד חדש': 'เพิ่มพนักงาน', 'אורח ליום אחד': 'ผู้ช่วยหนึ่งวัน', 'אורחים': 'ผู้ช่วย',
+  'יום חופש': 'วันลาหยุด', 'יום חג': 'วันหยุดเทศกาล', 'רישום ידני': 'กรอกเวลาเอง', 'יום עבודה': 'วันทำงาน', 'החודש הקודם': 'เดือนก่อน', 'החודש הבא': 'เดือนถัดไป',
+  'שליחת השעות שלא שולמו בוואטסאפ': 'ส่งชั่วโมงที่ยังไม่ได้รับเงินทาง WhatsApp', 'הימים בחודש': 'วันในเดือนนี้', 'השעות נשמרות רק במכשיר הזה.': 'ข้อมูลเวลาเก็บไว้ในเครื่องนี้เท่านั้น',
+  'סוג': 'ประเภท', 'תאריך': 'วันที่', 'כניסה': 'เข้างาน', 'יציאה': 'ออกงาน', 'הפסקה (דקות)': 'พัก (นาที)', 'עבדתי ולא שולם לי': 'ทำงานแล้วแต่ยังไม่ได้รับเงิน',
+  'שמירה': 'บันทึก', 'ביטול': 'ยกเลิก', 'מחיקה': 'ลบ', 'סגירה': 'ปิด', 'הוספה': 'เพิ่ม', 'כניסה עכשיו': 'เข้างานตอนนี้', 'הזנת שעות': 'กรอกเวลา',
+  'מישהו שבא לעזור רק היום. השעות שלו נכנסות לפריון, והוא לא נשאר ברשימת העובדים.': 'คนที่มาช่วยเฉพาะวันนี้ ชั่วโมงของเขาจะถูกนับรวม แต่ชื่อจะไม่อยู่ในรายชื่อพนักงานประจำ',
+  'שם האורח': 'ชื่อผู้ช่วย', 'שם, בדיוק כמו באפליקציית השקילות': 'ชื่อ',
+  'יום {0}': 'วัน{0}', 'השמירה נכשלה: אין מקום פנוי במכשיר או שהדפדפן חוסם שמירה.': 'บันทึกไม่สำเร็จ: เครื่องไม่มีพื้นที่ว่างหรือเบราว์เซอร์ไม่อนุญาต',
+  'צריך לבחור תאריך.': 'กรุณาเลือกวันที่', 'כבר יש רישום ביום הזה. אפשר לפתוח אותו ברשימה ולשנות.': 'วันนี้มีบันทึกแล้ว เปิดจากรายการเพื่อแก้ไขได้', 'צריך למלא שעת כניסה.': 'กรุณากรอกเวลาเข้างาน',
+  'שעת הכניסה עוד לא הגיעה.': 'ยังไม่ถึงเวลาเข้างานที่กรอก', 'היום הזה כבר מסומן כחופש או חג. מוחקים את הסימון ואז רושמים שעות.': 'วันนี้บันทึกเป็นวันหยุดแล้ว ลบวันหยุดก่อน แล้วจึงกรอกเวลา',
+  'כבר יש כניסה פתוחה. קודם רושמים לה יציאה.': 'มีการเข้างานที่ยังไม่ได้ออก กรุณาบันทึกเวลาออกก่อน', 'שעת הכניסה והיציאה זהות.': 'เวลาเข้าและเวลาออกเหมือนกัน', 'שעת היציאה עוד לא הגיעה.': 'ยังไม่ถึงเวลาออกงานที่กรอก',
+  'יוצאות יותר מ־16 שעות. בדקו את השעות.': 'รวมแล้วเกิน 16 ชั่วโมง กรุณาตรวจสอบเวลา', 'ההפסקה ארוכה מהמשמרת.': 'เวลาพักนานกว่าเวลาทำงาน', 'השעות חופפות לרישום אחר.': 'เวลาซ้อนกับบันทึกอื่น',
+  'אין עדיין עובדים': 'ยังไม่มีพนักงาน', 'חסרה יציאה ל{0}, {1}.': '{0} ยังไม่ได้บันทึกเวลาออก {1}', 'השלמת יציאה': 'กรอกเวลาออก', 'הוספת עובד': 'เพิ่มพนักงาน', 'כדי להתחיל לרשום שעות': 'เพื่อเริ่มบันทึกเวลา',
+  'שעת היציאה חסרה': 'ยังไม่มีเวลาออก', 'בעבודה מ־{0}': 'ทำงานตั้งแต่ {0}', 'הכניסה מ{0} בשעה {1} עדיין פתוחה. משלימים את שעת היציאה לפני כניסה חדשה.': 'การเข้างาน{0} เวลา {1} ยังไม่ได้ออก กรอกเวลาออกก่อนเข้างานใหม่',
+  'שעות עבודה': 'ชั่วโมงทำงาน', 'ימי עבודה': 'วันทำงาน', 'ימי חופש': 'วันลาหยุด', 'ימי חג': 'วันหยุดเทศกาล', 'שעות שלא שולמו': 'ชั่วโมงที่ยังไม่ได้รับเงิน',
+  '{0} עד {1}': '{0} ถึง {1}', 'עכשיו': 'ตอนนี้', ', הפסקה {0} דק׳': ' พัก {0} นาที', 'לא שולם': 'ยังไม่ได้รับเงิน', 'אין רישומים בחודש הזה.': 'ไม่มีบันทึกในเดือนนี้',
+  'הפסקה כותבים בדקות, במספר שלם.': 'กรอกเวลาพักเป็นนาที เป็นตัวเลขจำนวนเต็ม', 'הרישום נשמר.': 'บันทึกแล้ว', 'למחוק את הרישום הזה?': 'ลบบันทึกนี้หรือไม่', 'הרישום נמחק.': 'ลบแล้ว',
+  'הכניסה נרשמה לפני פחות מדקה.': 'เพิ่งบันทึกเข้างานไม่ถึงหนึ่งนาที', 'היציאה נרשמה ב־{0}. עבדת {1} שעות.': 'บันทึกออกงานเวลา {0} ทำงาน {1} ชั่วโมง', 'הכניסה נרשמה ב־{0}.': 'บันทึกเข้างานเวลา {0}',
+  'עריכת רישום': 'แก้ไขบันทึก', 'צריך לכתוב שם.': 'กรุณากรอกชื่อ', 'השם הזה כבר ברשימת העובדים. לאורח אחר עם אותו שם הוסיפו שם משפחה.': 'ชื่อนี้อยู่ในรายชื่อพนักงานแล้ว ถ้าเป็นคนอื่นให้เพิ่มนามสกุล',
+  'ל{0} כבר יש כניסה פתוחה.': '{0} เข้างานอยู่แล้ว', 'שעות של {0}': 'เวลาของ {0}', 'העובד הזה כבר ברשימה.': 'พนักงานคนนี้อยู่ในรายชื่อแล้ว',
+  'סניף {0}': 'สาขา {0}', 'בחירת סניף': 'เลือกสาขา', 'החלפה': 'เปลี่ยน', 'באיזה סניף עובדים?': 'ทำงานที่สาขาไหน', 'שם הסניף': 'ชื่อสาขา', 'צריך לכתוב את שם הסניף.': 'กรุณากรอกชื่อสาขา', 'מה השם שלך?': 'คุณชื่ออะไร', 'השם שלי לא מופיע': 'ไม่มีชื่อของฉัน',
+  'בחירת שם': 'เลือกชื่อ', '✓ נשמר בסניף': '✓ บันทึกที่สาขาแล้ว', 'שולח…': 'กำลังส่ง…', 'ממתין לאינטרנט': 'รออินเทอร์เน็ต', 'הקישור הוחלף, צריך קישור חדש': 'ลิงก์เปลี่ยนแล้ว ขอลิงก์ใหม่', 'הגיליון לא ענה, ינסה שוב': 'ระบบไม่ตอบ จะลองใหม่',
+  'קישור לעובדים': 'ลิงก์สำหรับพนักงาน', 'הקישור לא תקין. בקשו קישור חדש.': 'ลิงก์ไม่ถูกต้อง ขอลิงก์ใหม่', 'השעות שעוד לא נשלחו צריכות אינטרנט לפני החלפת סניף.': 'ต้องมีอินเทอร์เน็ตเพื่อส่งเวลาที่ค้างอยู่ก่อนเปลี่ยนสาขา',
+  'העובד סורק את הקוד בטלפון שלו, בוחר סניף ושם, ורושם כניסה ויציאה. אין צורך להתחבר לגורמה.': 'พนักงานสแกนรหัสด้วยโทรศัพท์ของตัวเอง เลือกสาขาและชื่อ แล้วบันทึกเข้าออกงาน ไม่ต้องเข้าสู่ระบบ',
+  'מי שיש לו את הקישור יכול לרשום שעות לכל שם. שלחו רק לעובדים.': 'ผู้ที่มีลิงก์สามารถบันทึกเวลาให้ทุกชื่อได้ ส่งให้พนักงานเท่านั้น', 'שליחה בוואטסאפ': 'ส่งทาง WhatsApp', 'העתקה': 'คัดลอก', 'הקישור הועתק.': 'คัดลอกลิงก์แล้ว', 'אין אינטרנט להצגת הקוד. אפשר לשלוח את הקישור.': 'ไม่มีอินเทอร์เน็ตสำหรับแสดงรหัส ส่งลิงก์แทนได้'
+};
+let lang = get('hoursLang', '') || (/^th/i.test(navigator.language || '') ? 'th' : 'he');
+const t = (s, ...a) => ((lang === 'th' && TH[s]) || s).replace(/\{(\d)\}/g, (m, i) => a[i]);
+const fixed = []; // the page's own texts, remembered in Hebrew
+{ const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = walk.nextNode())) if (n.parentNode.tagName !== 'SCRIPT' && TH[n.data.trim()]) fixed.push([n, n.data.trim()]); }
+const labels = [...document.querySelectorAll('[aria-label]')].map(e => [e, e.getAttribute('aria-label')]);
+function setLang() {
+  document.documentElement.lang = lang; document.documentElement.dir = lang === 'th' ? 'ltr' : 'rtl'; document.title = t('שעון גורמה');
+  fixed.forEach(([n, s]) => { n.data = t(s); }); labels.forEach(([e, s]) => e.setAttribute('aria-label', t(s)));
+  $('lang').textContent = lang === 'th' ? 'עברית' : 'ไทย'; $('lang').lang = lang === 'th' ? 'he' : 'th';
+  $('prev').textContent = lang === 'th' ? '‹' : '›'; $('next').textContent = lang === 'th' ? '›' : '‹';
+}
+$('lang').onclick = () => { lang = lang === 'th' ? 'he' : 'th'; try { localStorage.setItem(P + 'hoursLang', JSON.stringify(lang)); } catch (e) {} $('msg').textContent = ''; setLang(); render(); sync(); };
 const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
-const day = s => { const d = new Date(s + 'T00:00:00'); return 'יום ' + DAYS[d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1); };
+const TDAYS = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+const day = s => { const d = new Date(s + 'T00:00:00'); return lang === 'th' ? 'วัน' + TDAYS[d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1) : heDay(s); };
+const heDay = s => { const d = new Date(s + 'T00:00:00'); return 'יום ' + DAYS[d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1); };
 const KIND = { off: 'יום חופש', holiday: 'יום חג' };
 
 // { workers: [name], list: [{ id, w, kind, date, in, out, brk, unpaid }] } · a shift without "out" is still open
 let data = get('hoursData', null) || { workers: [], list: [] };
 data.guests = data.guests || {}; // { name: the last day he came }, never in the workers list
+// ---------- the branch ----------
+const own = get('branchInfo', {}) || {}, isLinked = () => !DEMO && !!HOURS.link();
+if (!DEMO && /^#clock=/.test(location.hash)) {
+  let l = null; try { l = JSON.parse(decodeURIComponent(location.hash.slice(7))); } catch (e) {}
+  window.history.replaceState(null, '', location.pathname + location.search); // the key does not stay in the address bar
+  if (l && /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(l.u) && /^\w{30,}$/.test(l.k)) { const old = HOURS.link(); HOURS.set('hoursLink', { u: l.u, k: l.k, b: old && old.u === l.u ? old.b : '' }); }
+  else setTimeout(() => { $('msg').textContent = t('הקישור לא תקין. בקשו קישור חדש.'); });
+}
+// a worker's own phone: it has the link but was never set up as a branch phone
+const personal = () => isLinked() && !own.name;
+const branchName = () => isLinked() ? HOURS.link().b : key(raw('hoursBranch')) || key(own.name);
+let branches = [], state = '';
 const me = key(raw('workerName'));
 if (me && !data.workers.includes(me)) { data.workers.unshift(me); delete data.guests[me]; }
 let month = ymd(new Date()).slice(0, 7), editing = null;
 // a guest is offered on the day he came, while his shift is open, and in months he has records in
 const guestsShown = () => Object.keys(data.guests).filter(n => data.guests[n] === ymd(new Date()) || data.list.some(e => e.w === n && (e.date.startsWith(month) || (e.kind === 'work' && !e.out))));
-let who = key(raw('hoursWho')); if (!data.workers.includes(who) && !(data.guests[who] === ymd(new Date()) || data.list.some(e => e.w === who && e.kind === 'work' && !e.out))) who = data.workers[0] || '';
+const firstWho = () => personal() ? '' : data.workers[0] || '';
+let who = key(raw('hoursWho')); if (!data.workers.includes(who) && !(data.guests[who] === ymd(new Date()) || data.list.some(e => e.w === who && e.kind === 'work' && !e.out))) who = firstWho();
 
 function save() {
-  try { localStorage.setItem(P + 'hoursData', JSON.stringify(data)); localStorage.setItem(P + 'hoursWho', who); return true; }
-  catch (e) { $('msg').textContent = 'השמירה נכשלה: אין מקום פנוי במכשיר או שהדפדפן חוסם שמירה.'; return false; }
+  try { localStorage.setItem(P + 'hoursData', JSON.stringify(data)); localStorage.setItem(P + 'hoursWho', who); if (isLinked() && HOURS.waiting().length) sync(); return true; }
+  catch (e) { $('msg').textContent = t('השמירה נכשלה: אין מקום פנוי במכשיר או שהדפדפן חוסם שמירה.'); return false; }
 }
 const { span, stale, worked } = HOURS;
 const mine = w => data.list.filter(e => e.w === w);
@@ -121,40 +185,44 @@ const openOf = w => mine(w).find(e => e.kind === 'work' && !e.out);
 // why this record cannot be saved, or ''
 function problem(r) {
   const now = new Date();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date)) return 'צריך לבחור תאריך.';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date)) return t('צריך לבחור תאריך.');
   const same = mine(r.w).filter(e => e.id !== r.id);
-  if (r.kind !== 'work') return same.some(e => e.date === r.date) ? 'כבר יש רישום ביום הזה. אפשר לפתוח אותו ברשימה ולשנות.' : '';
-  if (!r.in) return 'צריך למלא שעת כניסה.';
-  if (new Date(r.date + 'T' + r.in) > now) return 'שעת הכניסה עוד לא הגיעה.';
-  if (same.some(e => e.kind !== 'work' && e.date === r.date)) return 'היום הזה כבר מסומן כחופש או חג. מוחקים את הסימון ואז רושמים שעות.';
-  if (!r.out) return openOf(r.w) && openOf(r.w).id !== r.id ? 'כבר יש כניסה פתוחה. קודם רושמים לה יציאה.' : '';
-  if (r.in === r.out) return 'שעת הכניסה והיציאה זהות.';
-  const [s, t] = span(r), base = new Date(r.date + 'T00:00:00');
-  if (new Date(base.getFullYear(), base.getMonth(), base.getDate(), 0, t) > now) return 'שעת היציאה עוד לא הגיעה.';
-  if (t - s > 960) return 'יוצאות יותר מ־16 שעות. בדקו את השעות.';
-  if ((r.brk || 0) >= t - s) return 'ההפסקה ארוכה מהמשמרת.';
+  if (r.kind !== 'work') return same.some(e => e.date === r.date) ? t('כבר יש רישום ביום הזה. אפשר לפתוח אותו ברשימה ולשנות.') : '';
+  if (!r.in) return t('צריך למלא שעת כניסה.');
+  if (new Date(r.date + 'T' + r.in) > now) return t('שעת הכניסה עוד לא הגיעה.');
+  if (same.some(e => e.kind !== 'work' && e.date === r.date)) return t('היום הזה כבר מסומן כחופש או חג. מוחקים את הסימון ואז רושמים שעות.');
+  if (!r.out) return openOf(r.w) && openOf(r.w).id !== r.id ? t('כבר יש כניסה פתוחה. קודם רושמים לה יציאה.') : '';
+  if (r.in === r.out) return t('שעת הכניסה והיציאה זהות.');
+  const [s0, s1] = span(r), base = new Date(r.date + 'T00:00:00');
+  if (new Date(base.getFullYear(), base.getMonth(), base.getDate(), 0, s1) > now) return t('שעת היציאה עוד לא הגיעה.');
+  if (s1 - s0 > 960) return t('יוצאות יותר מ־16 שעות. בדקו את השעות.');
+  if ((r.brk || 0) >= s1 - s0) return t('ההפסקה ארוכה מהמשמרת.');
   const at = e => { const o = Math.round((new Date(e.date + 'T00:00:00') - base) / 86400000) * 1440; const [a, b] = span(e); return [a + o, b + o]; };
-  return same.some(e => { if (e.kind !== 'work' || !e.out) return false; const [a, b] = at(e); return a < t && s < b; }) ? 'השעות חופפות לרישום אחר.' : '';
+  return same.some(e => { if (e.kind !== 'work' || !e.out) return false; const [a, b] = at(e); return a < s1 && s0 < b; }) ? t('השעות חופפות לרישום אחר.') : '';
 }
 
 function render() {
   const gs = guestsShown(), opt = w => `<option${w === who ? ' selected' : ''}>${esc(w)}</option>`;
-  if (who && !data.workers.includes(who) && !gs.includes(who)) who = data.workers[0] || '';
-  $('who').innerHTML = (data.workers.map(opt).join('') || (gs.length && who ? '' : '<option value="">אין עדיין עובדים</option>')) + (gs.length ? `<optgroup label="אורחים">${gs.map(opt).join('')}</optgroup>` : '');
-  $('missing').innerHTML = data.list.filter(e => e.w !== who && e.kind === 'work' && !e.out && stale(e)).map(e => `<div class="late">חסרה יציאה ל${esc(e.w)}, ${day(e.date)}.<br><button class="btn" type="button" data-id="${e.id}">השלמת יציאה</button></div>`).join('');
+  if (who && !data.workers.includes(who) && !gs.includes(who)) who = firstWho();
+  const br = branchName(), pick = !who && data.workers.length > 0;
+  $('pName').textContent = br ? t('סניף {0}', br) : t('בחירת סניף');
+  $('pState').textContent = isLinked() && state && (br || !/^✓/.test(state)) ? state : t('החלפה'); $('pState').className = isLinked() && /הקישור|ลิงก์/.test(state) ? 'bad' : '';
+  $('back').hidden = $('addGuest').hidden = personal(); $('local').hidden = isLinked(); $('invite').hidden = !isLinked() || personal();
+  $('who').innerHTML = ((pick ? `<option value="">${t('בחירת שם')}</option>` : '') + data.workers.map(opt).join('') || (gs.length && who ? '' : `<option value="">${t('אין עדיין עובדים')}</option>`)) + (gs.length ? `<optgroup label="${t('אורחים')}">${gs.map(opt).join('')}</optgroup>` : '');
+  $('missing').innerHTML = personal() ? '' : data.list.filter(e => e.w !== who && e.kind === 'work' && !e.out && stale(e)).map(e => `<div class="late">${t('חסרה יציאה ל{0}, {1}.', esc(e.w), day(e.date))}<br><button class="btn" type="button" data-id="${esc(e.id)}">${t('השלמת יציאה')}</button></div>`).join('');
   const o = who && openOf(who), old = o && stale(o), b = $('punch');
   b.disabled = false; b.className = o ? 'out' : '';
-  b.innerHTML = !who ? 'הוספת עובד<small>כדי להתחיל לרשום שעות</small>' : old ? 'השלמת יציאה<small>שעת היציאה חסרה</small>' : o ? `יציאה<small>בעבודה מ־${o.in}</small>` : `כניסה<small>${esc(who)}</small>`;
-  $('late').hidden = !old; if (old) $('late').textContent = `הכניסה מ${day(o.date)} בשעה ${o.in} עדיין פתוחה. משלימים את שעת היציאה לפני כניסה חדשה.`;
+  b.innerHTML = !who ? `${t(pick ? 'בחירת שם' : 'הוספת עובד')}<small>${t('כדי להתחיל לרשום שעות')}</small>` : old ? `${t('השלמת יציאה')}<small>${t('שעת היציאה חסרה')}</small>` : o ? `${t('יציאה')}<small>${t('בעבודה מ־{0}', o.in)}</small>` : `${t('כניסה')}<small>${esc(who)}</small>`;
+  $('late').hidden = !old; if (old) $('late').textContent = t('הכניסה מ{0} בשעה {1} עדיין פתוחה. משלימים את שעת היציאה לפני כניסה חדשה.', day(o.date), o.in);
   const [y, m] = month.split('-').map(Number);
-  $('mTitle').textContent = new Date(y, m - 1, 1).toLocaleDateString('he-IL', { month: 'long', year: 'numeric' });
+  $('mTitle').textContent = new Date(y, m - 1, 1).toLocaleDateString(lang === 'th' ? 'th-TH-u-ca-gregory' : 'he-IL', { month: 'long', year: 'numeric' });
   $('next').disabled = month >= ymd(new Date()).slice(0, 7);
   const list = mine(who).filter(e => e.date.startsWith(month)).sort((a, z) => (z.date + (z.in || '')).localeCompare(a.date + (a.in || '')));
   const tot = l => l.reduce((a, e) => a + worked(e), 0), un = list.filter(e => e.unpaid && worked(e));
   const n = k => list.filter(e => e.kind === k).length;
-  $('sum').innerHTML = `<div><dt>שעות עבודה</dt><dd>${dur(tot(list))}</dd></div><div><dt>ימי עבודה</dt><dd>${new Set(list.filter(e => e.kind === 'work').map(e => e.date)).size}</dd></div><div><dt>ימי חופש</dt><dd>${n('off')}</dd></div><div><dt>ימי חג</dt><dd>${n('holiday')}</dd></div><div class="${un.length ? 'owed' : ''}"><dt>שעות שלא שולמו</dt><dd>${dur(tot(un))}</dd></div>`;
+  $('sum').innerHTML = `<div><dt>${t('שעות עבודה')}</dt><dd>${dur(tot(list))}</dd></div><div><dt>${t('ימי עבודה')}</dt><dd>${new Set(list.filter(e => e.kind === 'work').map(e => e.date)).size}</dd></div><div><dt>${t('ימי חופש')}</dt><dd>${n('off')}</dd></div><div><dt>${t('ימי חג')}</dt><dd>${n('holiday')}</dd></div><div class="${un.length ? 'owed' : ''}"><dt>${t('שעות שלא שולמו')}</dt><dd>${dur(tot(un))}</dd></div>`;
   $('share').hidden = !un.length;
-  $('days').innerHTML = list.map(e => `<button class="day" type="button" data-id="${e.id}"><b>${day(e.date)}</b><span class="h">${e.kind === 'work' && e.out ? dur(worked(e)) : ''}</span><span class="${e.kind === 'work' ? '' : 'kind'}">${e.kind === 'work' ? `${e.in} עד ${e.out || 'עכשיו'}${e.brk ? `, הפסקה ${e.brk} דק׳` : ''}` : KIND[e.kind]}</span>${e.unpaid ? '<span class="un">לא שולם</span>' : ''}</button>`).join('') || '<p class="note">אין רישומים בחודש הזה.</p>';
+  $('days').innerHTML = list.map(e => `<button class="day" type="button" data-id="${e.id}"><b>${day(e.date)}</b><span class="h">${e.kind === 'work' && e.out ? dur(worked(e)) : ''}</span><span class="${e.kind === 'work' ? '' : 'kind'}">${e.kind === 'work' ? t('{0} עד {1}', e.in, e.out || t('עכשיו')) + (e.brk ? t(', הפסקה {0} דק׳', e.brk) : '') : t(KIND[e.kind])}</span>${e.unpaid ? `<span class="un">${t('לא שולם')}</span>` : ''}</button>`).join('') || `<p class="note">${t('אין רישומים בחודש הזה.')}</p>`;
 }
 
 function openForm(rec, title) {
@@ -162,54 +230,108 @@ function openForm(rec, title) {
   $('fE').textContent = ''; $('fX').hidden = !rec.id; $('fW').hidden = rec.kind !== 'work'; $('dlg').showModal();
 }
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-function put(r) { const i = data.list.findIndex(e => e.id === r.id); if (i < 0) data.list.push(r); else data.list[i] = r; }
+function put(r) { if (isLinked()) HOURS.queue([{ op: 'put', e: r }]); const i = data.list.findIndex(e => e.id === r.id); if (i < 0) data.list.push(r); else data.list[i] = r; }
 $('fK').onchange = () => { $('fW').hidden = $('fK').value !== 'work'; };
 $('fS').onclick = () => {
   const k = $('fK').value, b = $('fB').value.trim(), r = { id: editing.id, w: editing.w, kind: k, date: $('fD').value };
-  if (k === 'work') { if (b && !/^\d{1,3}$/.test(b)) { $('fE').textContent = 'הפסקה כותבים בדקות, במספר שלם.'; return; } Object.assign(r, { in: $('fI').value, out: $('fO').value, brk: Number(b) || 0, unpaid: $('fU').checked }); }
+  if (k === 'work') { if (b && !/^\d{1,3}$/.test(b)) { $('fE').textContent = t('הפסקה כותבים בדקות, במספר שלם.'); return; } Object.assign(r, { in: $('fI').value, out: $('fO').value, brk: Number(b) || 0, unpaid: $('fU').checked }); }
   const bad = problem(r); if (bad) { $('fE').textContent = bad; return; }
-  if (!r.id) r.id = newId(); put(r); month = r.date.slice(0, 7); if (save()) $('msg').textContent = 'הרישום נשמר.'; $('dlg').close(); render();
+  if (!r.id) r.id = newId(); put(r); month = r.date.slice(0, 7); if (save()) $('msg').textContent = t('הרישום נשמר.'); $('dlg').close(); render();
 };
-$('fX').onclick = () => { if (!confirm('למחוק את הרישום הזה?')) return; data.list = data.list.filter(e => e.id !== editing.id); if (save()) $('msg').textContent = 'הרישום נמחק.'; $('dlg').close(); render(); };
+$('fX').onclick = () => { if (!confirm(t('למחוק את הרישום הזה?'))) return; if (isLinked()) HOURS.queue([{ op: 'del', id: editing.id }]); data.list = data.list.filter(e => e.id !== editing.id); if (save()) $('msg').textContent = t('הרישום נמחק.'); $('dlg').close(); render(); };
+const needWho = () => data.workers.length ? pickName() : $('addWho').click();
 $('punch').onclick = () => {
-  if (!who) { $('addWho').click(); return; }
+  if (isLinked() && !branchName()) { pickBranch(); return; }
+  if (!who) { needWho(); return; }
   const now = new Date(), o = openOf(who);
-  if (o && stale(o)) { openForm(o, 'השלמת יציאה'); return; }
+  if (o && stale(o)) { openForm(o, t('השלמת יציאה')); return; }
   const r = o ? { ...o, out: hm(now) } : { id: newId(), w: who, kind: 'work', date: ymd(now), in: hm(now), out: '', brk: 0, unpaid: false };
-  if (o && o.in === r.out && ymd(now) === o.date) { $('msg').textContent = 'הכניסה נרשמה לפני פחות מדקה.'; return; }
+  if (o && o.in === r.out && ymd(now) === o.date) { $('msg').textContent = t('הכניסה נרשמה לפני פחות מדקה.'); return; }
   const bad = problem(r); if (bad) { $('msg').textContent = bad; return; }
-  put(r); month = r.date.slice(0, 7); if (save()) $('msg').textContent = o ? `היציאה נרשמה ב־${r.out}. עבדת ${dur(worked(r))} שעות.` : `הכניסה נרשמה ב־${r.in}.`; render();
+  put(r); month = r.date.slice(0, 7); if (save()) $('msg').textContent = o ? t('היציאה נרשמה ב־{0}. עבדת {1} שעות.', r.out, dur(worked(r))) : t('הכניסה נרשמה ב־{0}.', r.in); render();
 };
-document.querySelector('.quick').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (!who) { $('addWho').click(); return; } openForm({ w: who, kind: b.dataset.k, date: ymd(new Date()) }, b.textContent); };
-$('days').onclick = e => { const b = e.target.closest('.day'); if (b) openForm(data.list.find(x => x.id === b.dataset.id), 'עריכת רישום'); };
-$('missing').onclick = e => { const b = e.target.closest('button'); if (!b) return; const r = data.list.find(x => x.id === b.dataset.id); who = r.w; save(); render(); openForm(r, 'השלמת יציאה'); };
+document.querySelector('.quick').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (!who) { needWho(); return; } openForm({ w: who, kind: b.dataset.k, date: ymd(new Date()) }, b.textContent); };
+$('days').onclick = e => { const b = e.target.closest('.day'); if (b) openForm(data.list.find(x => x.id === b.dataset.id), t('עריכת רישום')); };
+$('missing').onclick = e => { const b = e.target.closest('button'); if (!b) return; const r = data.list.find(x => x.id === b.dataset.id); who = r.w; save(); render(); openForm(r, t('השלמת יציאה')); };
 $('addGuest').onclick = () => { $('gN').value = ''; $('gE').textContent = ''; $('gDlg').showModal(); };
 function addGuest() {
   const n = key($('gN').value);
-  if (!n) { $('gE').textContent = 'צריך לכתוב שם.'; return false; }
-  if (data.workers.includes(n)) { $('gE').textContent = 'השם הזה כבר ברשימת העובדים. לאורח אחר עם אותו שם הוסיפו שם משפחה.'; return false; }
-  data.guests[n] = ymd(new Date()); who = n; month = ymd(new Date()).slice(0, 7); save(); $('gDlg').close(); render(); return true;
+  if (!n) { $('gE').textContent = t('צריך לכתוב שם.'); return false; }
+  if (data.workers.includes(n)) { $('gE').textContent = t('השם הזה כבר ברשימת העובדים. לאורח אחר עם אותו שם הוסיפו שם משפחה.'); return false; }
+  data.guests[n] = ymd(new Date()); if (isLinked()) HOURS.queue([{ op: 'who', w: n, guest: data.guests[n] }]); who = n; month = ymd(new Date()).slice(0, 7); save(); $('gDlg').close(); render(); return true;
 }
-$('gIn').onclick = () => { if (!addGuest()) return; if (openOf(who)) $('msg').textContent = `ל${who} כבר יש כניסה פתוחה.`; else $('punch').click(); };
-$('gMan').onclick = () => { if (addGuest()) openForm({ w: who, kind: 'work', date: ymd(new Date()) }, 'שעות של ' + who); };
+$('gIn').onclick = () => { if (!addGuest()) return; if (openOf(who)) $('msg').textContent = t('ל{0} כבר יש כניסה פתוחה.', who); else $('punch').click(); };
+$('gMan').onclick = () => { if (addGuest()) openForm({ w: who, kind: 'work', date: ymd(new Date()) }, t('שעות של {0}', who)); };
 $('gN').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('gIn').click(); } };
 $('who').onchange = () => { who = $('who').value; $('msg').textContent = ''; save(); render(); };
 $('addWho').onclick = () => { $('wN').value = ''; $('wE').textContent = ''; $('wDlg').showModal(); };
-$('wS').onclick = () => { const n = key($('wN').value); if (!n) { $('wE').textContent = 'צריך לכתוב שם.'; return; } if (data.workers.includes(n)) { $('wE').textContent = 'העובד הזה כבר ברשימה.'; return; } data.workers.push(n); delete data.guests[n]; who = n; save(); $('wDlg').close(); render(); };
+$('wS').onclick = () => { const n = key($('wN').value); if (!n) { $('wE').textContent = t('צריך לכתוב שם.'); return; } if (data.workers.includes(n)) { $('wE').textContent = t('העובד הזה כבר ברשימה.'); return; } data.workers.push(n); delete data.guests[n]; if (isLinked()) HOURS.queue([{ op: 'who', w: n }]); who = n; save(); $('wDlg').close(); render(); };
 $('wN').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('wS').click(); } };
 $('dlg').querySelector('form').onsubmit = e => { if (!e.submitter || e.submitter.value !== 'x') { e.preventDefault(); $('fS').click(); } };
 const shift = n => { const [y, m] = month.split('-').map(Number); month = ymd(new Date(y, m - 1 + n, 1)).slice(0, 7); render(); };
 $('prev').onclick = () => shift(-1); $('next').onclick = () => shift(1);
 $('share').onclick = () => {
   const l = mine(who).filter(e => e.unpaid && worked(e) && e.date.startsWith(month)).sort((a, z) => (a.date + a.in).localeCompare(z.date + z.in));
-  const t = [`שעות שעבדתי ולא שולמו, ${$('mTitle').textContent}`, who, '', ...l.map(e => `${day(e.date)}: ${e.in} עד ${e.out}, ${dur(worked(e))} שעות`), '', `סה״כ ${dur(l.reduce((a, e) => a + worked(e), 0))} שעות`].join('\n');
-  window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener');
+  const text = [`שעות שעבדתי ולא שולמו, ${new Date(month + '-01T00:00:00').toLocaleDateString('he-IL', { month: 'long', year: 'numeric' })}`, who, '', ...l.map(e => `${heDay(e.date)}: ${e.in} עד ${e.out}, ${dur(worked(e))} שעות`), '', `סה״כ ${dur(l.reduce((a, e) => a + worked(e), 0))} שעות`].join('\n');
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
 };
 // another tab changed the hours or the weighings
+// ---------- branch, name, sync ----------
+function pickName() { $('nList').innerHTML = data.workers.map(w => `<button class="btn" type="button">${esc(w)}</button>`).join(''); if (!$('nDlg').open) $('nDlg').showModal(); }
+$('nList').onclick = e => { const b = e.target.closest('button'); if (!b) return; who = b.textContent; save(); $('nDlg').close(); render(); };
+$('nNew').onclick = () => { $('nDlg').close(); $('addWho').click(); };
+function pickBranch() {
+  $('bList').innerHTML = branches.map(b => `<button class="btn" type="button">${esc(b)}</button>`).join('');
+  $('bNew').hidden = $('bS').hidden = personal(); $('bN').value = branchName() || key(own.name); $('bE').textContent = '';
+  if (!$('bDlg').open) $('bDlg').showModal();
+}
+async function setBranch(b) {
+  if (!isLinked()) { try { localStorage.setItem('hoursBranch', b); } catch (e) {} $('bDlg').close(); render(); return; }
+  const l = HOURS.link(); if (l.b === b) { $('bDlg').close(); return; }
+  if (l.b) { // another branch: what is waiting goes to the old one first, then this phone shows only the new one
+    if (HOURS.waiting().length) await HOURS.sync();
+    if (HOURS.waiting().length) { $('bE').textContent = t('השעות שעוד לא נשלחו צריכות אינטרנט לפני החלפת סניף.'); $('bNew').hidden = false; return; }
+    data = { workers: [], list: [], guests: {} }; who = '';
+    HOURS.set('hoursData', data); HOURS.set('hoursLink', { ...l, b });
+  } else { // first time: the hours already on this phone join the branch
+    HOURS.set('hoursLink', { ...l, b });
+    HOURS.queue(data.workers.map(w => ({ op: 'who', w })).concat(Object.keys(data.guests).map(w => ({ op: 'who', w, guest: data.guests[w] })), data.list.map(e => ({ op: 'put', e }))));
+  }
+  save(); $('bDlg').close(); render(); await sync(); if (!who && data.workers.length) pickName();
+}
+$('place').onclick = pickBranch;
+$('bList').onclick = e => { const b = e.target.closest('button'); if (b) setBranch(b.textContent); };
+$('bS').onclick = () => { const b = key($('bN').value); if (!b) { $('bE').textContent = t('צריך לכתוב את שם הסניף.'); return; } setBranch(b); };
+$('bN').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('bS').click(); } };
+async function sync() {
+  if (!isLinked()) return;
+  if (HOURS.waiting().length) { state = t('שולח…'); render(); }
+  const d = await HOURS.sync();
+  if (d.ok) { branches = d.branches || []; data = get('hoursData', data); data.guests = data.guests || {}; state = t('✓ נשמר בסניף'); }
+  else state = t(d.error === 'bad key' ? 'הקישור הוחלף, צריך קישור חדש' : d.error === 'offline' ? 'ממתין לאינטרנט' : 'הגיליון לא ענה, ינסה שוב');
+  render();
+  return d;
+}
+async function start() {
+  const d = await sync(); if (!d || !d.ok) return;
+  if (!branchName()) { if (personal() && branches.length === 1) await setBranch(branches[0]); else pickBranch(); }
+  else if (!who && data.workers.length) pickName();
+}
+if (isLinked()) { start(); setInterval(() => { if (!document.hidden) sync(); }, 60000); addEventListener('online', sync); }
+// the link for the workers' phones
+const inviteUrl = () => { const l = HOURS.link(); return location.origin + location.pathname + '#clock=' + encodeURIComponent(JSON.stringify({ u: l.u, k: l.k })); };
+$('invite').onclick = () => {
+  $('qr').textContent = ''; $('qDlg').showModal();
+  const draw = () => { const q = qrcode(0, 'M'); q.addData(inviteUrl()); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 8, scalable: true }); };
+  if (window.qrcode) { draw(); return; }
+  const x = document.createElement('script'); x.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'; x.onload = draw; x.onerror = () => { $('qr').textContent = t('אין אינטרנט להצגת הקוד. אפשר לשלוח את הקישור.'); }; document.head.append(x);
+};
+$('qW').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent('שעון עבודה / นาฬิกาลงเวลาทำงาน\n' + inviteUrl()), '_blank', 'noopener');
+$('qC').onclick = () => navigator.clipboard.writeText(inviteUrl()).then(() => { $('qDlg').close(); $('msg').textContent = t('הקישור הועתק.'); }, () => {});
 addEventListener('storage', e => { if (e.key === P + 'hoursData') { data = get('hoursData', data); data.guests = data.guests || {}; } render(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); sync(); } });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); // opens offline too
-render();
+setLang(); render();
 </script>
 </body>
 </html>

@@ -1454,6 +1454,9 @@ function renderHomeHours() {
   document.getElementById('homeProd').textContent = t ? `${t.hpt.toFixed(1)} שעות לטון${ok === null ? '' : ok ? ', ביעד' : ', מעל היעד'}` : 'אין עדיין נתונים השבוע';
 }
 setInterval(() => { if (!document.hidden && pageIs('home')) renderHomeHours(); }, 30000);
+// hours that workers recorded on their own phones (only when this phone's clock is linked to the branch)
+function pullHours() { if (typeof HOURS === 'undefined' || !HOURS.link() || mgrMode || document.hidden) return; HOURS.sync().then(d => { if (d.ok && pageIs('home')) renderHomeHours(); }); }
+setInterval(pullHours, 60000); setTimeout(pullHours, 2500); window.addEventListener('pageshow', e => { if (e.persisted) pullHours(); });
 window.addEventListener('storage', e => { if (/(hoursData|hoursTarget)$/.test(e.key || '') && pageIs('home')) renderHomeHours(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && pageIs('home')) renderHomeHours(); });
 window.addEventListener('pageshow', () => { if (pageIs('home')) renderHomeHours(); });
