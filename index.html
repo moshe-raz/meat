@@ -822,6 +822,22 @@ body.on-home .branch-bar { font-size: 14px; padding-bottom: 20px; }
 /* segmented controls: squared, not pills */
 .wk-seg, .prod-tabs, .inv-tabs, .tray-seg { border-radius: 12px; background: var(--seg); }
 .wk-seg button, .prod-tabs button, .inv-tabs button, .tray-seg button { border-radius: 9px; }
+#invTiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+#invTiles:empty { display: none; }
+.inv-totals div:last-child:nth-child(3n+1) { grid-column: 1 / -1; }
+.inv-tile { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 8px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); box-shadow: var(--shadow); font: inherit; color: var(--ink); cursor: pointer; }
+.inv-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.inv-tile i { font-style: normal; font-size: 34px; line-height: 1.1; }
+.inv-tile b { font-size: 19px; }
+.inv-tile small { font-size: 13px; color: var(--muted); }
+.inv-tile.done { background: #eef7ee; border-color: #9ccc9c; }
+#invBack { border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-weight: 700; font-size: 17px; padding: 12px; border-radius: 12px; cursor: pointer; }
+#invBack[hidden] { display: none; }
+#page-inventory.in-cat > .controls > .btn, #page-inventory.in-cat #invFinishNote, #page-inventory.in-cat #invDoneBox { display: none !important; }
+.inv-add { display: flex; gap: 8px; margin: 14px 0; }
+.inv-add input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; }
+.inv-add .btn { margin: 0; white-space: nowrap; }
+.inv-remove { margin-inline-start: 10px; border: 0; background: none; color: var(--muted); font-size: 16px; padding: 2px 8px; cursor: pointer; }
 .wk-seg button { color: var(--muted); }
 .prod-tabs button.active { box-shadow: none; }
 /* the weight field is the scale's own display */
@@ -1267,7 +1283,7 @@ body:not(.mgr-mode) #meatSelect, body:not(.mgr-mode) #typeSelect { display: none
 <div id="page-inventory" class="page">
   <div class="controls">
     <h3>ספירת מלאי סוף חודש</h3>
-    <div class="inv-tabs"><button type="button" id="tabBeef" class="active" onclick="setInvTab('beef')">בקר</button><button type="button" id="tabLamb" onclick="setInvTab('lamb')">כבש</button><button type="button" id="tabChicken" onclick="setInvTab('chicken')">עוף</button><button type="button" id="tabSupply" onclick="setInvTab('supply')">ציוד</button></div>
+    <button type="button" id="invBack" onclick="setInvTab('')" hidden></button>
     <div style="margin:0 0 10px;font-size:15px">ספירה לחודש: <input type="month" id="invMonth" style="font-size:15px" onchange="setInvMonth(this.value)"></div>
     <div id="invTotals" class="inv-totals"></div>
     <div class="inv-progress"><div class="ip-bar"><i id="ipFill"></i></div><span id="ipText"></span></div>
@@ -1288,6 +1304,7 @@ body:not(.mgr-mode) #meatSelect, body:not(.mgr-mode) #typeSelect { display: none
       <button class="btn entry-only" style="background:#6c757d" onclick="calcClear()">נקה</button>
       <div class="entry-only" style="font-size:12px;color:#666;margin-top:4px">אפשר כמה משקלים בבת אחת עם רווח ביניהם, למשל: 30 15 14.742</div>
   </div>
+  <div id="invTiles"></div>
   <div id="inventoryList"></div>
 </div>
 <div id="uiDlg" hidden>
@@ -1345,11 +1362,25 @@ const supplyGroups = [
 ];
 const supplyProducts = supplyGroups.flatMap(g => g[1]);
 const products = beefProducts.concat(lambProducts, poultryProducts, supplyProducts); // one list, so every product has a fixed index (new ones only at the end)
+// fish and frozen: each branch adds its own products (kept on the phone, and learned from the other phones' counts)
+const EXTRA_CATS = { fish: 'דגים', frozen: 'קפואים' };
+const extra = { fish: [], frozen: [] };
+const cleanProduct = n => String(n || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+function saveExtra() { try { localStorage.setItem('invExtra', JSON.stringify(extra)); } catch (e) {} }
+function addExtra(kind, name) {
+  if (!extra[kind] || !name || name !== cleanProduct(name) || products.includes(name)) return false;
+  extra[kind].push(name); products.push(name); return true;
+}
+function learnExtra(e) { // a count of a fish / frozen product that another phone added
+  const kind = Object.keys(EXTRA_CATS).find(k => EXTRA_CATS[k] === e.cat);
+  if (kind && addExtra(kind, e.product)) saveExtra();
+}
+try { const x = JSON.parse(localStorage.getItem('invExtra') || '{}') || {}; Object.keys(EXTRA_CATS).forEach(k => (x[k] || []).forEach(n => addExtra(k, n))); } catch (e) {}
 // beef and lamb are reported together, chicken and turkey together; supplies apart
-function familyOf(cat) { return ['עוף', 'הודו', 'ארוזים'].includes(cat) ? 'poultry' : supplyGroups.some(g => g[0] === cat) ? 'supply' : 'meat'; }
+function familyOf(cat) { return cat === 'דגים' ? 'fish' : cat === 'קפואים' ? 'frozen' : ['עוף', 'הודו', 'ארוזים'].includes(cat) ? 'poultry' : supplyGroups.some(g => g[0] === cat) ? 'supply' : 'meat'; }
 function isUnit(p) { return supplyProducts.includes(p); }
 function qtyText(p, v) { return isUnit(p) ? Math.round(v) + ' יח׳' : fmt(v) + ' ק״ג'; }
-let invTab = 'beef';
+let invTab = ''; // '' = the category tiles
 
 const names = { entrecote:'אנטריקוט', shoulder:'צלי כתף', oven:'אנטריקוט לתנור', eye:'סטייק עין', iron:'איירון סטייק' };
 const typeNames = { prep:'הכנות', close:'סגירה', sold:'נמכר', recv:'סחורה', xfer:'העברה לאנטריקוט', xfer2:'העברה לתנור', conv:'המרה', waste:'השמדה' };
@@ -1447,7 +1478,7 @@ function showPage(page) {
   document.getElementById('mgrBranchPick').hidden = !mgrMode || page === 'home' || page === 'mgr' || page === 'mgrsp';
   if (page === 'mgrsp' && typeof spRenderMgr === 'function') { spRenderMgr(); window.scrollTo(0, 0); }
   if (page === 'sp' && typeof spRenderBranch === 'function') { spRenderBranch(); window.scrollTo(0, 0); }
-  if (page === 'inventory') { renderInventory(); if (branch.url) syncNow(); }
+  if (page === 'inventory') { setInvTab(''); if (branch.url) syncNow(); }
   if (page === 'sales' && typeof renderSalesPage === 'function') { renderSalesPage(); window.scrollTo(0, 0); }
 }
 
@@ -2222,6 +2253,7 @@ function defaultInvMonth() { // the first week of a month still counts as the en
 }
 let invMonth = defaultInvMonth();
 function catOf(p) {
+  const x = Object.keys(EXTRA_CATS).find(k => extra[k].includes(p)); if (x) return EXTRA_CATS[x];
   if (beefProducts.includes(p)) return p.includes('מעובד') ? 'בקר מעובד' : 'בקר';
   const g = poultryGroups.concat(lambGroups, supplyGroups).find(([, items]) => items.includes(p));
   return g ? g[0] : '';
@@ -2236,17 +2268,43 @@ function invRow(p) {
   if (!invValue(p)) cls += ' empty'; // not counted yet
   if (p === selectedProduct) cls += ' selected';
   return `<div class="${cls}" data-idx="${i}" onclick="selectProduct(${i})" style="cursor:pointer">
-      <span>${p}</span>
+      <span>${p}${(extra.fish.includes(p) || extra.frozen.includes(p)) && !mgrMode && !invEvents.some(e => e.product === p) ? `<button type="button" class="inv-remove entry-only" aria-label="הסרת המוצר" onclick="event.stopPropagation(); removeInvProduct(${i})">✕</button>` : ''}</span>
       <span class="inv-val">${invValue(p) ? qtyText(p, invValue(p)) : 'לא נספר'}</span>
     </div>`;
 }
 
+const INV_CATS = [['beef', 'בקר', '🥩'], ['lamb', 'כבש', '🐑'], ['chicken', 'עוף', '🐔'], ['turkey', 'הודו', '🦃'], ['fish', 'דגים', '🐟'], ['frozen', 'קפואים', '❄️'], ['supply', 'ציוד', '📦']];
+function invGroups(k) {
+  if (k === 'beef') return [['בקר', beefProducts.filter(p => !p.includes('מעובד'))], ['בקר מעובד', beefProducts.filter(p => p.includes('מעובד'))]];
+  if (k === 'lamb') return lambGroups;
+  if (k === 'chicken') return poultryGroups.filter(g => g[0] !== 'הודו');
+  if (k === 'turkey') return poultryGroups.filter(g => g[0] === 'הודו');
+  if (k === 'supply') return supplyGroups;
+  return [[EXTRA_CATS[k], extra[k]]];
+}
+const invItems = k => invGroups(k).flatMap(g => g[1]);
+
 function renderInventory() {
   const el = document.getElementById('inventoryList');
-  const q = (document.getElementById('invSearch') || {}).value || '';
-  const groups = g => g.map(([name, items]) => { const shown = items.filter(p => p.includes(q.trim())); return shown.length ? `<div class="inv-group">${name}</div>` + shown.map(invRow).join('') : ''; }).join('');
-  const beefGroups = [['בקר', beefProducts.filter(p => !p.includes('מעובד'))], ['בקר מעובד', beefProducts.filter(p => p.includes('מעובד'))]];
-  el.innerHTML = (invTab === 'beef' ? groups(beefGroups) : invTab === 'lamb' ? groups(lambGroups) : invTab === 'supply' ? groups(supplyGroups) : groups(poultryGroups)) || '<div class="kv-note" style="text-align:center;padding:20px">לא נמצא מוצר</div>';
+  const q = ((document.getElementById('invSearch') || {}).value || '').trim();
+  const home = !invTab && !q;
+  const cat = INV_CATS.find(c => c[0] === invTab);
+  document.getElementById('page-inventory').classList.toggle('in-cat', !!invTab);
+  const back = document.getElementById('invBack');
+  back.hidden = !invTab; back.textContent = cat ? '→ כל הקטגוריות · ' + cat[1] : '';
+  document.getElementById('invTiles').innerHTML = !home ? '' : INV_CATS.map(([k, name, icon]) => {
+    const list = invItems(k), done = list.filter(p => invValue(p) > 0).length;
+    const note = list.length ? `נספרו ${done} מתוך ${list.length}` : 'עוד אין מוצרים';
+    return `<button type="button" class="inv-tile${done && done === list.length ? ' done' : ''}" data-cat="${k}" onclick="setInvTab('${k}')"><i aria-hidden="true">${icon}</i><b>${name}</b><small>${note}</small></button>`;
+  }).join('');
+  const groups = g => g.map(([name, items]) => { const shown = items.filter(p => p.includes(q)); return shown.length ? `<div class="inv-group">${name}</div>` + shown.map(invRow).join('') : ''; }).join('');
+  let html = home ? '' : groups(invTab ? invGroups(invTab) : INV_CATS.flatMap(c => invGroups(c[0])));
+  if (!home && !html) html = `<div class="kv-note" style="text-align:center;padding:20px">${q ? 'לא נמצא מוצר' : 'עוד אין מוצרים. מוסיפים כאן למטה.'}</div>`;
+  if (EXTRA_CATS[invTab] && !q && !mgrMode) {
+    const typedName = ((document.getElementById('invNewName') || {}).value) || '';
+    html += `<div class="inv-add entry-only"><input type="text" id="invNewName" maxlength="40" autocomplete="off" value="${cleanProduct(typedName)}" placeholder="${invTab === 'fish' ? 'למשל: פילה סלמון' : 'למשל: שניצל קפוא'}" onkeydown="if(event.key==='Enter')addInvProduct()"><button type="button" class="btn" onclick="addInvProduct()">+ הוסף מוצר</button></div>`;
+  }
+  el.innerHTML = html;
   const m = document.getElementById('invMonth'); if (m && m.value !== invMonth) m.value = invMonth;
   renderInvTotals();
   renderInvDone();
@@ -2254,32 +2312,52 @@ function renderInventory() {
 }
 
 function invTotals() {
-  const t = { meat: 0, poultry: 0, supply: 0 };
+  const t = { meat: 0, poultry: 0, supply: 0, fish: 0, frozen: 0 };
   invEvents.forEach(e => { if (e.month === invMonth && products.includes(e.product)) t[familyOf(catOf(e.product))] += e.w; });
-  return { meat: t.meat, poultry: t.poultry, all: t.meat + t.poultry };
+  return { meat: t.meat, poultry: t.poultry, fish: t.fish, frozen: t.frozen, all: t.meat + t.poultry + t.fish + t.frozen };
+}
+function totalsHtml(t) {
+  return `<div>בקר וכבש<b>${fmt(t.meat)}</b></div><div>עוף והודו<b>${fmt(t.poultry)}</b></div>`
+    + (t.fish ? `<div>דגים<b>${fmt(t.fish)}</b></div>` : '') + (t.frozen ? `<div>קפואים<b>${fmt(t.frozen)}</b></div>` : '')
+    + `<div>סה״כ כולל<b>${fmt(t.all)}</b></div>`;
 }
 function renderProgress() {
-  const list = invTab === 'beef' ? beefProducts : invTab === 'lamb' ? lambProducts : invTab === 'supply' ? supplyProducts : poultryProducts;
+  const list = invTab ? invItems(invTab) : products;
   const done = list.filter(p => invValue(p) > 0).length;
   const fill = document.getElementById('ipFill'); if (!fill) return;
-  fill.style.width = (done / list.length * 100) + '%';
+  fill.style.width = (list.length ? done / list.length * 100 : 0) + '%';
   document.getElementById('ipText').textContent = `נספרו ${done} מתוך ${list.length}`;
 }
 function renderInvTotals() {
   renderProgress();
-  const t = invTotals(), el = document.getElementById('invTotals');
-  if (!el) return;
-  el.innerHTML = `<div>בקר וכבש<b>${fmt(t.meat)}</b></div><div>עוף והודו<b>${fmt(t.poultry)}</b></div><div>סה״כ כולל<b>${fmt(t.all)}</b></div>`;
+  const el = document.getElementById('invTotals');
+  if (el) el.innerHTML = totalsHtml(invTotals());
 }
 
 function setInvTab(t) {
   invTab = t;
-  document.getElementById('tabBeef').classList.toggle('active', t === 'beef');
-  document.getElementById('tabChicken').classList.toggle('active', t === 'chicken');
-  document.getElementById('tabLamb').classList.toggle('active', t === 'lamb');
-  document.getElementById('tabSupply').classList.toggle('active', t === 'supply');
   selectedProduct = null;
   document.getElementById('calcPanel').style.display = 'none';
+  document.getElementById('invSearch').value = '';
+  const n = document.getElementById('invNewName'); if (n) n.value = '';
+  renderInventory();
+  window.scrollTo(0, 0);
+}
+function addInvProduct() {
+  const input = document.getElementById('invNewName'), name = cleanProduct(input.value);
+  if (!name) return;
+  if (products.includes(name)) { alert('כבר יש מוצר בשם ' + name + '. תנו שם אחר, למשל "' + name + ' קפוא"'); return; }
+  addExtra(invTab, name); saveExtra();
+  input.value = '';
+  renderInventory();
+  selectProduct(products.indexOf(name));
+}
+function removeInvProduct(i) {
+  const name = products[i];
+  if (invEvents.some(e => e.product === name)) { renderInventory(); return; }
+  Object.keys(EXTRA_CATS).forEach(k => { const n = extra[k].indexOf(name); if (n >= 0) { extra[k].splice(n, 1); products.splice(i, 1); } });
+  saveExtra();
+  if (selectedProduct === name) { selectedProduct = null; document.getElementById('calcPanel').style.display = 'none'; }
   renderInventory();
 }
 
@@ -2300,6 +2378,7 @@ function refreshRow(product, flash) {
   const v = invValue(product);
   row.querySelector('.inv-val').textContent = v ? qtyText(product, v) : 'לא נספר';
   row.classList.toggle('empty', !v);
+  const rm = row.querySelector('.inv-remove'); if (rm && invOf(product).length) rm.remove(); // a counted product can't be removed
   renderProgress();
   if (flash) { row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash'); }
   renderInvTotals();
@@ -2401,6 +2480,7 @@ function mergeRemoteInv(list, since) {
   list.forEach(r => {
     if (r.deleted || local.has(r.id) || deleting.has(r.id)) return;
     const prod = r.product;
+    learnExtra(r);
     invEvents.push({ id: r.id, month: r.month, product: prod, w: Number(r.w) || 0, dev: r.dev || 'other', by: r.by || '', cat: products.includes(prod) ? catOf(prod) : r.cat, ord: products.includes(prod) ? products.indexOf(prod) : Number(r.ord) });
     changed = true;
   });
@@ -2444,10 +2524,10 @@ function openFinish() {
   if (!isDeptManager()) { alert('את הספירה מסיים מנהל המחלקה'); return; }
   const t = invTotals(), missing = products.filter(p => !invValue(p));
   document.getElementById('fsTitle').textContent = (invDone[invMonth] ? 'לעדכן את סיום ספירת ' : 'לסיים את ספירת ') + monthLabel(invMonth) + '?';
-  document.getElementById('fsTotals').innerHTML = `<div>בקר וכבש<b>${fmt(t.meat)}</b></div><div>עוף והודו<b>${fmt(t.poultry)}</b></div><div>סה״כ כולל<b>${fmt(t.all)}</b></div>`;
+  document.getElementById('fsTotals').innerHTML = totalsHtml(t);
   document.getElementById('fsMissing').innerHTML = missing.length
     ? `<div class="fs-warn"><b>${missing.length === 1 ? 'מוצר אחד לא נספר' : missing.length + ' מוצרים לא נספרו'}</b>`
-      + (missing.length > 10 ? ` (${[['בקר', beefProducts], ['כבש', lambProducts], ['עוף והודו', poultryProducts], ['ציוד', supplyProducts]].map(([n, l]) => [n, l.filter(p => missing.includes(p)).length]).filter(x => x[1]).map(x => x[0] + ' ' + x[1]).join(' · ')})` : '')
+      + (missing.length > 10 ? ` (${[['בקר', beefProducts], ['כבש', lambProducts], ['עוף והודו', poultryProducts], ['דגים', extra.fish], ['קפואים', extra.frozen], ['ציוד', supplyProducts]].map(([n, l]) => [n, l.filter(p => missing.includes(p)).length]).filter(x => x[1]).map(x => x[0] + ' ' + x[1]).join(' · ')})` : '')
       + `: ${missing.slice(0, 10).map(esc).join(', ')}${missing.length > 10 ? ' ועוד ' + (missing.length - 10) : ''}.<br>אם אין מהם במלאי, אפשר לסיים. הם יירשמו כ־0.</div>`
     : '<div class="fs-ok">✓ כל המוצרים נספרו</div>';
   document.getElementById('fsGo').textContent = branch.url ? 'סיום ושליחה' : 'סיום ושמירת קובץ';
@@ -2719,7 +2799,7 @@ try { typed = JSON.parse(localStorage.getItem('typedChecks') || '{}') || {}; } c
 function persistTyped() { try { localStorage.setItem('typedChecks', JSON.stringify(typed)); } catch (e) {} }
 function typeFamilies() {
   const beef = [['בקר', beefProducts.filter(p => !p.includes('מעובד'))], ['בקר מעובד', beefProducts.filter(p => p.includes('מעובד'))]];
-  return [['בקר', beef], ['כבש', lambGroups], ['עוף והודו', poultryGroups], ['ציוד ושונות', supplyGroups]];
+  return [['בקר', beef], ['כבש', lambGroups], ['עוף והודו', poultryGroups], ['דגים', invGroups('fish')], ['קפואים', invGroups('frozen')], ['ציוד ושונות', supplyGroups]];
 }
 function tyOpen() { const el = document.getElementById('typeSheet'); return el && !el.hidden; }
 function openTypeList() {
@@ -2790,7 +2870,7 @@ function doFinish() {
   if (!isDeptManager()) return;
   const t = invTotals(), r3 = n => Math.round(n * 1000) / 1000;
   const missing = products.filter(p => !invValue(p)).map(p => ({ p, cat: catOf(p), ord: products.indexOf(p) }));
-  const rec = { month: invMonth, by: worker, at: new Date().toISOString(), total: r3(t.all), meat: r3(t.meat), poultry: r3(t.poultry), missing };
+  const rec = { month: invMonth, by: worker, at: new Date().toISOString(), total: r3(t.all), meat: r3(t.meat), poultry: r3(t.poultry), fish: r3(t.fish), frozen: r3(t.frozen), missing };
   invDone[invMonth] = Object.assign({}, rec, { missing: missing.length, pending: !!branch.url });
   persistDone();
   closeFinish();
@@ -2831,11 +2911,11 @@ function exportInventory() {
   wb.Workbook = { Views: [{ RTL: true }] };
   const t = invTotals(), r3 = n => Math.round(n * 1000) / 1000;
   const fin = invDone[invMonth];
-  addBranchSheet(wb, [['חודש ספירה', invMonth.slice(5) + '/' + invMonth.slice(0, 4)], ['סה״כ בקר וכבש (ק״ג)', r3(t.meat)], ['סה״כ עוף והודו (ק״ג)', r3(t.poultry)], ['סה״כ כולל (ק״ג)', r3(t.all)]]
+  addBranchSheet(wb, [['חודש ספירה', invMonth.slice(5) + '/' + invMonth.slice(0, 4)], ['סה״כ בקר וכבש (ק״ג)', r3(t.meat)], ['סה״כ עוף והודו (ק״ג)', r3(t.poultry)], ['סה״כ דגים (ק״ג)', r3(t.fish)], ['סה״כ קפואים (ק״ג)', r3(t.frozen)], ['סה״כ כולל (ק״ג)', r3(t.all)]]
     .concat(fin ? [['הספירה הסתיימה', doneWhen(fin.at) + ' · ' + (fin.by || '')]] : []));
   const supplyRows = [['פריט','כמות (יח׳)','פירוט']];
   supplyGroups.forEach(([g, items], n) => { if (n) supplyRows.push([]); supplyRows.push([g]); items.forEach(p => supplyRows.push([p, Math.round(invValue(p)), invOf(p).map(e => e.w).join(' + ')])); });
-  [[beefRows, 'בקר'], [lambRows, 'כבש'], [poultryRows, 'עוף'], [supplyRows, 'ציוד']].forEach(([rows, name]) => {
+  [[beefRows, 'בקר'], [lambRows, 'כבש'], [poultryRows, 'עוף'], [supplyRows, 'ציוד']].concat(Object.keys(EXTRA_CATS).filter(k => extra[k].length).map(k => [[['מוצר','משקל (ק״ג)','פירוט'], ...extra[k].map(row)], EXTRA_CATS[k]])).forEach(([rows, name]) => {
     const ws = XLSX.utils.aoa_to_sheet(rows);
     ws['!cols'] = [{ wch: 20 }, { wch: 12 }, { wch: 30 }];
     XLSX.utils.book_append_sheet(wb, ws, name);
@@ -3285,7 +3365,7 @@ function enterMgr(d) {
     b.entries = (b.entries || []).filter(h => /^\d{4}-\d{2}-\d{2}$/.test(String(h.date)) && h.date <= maxDay && /^[\d:]{0,8}$/.test(String(h.time || '')));
     b.entries.forEach(h => { h.weight = (Number(h.weight) || 0).toFixed(2); h.dev = h.dev || 'other'; });
     b.entries.sort((x, y) => (y.date + y.time).localeCompare(x.date + x.time) || createdAt(y.id) - createdAt(x.id)); // newest day first
-    b.inv.forEach(e => { e.w = Number(e.w) || 0; if (products.includes(e.product)) { e.cat = catOf(e.product); e.ord = products.indexOf(e.product); } });
+    b.inv.forEach(e => { e.w = Number(e.w) || 0; learnExtra(e); if (products.includes(e.product)) { e.cat = catOf(e.product); e.ord = products.indexOf(e.product); } });
   });
   const s = d.settings || {};
   if (s.loss) PK.forEach(k => { if (isFinite(s.loss[k])) lossAllow[k] = Number(s.loss[k]); });
