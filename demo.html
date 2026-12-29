@@ -122,6 +122,9 @@
   background: radial-gradient(90% 55% at 50% 38%, #a8313a 0%, #6e1a22 48%, #3d0c12 100%);
   display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity .6s ease, transform .6s ease; }
 #splash::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(40% 26% at 50% 40%, rgba(255,214,140,.22), transparent 70%); }
+/* safety: the opening screen leaves by itself even if its script fails */
+#splash { animation: splashLeave .5s 7s forwards; }
+@keyframes splashLeave { to { opacity: 0; visibility: hidden; pointer-events: none; } }
 #splash.out { opacity: 0; transform: scale(1.04); pointer-events: none; }
 #splash svg { width: 100%; max-width: 400px; overflow: visible; position: relative; z-index: 1; shape-rendering: geometricPrecision; text-rendering: geometricPrecision; }
 #splash .lock { position: relative; z-index: 1; text-align: center; margin-top: -6px; }
@@ -908,8 +911,8 @@ body:not(.mgr-mode) #meatSelect, body:not(.mgr-mode) #typeSelect { display: none
 </style>
 <script src="hours.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&family=Frank+Ruhl+Libre:wght@900&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&family=Frank+Ruhl+Libre:wght@900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <div id="splash" role="img" aria-label="גורמה · שקילות בשר ומלאי">
   <svg viewBox="0 0 512 470" aria-hidden="true">
       <defs>

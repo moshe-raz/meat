@@ -3,8 +3,10 @@
 // The saved copy is only used when offline or when the site is down.
 // v6: the demo page is left alone (not saved with the app).
 // v5: the Excel library and the font are saved too, so Excel export works without internet.
-const CACHE = 'weighing-v6';
-const FILES = ['./index.html', './hours.html', './hours.js', './productivity.html', './hours.json', './hours-192.png', './hours-512.png', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+// v7: on a slow connection the saved copy opens after 3 seconds instead of waiting; the new one is saved for next time.
+const CACHE = 'weighing-v7';
+const WAIT = 3000;
+const FILES = ['./', './index.html', './hours.html', './hours.js', './productivity.html', './hours.json', './hours-192.png', './hours-512.png', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
@@ -29,18 +31,19 @@ self.addEventListener('fetch', e => {
   const net = sameOrigin
     ? fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' })
     : fetch(e.request);
-  e.respondWith(
-    net
-      .then(res => {
-        if ((res.ok || res.type === 'opaque') && keep) {
-          const copy = res.clone();
-          caches.open(CACHE).then(c => c.put(e.request, copy));
-          return res;
-        }
-        if (res.ok) return res;
-        // Site down or removed: keep running from the saved copy if there is one
-        return caches.match(e.request).then(cached => cached || res);
-      })
-      .catch(() => caches.match(e.request))
-  );
+  const answer = net
+    .then(res => {
+      if ((res.ok || res.type === 'opaque') && keep) {
+        const copy = res.clone();
+        caches.open(CACHE).then(c => c.put(e.request, copy));
+        return res;
+      }
+      if (res.ok) return res;
+      // Site down or removed: keep running from the saved copy if there is one
+      return caches.match(e.request).then(cached => cached || res);
+    })
+    .catch(() => caches.match(e.request).then(cached => cached || Response.error()));
+  const slow = new Promise(r => setTimeout(r, WAIT)).then(() => caches.match(e.request)).then(cached => cached || answer);
+  e.respondWith(keep ? Promise.race([answer, slow]) : answer);
+  e.waitUntil(answer);
 });
