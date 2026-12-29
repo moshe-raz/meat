@@ -471,7 +471,7 @@ select:focus, input:focus { outline: 2px solid var(--pri); outline-offset: 0; bo
 @keyframes micPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(198,40,40,.5); } 50% { box-shadow: 0 0 0 8px rgba(198,40,40,0); } }
 .mic-flash { animation: micFlash 1.2s; }
 @keyframes micFlash { 0% { background: #d8f3df; } 100% { background: inherit; } }
-#micBubble { position: fixed; left: 12px; right: 12px; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); z-index: 90; max-width: 520px; margin: 0 auto; background: #2f2622; color: #fff; border-radius: 16px; padding: 12px 14px; font-size: 15px; line-height: 1.5; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+#micBubble { position: fixed; left: 12px; right: 12px; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 90; max-width: 520px; margin: 0 auto; background: #2f2622; color: #fff; border-radius: 16px; padding: 12px 14px; font-size: 15px; line-height: 1.5; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
 #micBubble[hidden] { display: none; }
 #micBubble b { font-size: 20px; direction: ltr; unicode-bidi: isolate; }
 #micBubble small { display: block; opacity: .8; font-size: 13px; }
@@ -523,7 +523,7 @@ button[onclick="resetAll()"] { color: #c62828; }
   --pri:#9f2d2d; --pri-soft:#f6eae7; --r:18px; --shadow:0 2px 12px rgba(70,40,25,.07);
   --head:#fff; --head-ink:#2f2622; --processed:#fdf3e7; --calc:#fff;
   --t-stock:#fff; --c-stock:#5b3fb8; --t-close:#fff; --c-close:#3f5168; --t-sold:#fff; --c-sold:#1f5aa8; --t-prep:#fff; --c-prep:#0f6f69; }
-body { padding: 0 14px 130px; }
+body { padding: 0 14px 40px; }
 /* burgundy top band */
 h1 { background: linear-gradient(135deg, #8e2626, #b23a3a); color: #fff; margin: 0 -14px; padding: 22px 16px 4px; font-size: 24px; }
 .branch-bar { background: linear-gradient(135deg, #8e2626, #b23a3a); color: #f4dada; margin: 0 -14px 16px; padding: 0 16px 16px; border-radius: 0 0 22px 22px; }
@@ -614,7 +614,7 @@ body.mgr-mode .gear-btn, body.setup-mode .gear-btn { display: none; }
 .set-hint { font-size: 12px; color: var(--muted); text-align: right; margin-top: 6px; line-height: 1.5; }
 button.btn.danger { background: #fff !important; color: #c62828; border: 1px solid #f0c9c9; width: 100%; }
 /* a short "saved" note after adding */
-#okToast { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%) translateY(10px); opacity: 0; background: #1f2a24; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 70; transition: opacity .2s, transform .2s; pointer-events: none; white-space: normal; width: max-content; max-width: min(92vw, 420px); text-align: center; line-height: 1.4; }
+#okToast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%) translateY(10px); opacity: 0; background: #1f2a24; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 70; transition: opacity .2s, transform .2s; pointer-events: none; white-space: normal; width: max-content; max-width: min(92vw, 420px); text-align: center; line-height: 1.4; }
 #uiDlg { position: fixed; inset: 0; z-index: 1100; display: flex; align-items: flex-end; justify-content: center; }
 #uiDlg[hidden] { display: none; }
 #uiDlg .dl-dim { position: absolute; inset: 0; background: rgba(40,25,18,.42); animation: dlFade .18s ease; }
@@ -829,7 +829,7 @@ body.on-home .branch-bar { font-size: 14px; padding-bottom: 20px; }
 /* segmented controls: squared, not pills */
 .wk-seg, .prod-tabs, .inv-tabs, .tray-seg { border-radius: 12px; background: var(--seg); }
 .wk-seg button, .prod-tabs button, .inv-tabs button, .tray-seg button { border-radius: 9px; }
-#invTiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+#invTiles, #meatTiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
 #invTiles:empty { display: none; }
 .inv-totals div:last-child:nth-child(3n+1) { grid-column: 1 / -1; }
 .inv-tile { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 8px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); box-shadow: var(--shadow); font: inherit; color: var(--ink); cursor: pointer; }
@@ -838,8 +838,14 @@ body.on-home .branch-bar { font-size: 14px; padding-bottom: 20px; }
 .inv-tile b { font-size: 19px; }
 .inv-tile small { font-size: 13px; color: var(--muted); }
 .inv-tile.done { background: #eef7ee; border-color: #9ccc9c; }
-#invBack { border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-weight: 700; font-size: 17px; padding: 12px; border-radius: 12px; cursor: pointer; }
+.sub-back { border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-weight: 700; font-size: 17px; padding: 12px; border-radius: 12px; cursor: pointer; }
 #invBack[hidden] { display: none; }
+#page-weigh #meatBack { flex: 1 1 100%; }
+#meatTiles .inv-tile { min-height: 104px; justify-content: center; border-top: 4px solid var(--pri); }
+#meatTiles .inv-tile.done { border-top-color: #2e7d32; }
+#page-weigh.in-meat #meatTiles, #page-weigh.mine #meatTiles, body.mgr-mode #meatTiles, body.mgr-mode #meatBack { display: none; }
+body:not(.mgr-mode) #page-weigh:not(.in-meat) > .controls > :not(.on-tiles):not(#dateInput), body:not(.mgr-mode) #page-weigh:not(.in-meat) > #prodTabs, body:not(.mgr-mode) #page-weigh:not(.in-meat) > #cards { display: none !important; }
+body:not(.mgr-mode) #page-weigh.in-meat > .wk-seg, body:not(.mgr-mode) #page-weigh.in-meat .on-tiles, body:not(.mgr-mode) #page-weigh.in-meat > #prodTabs, body:not(.mgr-mode) #page-weigh.in-meat #pickMeat { display: none !important; }
 #page-inventory.in-cat > .controls > .btn, #page-inventory.in-cat #invFinishNote, #page-inventory.in-cat #invDoneBox { display: none !important; }
 .inv-add { display: flex; gap: 8px; margin: 14px 0; }
 .inv-add input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; }
@@ -1096,15 +1102,6 @@ var demoLS = (function () {
   <div class="mgr-entry">מנהל אזור?<br><button type="button" onclick="openMgrLogin()">כניסה למנהל אזור</button></div>
 </div>
 <div id="toast" hidden></div>
-<div class="nav">
-  <button id="btnMgr" class="mgr-only" onclick="showPage('mgr')">סניפים</button>
-  <button id="btnWeigh" onclick="showPage('weigh')">שקילות</button>
-  <button id="btnSales" class="entry-only" onclick="showPage('sales')">מכר והזמנה</button>
-  <button id="btnPlus" class="plus entry-only" type="button" aria-label="הוספת שקילה" onclick="goAdd()">+</button>
-  <button id="btnInv" onclick="showPage('inventory')">ספירת מלאי</button>
-  <button id="btnSp" onclick="showPage(mgrMode ? 'mgrsp' : 'sp')">מיוחדים</button>
-</div>
-
 <div id="mgrBranchPick" class="mgr-pick mgr-only" hidden>סניף: <select id="mgrBranchSel" onchange="mgrOpen(this.value)"></select> <span id="mgrBranchMgr" style="font-size:13px;color:#555"></span></div>
 
 <!-- HOME: choose where to go -->
@@ -1157,7 +1154,9 @@ var demoLS = (function () {
     <div class="mc-hint">"נמכר" מגיע לבד מדוח המכר. יום שהדוח שלו עוד לא הועלה מסומן "ממתין לדוח" ולא נכנס לסיכום. לחיצה על יום בטבלה פותחת אותו לתיקון.</div>
     <button type="button" class="link-btn mc-del" onclick="mcDelete()">מחיקת הבדיקה של המוצר הזה</button>
   </section>
+  <div id="meatTiles" class="entry-only"></div>
   <div class="controls">
+    <button type="button" id="meatBack" class="sub-back entry-only" onclick="subBack()"></button>
     <input type="date" id="dateInput">
     <div id="pickMeat" class="pick entry-only" role="group" aria-label="איזה מוצר"></div>
     <div id="pickType" class="pick entry-only" role="group" aria-label="סוג השקילה"></div>
@@ -1196,8 +1195,8 @@ var demoLS = (function () {
     <button class="btn entry-only" id="addBtn" onclick="addWeight()">רישום</button>
     <div id="workerLine" class="entry-only" style="font-size:13px;color:#555;margin:4px 0"></div>
     <button class="btn entry-only" style="background:#6c757d" onclick="deleteLast()">מחק אחרון</button>
-    <button class="btn" style="background:#28a745" onclick="exportToExcel()">ייצא לאקסל</button>
-    <button class="btn" style="background:#1fa855" onclick="sendWhatsApp()">לוואטסאפ</button>
+    <button class="btn on-tiles" style="background:#28a745" onclick="exportToExcel()">ייצא לאקסל</button>
+    <button class="btn on-tiles" style="background:#1fa855" onclick="sendWhatsApp()">לוואטסאפ</button>
   </div>
 
   <div id="prodTabs" class="prod-tabs"></div>
@@ -1298,7 +1297,7 @@ var demoLS = (function () {
 <div id="page-inventory" class="page">
   <div class="controls">
     <h3>ספירת מלאי סוף חודש</h3>
-    <button type="button" id="invBack" onclick="setInvTab('')" hidden></button>
+    <button type="button" id="invBack" class="sub-back" onclick="subBack()" hidden></button>
     <div style="margin:0 0 10px;font-size:15px">ספירה לחודש: <input type="month" id="invMonth" style="font-size:15px" onchange="setInvMonth(this.value)"></div>
     <div id="invTotals" class="inv-totals"></div>
     <div class="inv-progress"><div class="ip-bar"><i id="ipFill"></i></div><span id="ipText"></span></div>
@@ -1533,11 +1532,6 @@ function showOk(text) {
   clearTimeout(okTimer); okTimer = setTimeout(() => el.classList.remove('show'), 2400);
 }
 // the + in the bottom bar: straight to the weight field, from anywhere
-function goAdd() {
-  showPage('weigh');
-  window.scrollTo(0, 0);
-  setTimeout(() => document.getElementById('weightInput').focus(), 50);
-}
 function pageTitle(page) {
   return { home: 'גורמה', weigh: mgrMode ? 'פחת ושקילות' : 'שקילת בשר', inventory: 'ספירת מלאי', sales: 'מכר והזמנה', sp: 'מיוחדים', mgrsp: 'מיוחדים', settings: 'הגדרות', mgr: 'הסניפים שלך' }[page] || 'שקילות בשר ומלאי';
 }
@@ -1564,22 +1558,56 @@ function renderHome() {
   document.getElementById('homeToday').textContent = n === 1 ? 'שקילה אחת היום' : n ? n + ' שקילות היום' : 'עוד אין שקילות היום';
 }
 // Home screen. Every other page sits one step above it in the phone's history, so Back returns to the tiles.
-function goHome() { if (window.history.state && window.history.state.inApp) window.history.back(); else showPage('home'); window.scrollTo(0, 0); }
-window.addEventListener('popstate', e => { if (!tyOpen() && !(e.state && e.state.inApp)) { showPage('home'); window.scrollTo(0, 0); } }, true);
+function goHome() { const s = window.history.state; if (s && s.inApp) window.history.go(-s.inApp); else showPage('home'); window.scrollTo(0, 0); }
+window.addEventListener('popstate', e => {
+  if (tyOpen()) return;
+  if (e.state && e.state.inApp && closeSub()) return; // from one product / category back to the tiles of that screen
+  if (!(e.state && e.state.inApp)) { showPage('home'); window.scrollTo(0, 0); }
+}, true);
+// inside a screen: a product (weighing) or a category (stock count) is one more step, so Back closes it first
+function subOpen() { if (window.history.state && window.history.state.inApp === 1) { try { window.history.pushState({ inApp: 2 }, ''); } catch (e) {} } }
+function closeSub() {
+  if (pageIs('weigh') && weighMeat) { openMeat(''); return true; }
+  if (pageIs('inventory') && invTab) { setInvTab(''); return true; }
+  return false;
+}
+function subBack() { if (window.history.state && window.history.state.inApp === 2) window.history.back(); else closeSub(); }
+// ---------- weighing: a tile for each product, then its own screen ----------
+var weighMeat = ''; // '' = the product tiles
+function openMeat(k) {
+  weighMeat = k;
+  document.getElementById('page-weigh').classList.toggle('in-meat', !!k);
+  if (k) {
+    const ms = document.getElementById('meatSelect');
+    ms.value = k; document.getElementById('weightInput').value = '';
+    ms.dispatchEvent(new Event('change'));
+    document.getElementById('meatBack').textContent = '→ כל המוצרים · ' + names[k];
+    subOpen();
+  }
+  renderMeatTiles();
+  window.scrollTo(0, 0);
+}
+function renderMeatTiles() {
+  const el = document.getElementById('meatTiles'); if (!el || mgrMode) return;
+  const today = ymd(new Date());
+  el.innerHTML = Array.from(document.getElementById('meatSelect').options).map(o => {
+    const n = history.filter(h => h.date === today && h.meat === names[o.value] && h.by !== 'דוח מכר').length;
+    const note = n === 1 ? 'שקילה אחת היום' : n ? n + ' שקילות היום' : o.value === 'iron' ? 'רושמים רק נמכר' : 'עוד לא נשקל היום';
+    return `<button type="button" class="inv-tile${n ? ' done' : ''}" data-meat="${o.value}" onclick="openMeat('${o.value}')"><b>${o.textContent}</b><small>${note}</small></button>`;
+  }).join('');
+}
 function showPage(page) {
   document.body.classList.toggle('on-home', page === 'home');
   document.querySelector('h1').textContent = pageTitle(page);
   if (page === 'home') renderHome();
   if (page !== 'home' && !window.history.state) { try { window.history.pushState({ inApp: 1 }, ''); } catch (e) {} }
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
   document.getElementById('page-' + page).classList.add('active');
-  const nb = { weigh:'btnWeigh', inventory:'btnInv', mgr:'btnMgr', sales:'btnSales', mgrsp:'btnSp', sp:'btnSp' }[page];
-  if (nb) document.getElementById(nb).classList.add('active');
   if (page === 'settings') { renderSettings(); window.scrollTo(0, 0); }
   document.getElementById('mgrBranchPick').hidden = !mgrMode || page === 'home' || page === 'mgr' || page === 'mgrsp';
   if (page === 'mgrsp' && typeof spRenderMgr === 'function') { spRenderMgr(); window.scrollTo(0, 0); }
   if (page === 'sp' && typeof spRenderBranch === 'function') { spRenderBranch(); window.scrollTo(0, 0); }
+  if (page === 'weigh') openMeat('');
   if (page === 'inventory') { setInvTab(''); if (branch.url) syncNow(); }
   if (page === 'sales' && typeof renderSalesPage === 'function') { renderSalesPage(); window.scrollTo(0, 0); }
 }
@@ -1865,6 +1893,7 @@ function stockFor(dd, date) {
 }
 
 function updateDisplay() {
+  renderMeatTiles();
   const sel = document.getElementById('dateInput').value;
   if (!sel) return;
   const days = buildDays();
@@ -2397,7 +2426,7 @@ function renderInventory() {
   document.getElementById('invTiles').innerHTML = !home ? '' : INV_CATS.map(([k, name, icon]) => {
     const list = invItems(k), done = list.filter(p => invValue(p) > 0).length;
     const note = list.length ? `נספרו ${done} מתוך ${list.length}` : 'עוד אין מוצרים';
-    return `<button type="button" class="inv-tile${done && done === list.length ? ' done' : ''}" data-cat="${k}" onclick="setInvTab('${k}')"><i aria-hidden="true">${icon}</i><b>${name}</b><small>${note}</small></button>`;
+    return `<button type="button" class="inv-tile${done && done === list.length ? ' done' : ''}" data-cat="${k}" onclick="setInvTab('${k}');subOpen()"><i aria-hidden="true">${icon}</i><b>${name}</b><small>${note}</small></button>`;
   }).join('');
   const groups = g => g.map(([name, items]) => { const shown = items.filter(p => p.includes(q)); return shown.length ? `<div class="inv-group">${name}</div>` + shown.map(invRow).join('') : ''; }).join('');
   let html = home ? '' : groups(invTab ? invGroups(invTab) : INV_CATS.flatMap(c => invGroups(c[0])));
@@ -3482,8 +3511,6 @@ function enterMgr(d) {
   document.body.classList.toggle('mgr-ro', d.canEdit === false); // an assistant only looks
   document.getElementById('branchPanel').hidden = true;
   document.getElementById('mgrLogin').hidden = true;
-  document.getElementById('btnWeigh').textContent = 'פחת ושקילות';
-  document.getElementById('btnInv').textContent = 'ספירות מלאי';
   document.getElementById('mgrBranchSel').innerHTML = d.branches.map(b => `<option value="${esc(b.name)}">${esc(b.name)}</option>`).join('');
   renderMgrBar();
   renderMgr();
