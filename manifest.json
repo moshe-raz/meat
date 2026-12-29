@@ -1,6 +1,6 @@
 {
-  "name": "שקילות בשר ומלאי",
-  "short_name": "שקילות",
+  "name": "גורמה",
+  "short_name": "גורמה",
   "description": "מחשבון שקילות בשר - הכנות וסגירה",
   "start_url": "./index.html",
   "display": "standalone",

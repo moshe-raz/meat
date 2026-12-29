@@ -1,0 +1,40 @@
+{
+  "id": "./hours.html",
+  "name": "שעון גורמה",
+  "short_name": "שעון גורמה",
+  "description": "כניסה, יציאה, שעות ופריון",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./hours.html",
+  "scope": "./hours.html",
+  "display": "standalone",
+  "background_color": "#5f1520",
+  "theme_color": "#5f1520",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "hours-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "hours-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "hours-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "hours-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

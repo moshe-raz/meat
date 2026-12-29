@@ -3,10 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>שעות עובדים</title>
+<title>שעון גורמה</title>
+<meta name="apple-mobile-web-app-title" content="שעון גורמה">
 <meta name="theme-color" content="#5f1520">
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="hours.json">
+<link rel="apple-touch-icon" href="hours-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root { --font:'Rubik',Arial,sans-serif; --wine:#5f1520; --brass:#e6bd62; --ink:#161213; --muted:#564c4f; --line:#cfcfd3; --soft:#f4f4f5; --in:#1b6b34; --out:#a84300; --bad:#b3261e; --blue:#1f5aa8; }
@@ -57,7 +58,7 @@ label { display: block; font-size: 15px; font-weight: 600; margin-bottom: 10px; 
 </style>
 </head>
 <body>
-<header><h1>שעות עובדים</h1><a id="back" href="index.html">לשקילות</a></header>
+<header><h1>שעון גורמה</h1><a id="back" href="index.html">לגורמה</a></header>
 <main>
   <div class="who"><select id="who" aria-label="עובד"></select><button class="btn" id="addWho" type="button">עובד חדש</button></div>
   <div id="late" class="late" hidden></div>
@@ -216,6 +217,7 @@ $('share').onclick = () => {
 // another tab changed the hours or the weighings
 addEventListener('storage', e => { if (e.key === P + 'hoursData') data = get('hoursData', data); render(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); // opens offline too
 setInterval(() => { if (!document.hidden && !$('dlg').open) renderTeam(); }, 30000); // the open shifts keep counting
 render();
 </script>

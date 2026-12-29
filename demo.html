@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#9f2d2d">
-<meta name="robots" content="noindex"><title>הדמיה · שקילות בשר ומלאי</title>
+<meta name="robots" content="noindex"><title>הדמיה · גורמה</title>
 <style>
   * { box-sizing: border-box; }
   html { color-scheme: light; }
@@ -117,7 +117,7 @@
   .br-grid .pill { text-align: center; }
   #calcSteps { font-size: 13px; color: #555; min-height: 16px; margin-bottom: 6px; word-break: break-word; }
 
-/* ---------- opening screen: the scale weighs "מעדני" and "גורמה" ---------- */
+/* ---------- opening screen: the scale weighs "בשר" and "מלאי" ---------- */
 #splash { position: fixed; inset: 0; z-index: 9999; overflow: hidden; color: #fff;
   background: radial-gradient(90% 55% at 50% 38%, #a8313a 0%, #6e1a22 48%, #3d0c12 100%);
   display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity .6s ease, transform .6s ease; }
@@ -893,7 +893,7 @@ body:not(.mgr-mode) #meatSelect, body:not(.mgr-mode) #typeSelect { display: none
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&family=Frank+Ruhl+Libre:wght@900&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<div id="splash" role="img" aria-label="מעדני גורמה · שקילות בשר ומלאי">
+<div id="splash" role="img" aria-label="גורמה · שקילות בשר ומלאי">
   <svg viewBox="0 0 512 470" aria-hidden="true">
       <defs>
         <linearGradient id="brassV" x1="0" y1="0" x2="0" y2="1">
@@ -947,10 +947,10 @@ body:not(.mgr-mode) #meatSelect, body:not(.mgr-mode) #typeSelect { display: none
       <g id="panR"><use href="#panShape"/></g>
       <g id="panL"><use href="#panShape"/></g>
       <g id="sparks"></g>
-      <text id="wR" text-anchor="middle" font-family="Frank Ruhl Libre, David, serif" font-weight="900" font-size="27" fill="url(#wordGold)" stroke="#3d0c12" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke">מעדני</text>
-      <text id="wL" text-anchor="middle" font-family="Frank Ruhl Libre, David, serif" font-weight="900" font-size="27" fill="url(#wordGold)" stroke="#3d0c12" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke">גורמה</text>
+      <text id="wR" text-anchor="middle" font-family="Frank Ruhl Libre, David, serif" font-weight="900" font-size="27" fill="url(#wordGold)" stroke="#3d0c12" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke">בשר</text>
+      <text id="wL" text-anchor="middle" font-family="Frank Ruhl Libre, David, serif" font-weight="900" font-size="27" fill="url(#wordGold)" stroke="#3d0c12" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke">מלאי</text>
     </svg>
-  <div class="lock"><div class="brand">מעדני גורמה</div><div class="rule"><i></i><span>שקילות בשר ומלאי</span><i></i></div></div>
+  <div class="lock"><div class="brand">גורמה</div><div class="rule"><i></i><span>שקילות בשר ומלאי</span><i></i></div></div>
   <div class="skip">נגיעה במסך מדלגת</div>
 </div>
 <script>
@@ -983,8 +983,8 @@ var demoLS = (function () {
     let th = 0, vel = 0, sw = 0, swv = 0, t0 = performance.now(), last = t0;
     const sparks = [];
     const words = [
-      { el: wR, side: 1, at: 500, y: -70, v: 0, landed: false },   // מעדני: right pan, first
-      { el: wL, side: -1, at: 1700, y: -70, v: 0, landed: false }  // גורמה: left pan, second
+      { el: wR, side: 1, at: 500, y: -70, v: 0, landed: false },   // בשר: right pan, first
+      { el: wL, side: -1, at: 1700, y: -70, v: 0, landed: false }  // מלאי: left pan, second
     ];
     
     const burst = (x, y) => { for (let i = 0; i < 16; i++) {
@@ -1040,7 +1040,7 @@ var demoLS = (function () {
 <button type="button" class="home-btn" aria-label="מסך הבית" onclick="goHome()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v11h14V10M10 21v-6h4v6"/></svg></button>
 <button type="button" class="gear-btn" aria-label="הגדרות" onclick="showPage('settings')"></button>
 </div>
-<h1>שקילות בשר ומלאי</h1>
+<h1>גורמה</h1>
 <div class="branch-bar"><span id="branchText"></span></div>
 <div id="okToast" role="status"></div>
 <div id="syncStatus" style="text-align:center;font-size:13px;margin:-6px 0 10px" hidden></div>
@@ -1098,7 +1098,7 @@ var demoLS = (function () {
     <button type="button" class="tile t-sales entry-only" onclick="window.scrollTo(0,0);showPage('sales')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11h11l2-8H6.2"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg><b>מכר והזמנה</b><small>דוחות והמלצת הזמנה</small></button>
     <button type="button" class="tile t-sp " onclick="window.scrollTo(0,0);showPage(mgrMode ? 'mgrsp' : 'sp')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h6v12H9zM2.5 13H9v8H2.5zM15 15h6.5v6H15zM12 2.5l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z"/></svg><b>מיוחדים</b><small>דירוג הסניפים</small></button>
     <button type="button" class="tile t-mine entry-only" onclick="window.scrollTo(0,0);setWeighMode(true);showPage('weigh')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5M8 11l2 2 4-4"/></svg><b>בדיקה אישית</b><small>רק בטלפון שלך</small></button>
-    <a class="tile t-hours entry-only" href="hours.html?demo=1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><b>שעות ופריון</b><small id="homeHours">כניסה, יציאה ופריון</small></a>
+    <a class="tile t-hours entry-only" href="hours.html?demo=1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><b>שעון גורמה</b><small id="homeHours">כניסה, יציאה ופריון</small></a>
     <a class="tile t-muse" href="https://muse.ai" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-4 4v-4H4zM8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></svg><b>שאל את Muse</b><small>נפתח באתר של Muse</small></a>
     <button type="button" class="tile t-set entry-only" onclick="window.scrollTo(0,0);showPage('settings')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><b>הגדרות</b><small>סניף, פחת ומחיקה</small></button>
   </div>
@@ -1498,7 +1498,7 @@ function goAdd() {
   setTimeout(() => document.getElementById('weightInput').focus(), 50);
 }
 function pageTitle(page) {
-  return { home: 'מעדני גורמה', weigh: mgrMode ? 'פחת ושקילות' : 'שקילת בשר', inventory: 'ספירת מלאי', sales: 'מכר והזמנה', sp: 'מיוחדים', mgrsp: 'מיוחדים', settings: 'הגדרות', mgr: 'הסניפים שלך' }[page] || 'שקילות בשר ומלאי';
+  return { home: 'גורמה', weigh: mgrMode ? 'פחת ושקילות' : 'שקילת בשר', inventory: 'ספירת מלאי', sales: 'מכר והזמנה', sp: 'מיוחדים', mgrsp: 'מיוחדים', settings: 'הגדרות', mgr: 'הסניפים שלך' }[page] || 'שקילות בשר ומלאי';
 }
 // the hours tile: who is working now and the last known sold kg per hour
 function renderHomeHours() {
