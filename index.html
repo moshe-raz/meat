@@ -804,12 +804,65 @@ body.on-home .nav, body.on-home .home-btn, body.setup-mode .home-btn { display: 
 .tile:focus-visible, .home-btn:focus-visible { outline: 3px solid rgba(159,45,45,.45); outline-offset: 2px; }
 .tile.t-weigh { --c: #fff; --s: rgba(255,255,255,.16); background: var(--pri); border-color: var(--pri); color: #fff; } .tile.t-weigh small { color: #f8e3df; }
 .t-inv { --c: #5e35b1; --s: #f0ebfa; } .t-sales { --c: #1b6b34; --s: #e3f4e8; } .t-sp { --c: #8a6200; --s: #fff6dc; } .t-mine { --c: #2c5f7c; --s: #eef5f9; } .t-set { --c: #5a4a42; --s: #efe8e0; }
+/* ===== round 5: wine and brass, taken from the opening scale; steel-grey ground, crisp edges ===== */
+:root { --wine:#5f1520; --brass:#e6bd62; --bg:#eff0f1; --field:#f5f5f6; --ink:#231b1c; --ink2:#3d3335; --muted:#665b5e; --line:#dcdcdf; --seg:#e2e2e5;
+  --pri:#962433; --pri-soft:#f7e9eb; --sel:#33292b; --r:14px; --shadow:0 1px 2px rgba(35,27,28,.06); }
+h1, .branch-bar, .mgr-bar { background: var(--wine); }
+h1 { padding-top: 20px; font-size: 23px; font-weight: 700; }
+.branch-bar, .mgr-bar { color: #ecd3d1; border-radius: 0; border-bottom: 3px solid var(--brass); padding-bottom: 14px; }
+body.setup-mode h1 { border-radius: 0; border-bottom: 3px solid var(--brass); padding-bottom: 18px; }
+body.on-home:not(.setup-mode) h1 { font-family: 'Frank Ruhl Libre', 'David', serif; font-weight: 900; font-size: 36px; line-height: 1.1; color: var(--brass); padding-top: 26px; }
+body.on-home .branch-bar { font-size: 14px; padding-bottom: 20px; }
+.gear-btn, .home-btn { border-radius: 12px; background-color: rgba(255,255,255,.12); }
+.controls, .inventory-item, .section, .an-row, .my-check, .alert-box, .br-card, .mgr-pick, #page-sales .list, .hero-st { border-radius: var(--r); }
+.controls, .inventory-item { border: 1px solid var(--line); box-shadow: var(--shadow); }
+#page-inventory h3, #page-settings .controls > h3, #page-sales .sl-top > h3, #page-sp .sp-top h3 { display: none; }
+#page-sp .sp-top { background: none; border: 0; box-shadow: none; padding: 0 4px; } #page-sp .sp-sub { margin: 0 !important; }
+/* segmented controls: squared, not pills */
+.wk-seg, .prod-tabs, .inv-tabs, .tray-seg { border-radius: 12px; background: var(--seg); }
+.wk-seg button, .prod-tabs button, .inv-tabs button, .tray-seg button { border-radius: 9px; }
+.wk-seg button { color: var(--muted); }
+.prod-tabs button.active { box-shadow: none; }
+/* the weight field is the scale's own display */
+#page-weigh #typeSelect { width: 100%; }
+#page-weigh #weightWrap:not([hidden]) { width: 100%; }
+#page-weigh #weightInput { height: 78px; border: 0; border-radius: 12px; background: #2a1216; color: #ffd98a; caret-color: #ffd98a; font: 700 38px var(--font); font-variant-numeric: tabular-nums; text-align: center; direction: ltr; padding: 0 58px !important; box-shadow: inset 0 0 0 2px #44212a; }
+#page-weigh #weightInput::placeholder { color: #bf9a93; font-size: 22px; font-weight: 500; opacity: 1; }
+#page-weigh #weightInput:focus { outline: 3px solid var(--brass); outline-offset: 2px; }
+#page-weigh #weightWrap .mic-btn:not(.on) { background: rgba(255,255,255,.12); width: 44px; height: 44px; inset-inline-end: 8px; }
+#page-weigh .controls .btn[onclick="addWeight()"] { min-height: 54px; font-size: 19px; border-radius: 12px; }
+/* inventory: one main action, two quieter ones in a row */
+#page-inventory > .controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
+#page-inventory > .controls > * { flex: 1 1 100%; margin: 0 !important; }
+#page-inventory > .controls > .btn { flex: 1 1 40%; font-size: 14.5px; padding: 11px 6px; border-radius: 10px; }
+#page-inventory > .controls > #invFinishBtn { flex-basis: 100%; font-size: 17px; padding: 14px; }
+/* sales: the report name gets its own line */
+.sl-report { flex-wrap: wrap; } .sl-report .t { flex: 1 1 calc(100% - 50px); } .sl-report .sl-upl, .sl-report .sl-conv { flex: 1; text-align: center; border-radius: 10px; }
+#page-settings .btn { margin-inline: 0; }
+.nav { box-shadow: none; } .nav .plus { border-radius: 18px; box-shadow: 0 0 0 4px #fff !important; }
+/* home */
+.home-q { font-size: 17px; font-weight: 600; color: var(--ink2); margin: 0 2px 12px; }
+.tiles { gap: 10px; }
+.tile { border-radius: 14px; min-height: 128px; }
+.tile svg { border-radius: 10px; }
+.tile small { color: var(--muted); }
+body:not(.mgr-mode) .tile.t-weigh { grid-column: 1 / -1; min-height: 176px; position: relative; overflow: hidden; padding: 18px; background: var(--pri); }
+body:not(.mgr-mode) .tile.t-weigh svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 132px; height: 132px; padding: 0; background: none; stroke: var(--brass); stroke-width: 1.1; }
+body:not(.mgr-mode) .tile.t-weigh b { font-size: 28px; margin-top: auto; } body:not(.mgr-mode) .tile.t-weigh small { font-size: 15px; color: #fbe6e3; }
+body.mgr-mode .tile.t-weigh { --c: var(--pri); --s: var(--pri-soft); background: var(--card); border-color: var(--line); color: var(--ink); } body.mgr-mode .tile.t-weigh small { color: var(--muted); }
+.tile.t-mgr { --c: var(--brass); --s: rgba(255,255,255,.14); background: var(--pri); border-color: var(--pri); color: #fff; } .tile.t-mgr small { color: #fbe6e3; }
+.tile.t-set { grid-column: 1 / -1; min-height: 0; flex-direction: row; align-items: center; gap: 12px; padding: 10px 14px; } .tile.t-set svg { margin: 0; width: 40px; height: 40px; } .tile.t-set b { margin: 0; font-size: 16px; }
+@media (min-width: 700px) { .tiles { max-width: 760px; } }
+@media (prefers-reduced-motion: reduce) { .tile:active { transform: none; } }
+/* products not counted yet stay readable */
+.inventory-item.empty { background: #fff; } .inventory-item.empty span:first-child { color: var(--ink2); } .inventory-item.empty .inv-val { color: var(--muted) !important; }
+body:not(.on-home) .branch-bar { padding-inline: 62px; }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&family=Frank+Ruhl+Libre:wght@900&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#962a2a">
+<meta name="theme-color" content="#5f1520">
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 </head>
 <body>
@@ -998,7 +1051,7 @@ body.on-home .nav, body.on-home .home-btn, body.setup-mode .home-btn { display: 
 <div id="page-home" class="page active">
   <h2 class="home-q">לאן נכנסים?</h2>
   <div class="tiles">
-    <button type="button" class="tile t-weigh entry-only" onclick="window.scrollTo(0,0);setWeighMode(false);showPage('weigh')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0zM8 21h8"/></svg><b>שקילת בשר</b><small>הכנות, סגירה ונמכר</small></button>
+    <button type="button" class="tile t-weigh entry-only" onclick="window.scrollTo(0,0);setWeighMode(false);showPage('weigh')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0zM8 21h8"/></svg><b>שקילת בשר</b><small id="homeToday">הכנות, סגירה ונמכר</small></button>
     <button type="button" class="tile t-mgr mgr-only" onclick="window.scrollTo(0,0);showPage('mgr')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V9l9-6 9 6v12M9 21v-6h6v6"/></svg><b>סניפים</b><small>התראות ומצב כל הסניפים</small></button>
     <button type="button" class="tile t-weigh mgr-only" onclick="window.scrollTo(0,0);showPage('weigh')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0zM8 21h8"/></svg><b>פחת ושקילות</b><small>לפי סניף</small></button>
     <button type="button" class="tile t-inv " onclick="window.scrollTo(0,0);showPage('inventory')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h4"/></svg><b>ספירת מלאי</b><small>ספירה חודשית</small></button>
@@ -1318,11 +1371,21 @@ function goAdd() {
   window.scrollTo(0, 0);
   setTimeout(() => document.getElementById('weightInput').focus(), 50);
 }
+function pageTitle(page) {
+  return { home: 'מעדני גורמה', weigh: mgrMode ? 'פחת ושקילות' : 'שקילת בשר', inventory: 'ספירת מלאי', sales: 'מכר והזמנה', sp: 'מיוחדים', mgrsp: 'מיוחדים', settings: 'הגדרות', mgr: 'הסניפים שלך' }[page] || 'שקילות בשר ומלאי';
+}
+// the weighing tile says how many weighings this phone's branch has today
+function renderHome() {
+  const today = ymd(new Date()), n = history.filter(h => h.date === today && h.by !== 'דוח מכר').length;
+  document.getElementById('homeToday').textContent = n === 1 ? 'שקילה אחת היום' : n ? n + ' שקילות היום' : 'עוד אין שקילות היום';
+}
 // Home screen. Every other page sits one step above it in the phone's history, so Back returns to the tiles.
 function goHome() { if (window.history.state && window.history.state.inApp) window.history.back(); else showPage('home'); window.scrollTo(0, 0); }
 window.addEventListener('popstate', e => { if (!tyOpen() && !(e.state && e.state.inApp)) { showPage('home'); window.scrollTo(0, 0); } }, true);
 function showPage(page) {
   document.body.classList.toggle('on-home', page === 'home');
+  document.querySelector('h1').textContent = pageTitle(page);
+  if (page === 'home') renderHome();
   if (page !== 'home' && !window.history.state) { try { window.history.pushState({ inApp: 1 }, ''); } catch (e) {} }
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
@@ -4699,6 +4762,11 @@ async function spSave() {
 }
 const _spEnterMgr = enterMgr;
 enterMgr = function (d) { _spEnterMgr(d); const pg = document.getElementById('page-mgrsp'); if (pg && pg.classList.contains('active')) spRenderMgr(); };
+
+// keep the home tile current when weighings load or sync
+const _homeUpdate = updateDisplay;
+updateDisplay = function (...a) { const r = _homeUpdate.apply(this, a); if (pageIs('home')) renderHome(); return r; };
+if (pageIs('home')) { document.querySelector('h1').textContent = pageTitle('home'); renderHome(); }
 
 </script>
 </body>

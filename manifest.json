@@ -4,8 +4,8 @@
   "description": "מחשבון שקילות בשר - הכנות וסגירה",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#6e1a22",
-  "theme_color": "#962a2a",
+  "background_color": "#5f1520",
+  "theme_color": "#5f1520",
   "orientation": "portrait",
   "icons": [
     {
