@@ -507,13 +507,14 @@ body:not(.mgr-mode) #mgrJoin, body.mgr-ro #mgrJoin { display: none !important; }
 .oc-head { font-weight: 800; font-size: 13px; color: #6b5d55; margin: 14px 4px 6px; text-align: right; }
 .oc-item { background: #fff; border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; text-align: right; box-shadow: 0 2px 6px rgba(0,0,0,0.07); }
 .oc-item > b { font-size: 15.5px; }
-.oc-in { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
+.oc-in { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 6px; }
 .oc-in label { font-size: 12px; color: #6b5d55; min-width: 0; }
 .oc-in input { width: 100%; margin: 2px 0 0; text-align: center; font-size: 17px; min-width: 0; }
 .oc-res { font-size: 13.5px; line-height: 1.5; margin-top: 6px; color: #555; }
 .oc-res:empty { display: none; }
 .oc-res b.go { color: #b3261e; font-size: 15.5px; }
 .oc-res b.ok { color: #1b6b34; }
+.oc-res b.av { color: #00695c; font-size: 18px; }
 </style>
 
 <style>
@@ -1194,7 +1195,7 @@ var demoLS = (function () {
     <button type="button" class="tile t-weigh mgr-only" onclick="window.scrollTo(0,0);showPage('weigh')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0zM8 21h8"/></svg><b>פחת ושקילות</b><small>לפי סניף</small></button>
     <button type="button" class="tile t-inv " onclick="window.scrollTo(0,0);showPage('inventory')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h4"/></svg><b>ספירת מלאי</b><small>ספירה חודשית</small></button>
     <button type="button" class="tile t-sales entry-only" onclick="window.scrollTo(0,0);showPage('sales')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11h11l2-8H6.2"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg><b>מכר והזמנה</b><small>דוחות והמלצת הזמנה</small></button>
-    <button type="button" class="tile t-order entry-only" onclick="window.scrollTo(0,0);showPage('order')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></svg><b>כמה להזמין</b><small>נשאר + הגיע</small></button>
+    <button type="button" class="tile t-order entry-only" onclick="window.scrollTo(0,0);showPage('order')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></svg><b>כמה זמין</b><small>נשאר + הגיע היום</small></button>
     <button type="button" class="tile t-fish entry-only" onclick="window.scrollTo(0,0);showPage('fish')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12c3-4.6 7-6 10.5-6 3 0 5 2 6.5 6-1.5 4-3.500 6-6.5 6-3.5 0-7.500-1.400-10.5-6zM19.5 12l3-3.500v7zM8 11h.01"/></svg><b>דגים</b><small id="homeFish">מכר ומלאי</small></button>
     <button type="button" class="tile t-sp " onclick="window.scrollTo(0,0);showPage(mgrMode ? 'mgrsp' : 'sp')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h6v12H9zM2.5 13H9v8H2.5zM15 15h6.5v6H15zM12 2.5l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z"/></svg><b>מיוחדים</b><small>דירוג הסניפים</small></button>
     <button type="button" class="tile t-mine entry-only" onclick="window.scrollTo(0,0);setWeighMode(true);showPage('weigh')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5M8 11l2 2 4-4"/></svg><b>הכנתי מול נמכר</b><small>בדיקה פרטית, לא שקילה</small></button>
@@ -1388,16 +1389,19 @@ var demoLS = (function () {
 <!-- HOW MUCH TO ORDER (today's stock check) -->
 <div id="page-order" class="page">
   <div class="controls">
-    <span class="oc-l">מתי בודקים?</span>
-    <div class="oc-seg" id="ocWhen"></div>
-    <span class="oc-l">שיספיק עד סוף יום</span>
-    <div class="oc-seg" id="ocUntil"></div>
     <span class="oc-l">מה בודקים?</span>
     <div class="oc-seg" id="ocCats"></div>
     <input type="search" id="ocSearch" placeholder="🔍 חיפוש מוצר…" oninput="ocRender()" autocomplete="off">
+    <button type="button" class="link-btn" id="ocAdvBtn" onclick="ocToggle()"></button>
+    <div id="ocAdvBox" hidden>
+      <span class="oc-l">מתי בודקים?</span>
+      <div class="oc-seg" id="ocWhen"></div>
+      <span class="oc-l">שיספיק עד סוף יום</span>
+      <div class="oc-seg" id="ocUntil"></div>
+    </div>
   </div>
-  <div id="ocSum"></div>
   <div id="ocList"></div>
+  <div id="ocSum"></div>
 </div>
 <!-- INVENTORY PAGE -->
 <div id="page-inventory" class="page">
@@ -1641,7 +1645,7 @@ function showOk(text) {
 }
 // the + in the bottom bar: straight to the weight field, from anywhere
 function pageTitle(page) {
-  return { home: 'גורמה', fish: 'דגים', order: 'כמה להזמין', weigh: mgrMode ? 'פחת ושקילות' : document.getElementById('page-weigh').classList.contains('mine') ? 'הכנתי מול נמכר' : 'שקילת בשר', inventory: 'ספירת מלאי', sales: 'מכר והזמנה', sp: 'מיוחדים', mgrsp: 'מיוחדים', settings: 'הגדרות', mgr: 'הסניפים שלך' }[page] || 'שקילות בשר ומלאי';
+  return { home: 'גורמה', fish: 'דגים', order: 'כמה זמין היום', weigh: mgrMode ? 'פחת ושקילות' : document.getElementById('page-weigh').classList.contains('mine') ? 'הכנתי מול נמכר' : 'שקילת בשר', inventory: 'ספירת מלאי', sales: 'מכר והזמנה', sp: 'מיוחדים', mgrsp: 'מיוחדים', settings: 'הגדרות', mgr: 'הסניפים שלך' }[page] || 'שקילות בשר ומלאי';
 }
 // the clock tile (who is working now) and the productivity tile (this week against the goal)
 function renderHomeHours() {
@@ -5113,7 +5117,9 @@ function slRow(x, c, val, M, poultry) {
 
 // ======================= כמה להזמין =======================
 // Today's check: what is left + what arrived, against what should sell until the chosen day. Kept on this phone, for today only.
-let ocCat = 'בקר', ocWhen = null, ocUntil = null, ocModel = null, ocItems = {};
+let ocCat = 'בקר', ocWhen = null, ocUntil = null, ocModel = null, ocItems = {}, ocAdv = false;
+try { ocAdv = demoLS.getItem('orderCheckAdv') === '1'; } catch (e) {}
+function ocToggle() { ocAdv = !ocAdv; try { demoLS.setItem('orderCheckAdv', ocAdv ? '1' : ''); } catch (e) {} ocRender(); }
 const ocKg = n => String(Math.round(n * 10) / 10);
 const ocNum = s => { const t = String(s == null ? '' : s).trim().replace(',', '.'); if (!t) return null; const n = Number(t); return isFinite(n) && n >= 0 ? n : null; };
 function ocLoad() {
@@ -5174,27 +5180,35 @@ function ocCalc(x) {
   return { saved, auto, left, came, exp, need, have, order };
 }
 function ocResult(x, c) {
-  if (c.have == null) return c.saved.n ? 'ממלאים כמה נשאר' : '';
-  const have = `יש <b>${ocKg(c.have)}</b> ק״ג`;
-  if (c.left == null) return have + ' שהגיעו · ממלאים גם כמה נשאר (אפשר 0)';
+  if (c.have == null) return '';
+  const have = `זמין <b class="av">${ocKg(c.have)} ק״ג</b>`;
+  if (!ocAdv) return have;
+  if (c.left == null) return have + ' · כדי לחשב הזמנה ממלאים גם כמה נשאר (אפשר 0)';
   if (c.need == null) return have + ' · אין נתוני מכר, כותבים כמה צריך';
-  if (c.order > 0) return `${have}, צריך ${ocKg(c.need)} · <b class="go">להזמין ${c.order} ק״ג</b> (${ocBoxes(x, c.order)})`;
-  return `${have}, צריך ${ocKg(c.need)} · <b class="ok">✓ מספיק</b>`;
+  if (c.order > 0) return `${have} · צריך ${ocKg(c.need)} · <b class="go">להזמין ${c.order} ק״ג</b> (${ocBoxes(x, c.order)})`;
+  return `${have} · צריך ${ocKg(c.need)} · <b class="ok">✓ מספיק</b>`;
 }
 function ocBoxes(x, kg) { const n = slToBox(kg, x.box); return n === 1 ? 'בערך ארגז' : 'בערך ' + n + ' ארגזים'; }
-function ocOrders() { return Object.values(ocItems).map(x => ({ x, c: ocCalc(x) })).filter(o => o.c.order > 0); }
+const ocAll = () => Object.values(ocItems).map(x => ({ x, c: ocCalc(x) }));
+function ocHave() { return ocAll().filter(o => o.c.have != null); }
+function ocOrders() { return ocAdv ? ocAll().filter(o => o.c.order > 0) : []; }
 function ocText() {
-  const u = new Date(ocUntil + 'T00:00:00');
-  return `הזמנה · ${dm(ymd(new Date()))} (שיספיק עד ${u.getDay() === 6 ? '' : 'יום ' + SL_DN[u.getDay()] + ' '}${dm(ocUntil)})\n` + ocOrders().map(o => `${o.x.n}: ${o.c.order} ק״ג`).join('\n');
+  let t = `זמין היום · ${dm(ymd(new Date()))}\n` + ocHave().map(o => `${o.x.n}: ${ocKg(o.c.have)} ק״ג`).join('\n');
+  const order = ocOrders();
+  if (order.length) t += `\n\nלהזמין (שיספיק עד ${dm(ocUntil)}):\n` + order.map(o => `${o.x.n}: ${o.c.order} ק״ג`).join('\n');
+  return t;
 }
 function ocSummary() {
-  const list = ocOrders(), el = document.getElementById('ocSum');
-  el.innerHTML = list.length ? `<div class="oc-sum"><h3>להזמין</h3>${list.map(o => `<div class="row"><span>${esc(o.x.n)}</span><b>${o.c.order} ק״ג</b></div>`).join('')}
+  const have = ocHave(), order = ocOrders(), el = document.getElementById('ocSum');
+  const row = (name, kg) => `<div class="row"><span>${esc(name)}</span><b>${kg} ק״ג</b></div>`;
+  const totals = ['בקר', 'כבש', 'עוף', 'הודו'].map(cat => { const l = have.filter(o => o.x.cat === cat);
+    return l.length ? `<div class="oc-head">${cat} · ${ocKg(l.reduce((s, o) => s + o.c.have, 0))} ק״ג</div>` + l.map(o => row(o.x.n, ocKg(o.c.have))).join('') : ''; }).join('');
+  el.innerHTML = have.length ? `<div class="oc-sum"><h3>זמין היום</h3>${totals}${order.length ? '<h3 style="margin-top:12px">להזמין</h3>' + order.map(o => row(o.x.n, o.c.order)).join('') : ''}
     <button type="button" class="btn" onclick="ocCopy()">העתקה</button><button type="button" class="btn" style="background:#1fa855" onclick="ocWhatsApp()">לוואטסאפ</button></div>` : '';
 }
 function ocCopy() {
   const t = ocText();
-  if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => showOk('ההזמנה הועתקה'), () => alert(t)); else alert(t);
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => showOk('הרשימה הועתקה'), () => alert(t)); else alert(t);
 }
 function ocWhatsApp() { window.open('https://wa.me/?text=' + encodeURIComponent(ocText()), '_blank'); }
 function ocRender() {
@@ -5202,6 +5216,8 @@ function ocRender() {
   // by default: enough until the end of the next sales day after today
   if (!ocUntil || !days.some(d => ymd(d) === ocUntil)) ocUntil = ymd(days.find(d => ymd(d) > today) || days[0]);
   const seg = (id, list) => { const el = document.getElementById(id); el.innerHTML = list.map(([v, l, on]) => `<button type="button" data-v="${v}" class="${on ? 'on' : ''}" aria-pressed="${!!on}">${l}</button>`).join(''); };
+  document.getElementById('ocAdvBox').hidden = !ocAdv;
+  document.getElementById('ocAdvBtn').textContent = ocAdv ? 'להסתיר את חישוב ההזמנה' : 'לחשב גם כמה להזמין';
   seg('ocWhen', [['morn', 'בבוקר, לפני המכר', ocWhen === 'morn'], ['eve', 'בערב, אחרי המכר', ocWhen === 'eve']]);
   seg('ocUntil', days.slice(0, 5).map(d => [ymd(d), ymd(d) === today ? 'היום' : SL_WD[d.getDay()] + ' ' + dm(ymd(d)), ymd(d) === ocUntil]));
   seg('ocCats', ['בקר', 'כבש', 'עוף', 'הודו'].map(c => [c, c, c === ocCat]));
@@ -5214,7 +5230,7 @@ function ocRender() {
     if (x.g !== head) { head = x.g; html += `<div class="oc-head">${esc(head)}</div>`; }
     const val = (k, a) => c.saved[k] !== undefined ? c.saved[k] : a != null ? ocKg(a) : '';
     const inp = (k, label, v, ph) => `<label>${label}<input type="text" inputmode="decimal" data-k="${k}" value="${esc(v)}" placeholder="${ph}" aria-label="${label} ${esc(x.n)}"></label>`;
-    html += `<div class="oc-item" data-n="${esc(x.n)}"><b>${esc(x.n)}</b><div class="oc-in">${inp('l', 'נשאר', val('l', c.auto.l), 'ק״ג')}${inp('c', 'הגיע', val('c', c.auto.c), 'ק״ג')}${inp('n', 'צריך', val('n', null), c.exp > 0 ? ocKg(c.exp) : 'ק״ג')}</div><div class="oc-res">${ocResult(x, c)}</div></div>`;
+    html += `<div class="oc-item" data-n="${esc(x.n)}"><b>${esc(x.n)}</b><div class="oc-in">${inp('l', 'נשאר', val('l', c.auto.l), 'ק״ג')}${inp('c', 'הגיע', val('c', c.auto.c), 'ק״ג')}${ocAdv ? inp('n', 'צריך', val('n', null), c.exp > 0 ? ocKg(c.exp) : 'ק״ג') : ''}</div><div class="oc-res">${ocResult(x, c)}</div></div>`;
   });
   document.getElementById('ocList').innerHTML = html || '<div class="oc-item">לא נמצא מוצר כזה</div>';
   ocSummary();
