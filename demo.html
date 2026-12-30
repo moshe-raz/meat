@@ -5124,7 +5124,7 @@ function slRow(x, c, val, M, poultry) {
 let ocCat = 'בקר', ocWhen = null, ocUntil = null, ocModel = null, ocItems = {}, ocAdv = false;
 try { ocAdv = demoLS.getItem('orderCheckAdv') === '1'; } catch (e) {}
 function ocToggle() { ocAdv = !ocAdv; try { demoLS.setItem('orderCheckAdv', ocAdv ? '1' : ''); } catch (e) {} ocRender(); }
-const ocKg = n => String(Math.round(n * 10) / 10);
+const ocKg = n => String(Math.round(n * 1000) / 1000);
 // one weight, or several with + or a space between them ("5.2 + 4.8 6,1"), added up
 const ocParts = s => String(s == null ? '' : s).split(/[+\s]+/).filter(Boolean).map(t => Number(t.replace(',', '.')));
 const ocNum = s => { const p = ocParts(s); return p.length && p.every(n => isFinite(n) && n >= 0) ? Math.round(p.reduce((a, n) => a + n, 0) * 1000) / 1000 : null; };
@@ -5147,8 +5147,9 @@ function ocAuto(name) {
   do prev.setDate(prev.getDate() - 1); while (prev.getDay() === 6);
   const last = Object.keys(dd).filter(d => dd[d].hasClose && d <= today).sort().pop();
   if (last && last >= ymd(prev)) {
-    out.l = dd[last].close;
-    const came = Object.keys(dd).filter(d => d > last && d <= today).reduce((s, d) => s + (dd[d].recv || 0), 0);
+    const since = Object.keys(dd).filter(d => d > last && d <= today).map(d => dd[d]);
+    out.l = Math.max(0, Math.round(since.reduce((s, d) => s + d.xfer - d.conv - d.waste, dd[last].close) * 1000) / 1000);
+    const came = since.reduce((s, d) => s + (d.recv || 0), 0);
     if (came) out.c = came;
   } else if (dd[today] && dd[today].recv) out.c = dd[today].recv;
   return out;
@@ -5160,7 +5161,10 @@ function ocDays() {
   for (; list.length < 6; d.setDate(d.getDate() + 1)) if (d.getDay() !== 6) list.push(new Date(d));
   return list;
 }
+let ocDate = '';
+document.addEventListener('visibilitychange', () => { if (!document.hidden && pageIs('order') && ocDate !== ymd(new Date())) ocOpen(); });
 function ocOpen() {
+  ocDate = ymd(new Date());
   ocWhen = new Date().getHours() < 14 ? 'morn' : 'eve'; ocUntil = null;
   ocModel = slModel();
   document.getElementById('ocSearch').value = '';
@@ -5173,8 +5177,14 @@ function ocProducts() {
     const found = ocModel.list.filter(x => SL_TOP(x.g) === cat);
     (found.length ? found : (base[cat] || []).map(n => ({ n, g: cat, avg: [0, 0, 0, 0, 0, 0], box: BOX_KG }))).forEach(x => out.push({ n: x.n, g: x.g, cat, avg: x.avg, box: x.box }));
   });
+  const have = new Set(out.map(x => x.n)), more = { 'בקר': beefProducts.filter(n => !/מעובד/.test(n)), 'כבש': lambGroups[0][1], 'עוף': poultryGroups[0][1].concat(poultryGroups[2][1]), 'הודו': poultryGroups[1][1], 'דגים': extra.fish };
+  Object.keys(more).forEach(cat => more[cat].forEach(n => { if (have.has(n) || OC_SAME[n]) return; have.add(n);
+    out.push({ n, g: cat === 'דגים' ? 'דגים' : 'עוד מוצרים', cat, avg: [0, 0, 0, 0, 0, 0], box: BOX_KG }); }));
   return out;
 }
+// the same meat under its name in the stock count and in the orders
+const OC_SAME = { 'אנטריקוט לתנור': 'רוסטביף', 'אסאדו ללא עצם': 'אסאדו ע.ע', 'אוסובוקו': 'אוסובוקו ע.ע' };
+const ocCats = () => ['בקר', 'כבש', 'עוף', 'הודו'].concat(extra.fish.length ? ['דגים'] : []);
 function ocCalc(x) {
   const saved = ocLoad().v[x.n] || {}, auto = ocAuto(x.n);
   const pick = (k, a) => saved[k] !== undefined ? ocNum(saved[k]) : a;
@@ -5182,11 +5192,13 @@ function ocCalc(x) {
   const days = ocDays().filter(d => ymd(d) <= ocUntil);
   const exp = Math.round(days.reduce((s, d) => s + (x.avg[d.getDay()] || 0), 0) * 10) / 10;
   const typed = ocNum(saved.n), need = typed != null ? typed : exp > 0 ? exp : null;
-  const have = left == null && came == null ? null : (left || 0) + (came || 0);
+  const bad = ['l', 'c'].some(k => saved[k] !== undefined && ocParts(saved[k]).length && ocNum(saved[k]) == null);
+  const have = bad || (left == null && came == null) ? null : (left || 0) + (came || 0);
   const order = left != null && need != null ? Math.max(0, Math.ceil(need - have - 1e-9)) : null;
-  return { saved, auto, left, came, exp, need, have, order };
+  return { bad, saved, auto, left, came, exp, need, have, order };
 }
 function ocResult(x, c) {
+  if (c.bad) return '<b class="go">יש מספר לא תקין, מתקנים כדי לראות כמה זמין</b>';
   if (c.have == null) return '';
   const have = `זמין <b class="av">${ocKg(c.have)} ק״ג</b>`;
   if (!ocAdv) return have;
@@ -5208,9 +5220,10 @@ function ocText() {
 function ocSummary() {
   const have = ocHave(), order = ocOrders(), el = document.getElementById('ocSum');
   const row = (name, kg) => `<div class="row"><span>${esc(name)}</span><b>${kg} ק״ג</b></div>`;
-  const totals = ['בקר', 'כבש', 'עוף', 'הודו'].map(cat => { const l = have.filter(o => o.x.cat === cat);
+  const totals = ocCats().map(cat => { const l = have.filter(o => o.x.cat === cat);
     return l.length ? `<div class="oc-head">${cat} · ${ocKg(l.reduce((s, o) => s + o.c.have, 0))} ק״ג</div>` + l.map(o => row(o.x.n, ocKg(o.c.have))).join('') : ''; }).join('');
-  el.innerHTML = have.length ? `<div class="oc-sum"><h3>זמין היום</h3>${totals}${order.length ? '<h3 style="margin-top:12px">להזמין</h3>' + order.map(o => row(o.x.n, o.c.order)).join('') : ''}
+  const bad = ocAll().filter(o => o.c.bad).map(o => o.x.n);
+  el.innerHTML = have.length ? `<div class="oc-sum"><h3>זמין היום</h3>${bad.length ? `<div>לא נכלל, יש מספר לא תקין: ${esc(bad.join(', '))}</div>` : ''}${totals}${order.length ? '<h3 style="margin-top:12px">להזמין</h3>' + order.map(o => row(o.x.n, o.c.order)).join('') : ''}
     <button type="button" class="btn" onclick="ocCopy()">העתקה</button><button type="button" class="btn" style="background:#1fa855" onclick="ocWhatsApp()">לוואטסאפ</button></div>` : '';
 }
 function ocCopy() {
@@ -5227,17 +5240,18 @@ function ocRender() {
   document.getElementById('ocAdvBtn').textContent = ocAdv ? 'להסתיר את חישוב ההזמנה' : 'לחשב גם כמה להזמין';
   seg('ocWhen', [['morn', 'בבוקר, לפני המכר', ocWhen === 'morn'], ['eve', 'בערב, אחרי המכר', ocWhen === 'eve']]);
   seg('ocUntil', days.slice(0, 5).map(d => [ymd(d), ymd(d) === today ? 'היום' : SL_WD[d.getDay()] + ' ' + dm(ymd(d)), ymd(d) === ocUntil]));
-  seg('ocCats', ['בקר', 'כבש', 'עוף', 'הודו'].map(c => [c, c, c === ocCat]));
+  seg('ocCats', ocCats().map(c => [c, c, c === ocCat]));
   const all = ocProducts(); ocItems = {}; all.forEach(x => { ocItems[x.n] = x; });
   const q = document.getElementById('ocSearch').value.trim();
-  const shown = all.filter(x => q ? x.n.includes(q) : x.cat === ocCat);
+  const shown = all.filter(x => q ? x.n.includes(q) || Object.keys(OC_SAME).some(k => OC_SAME[k] === x.n && k.includes(q)) : x.cat === ocCat);
   let head = '', html = '';
   shown.forEach(x => {
     const c = ocCalc(x);
     if (x.g !== head) { head = x.g; html += `<div class="oc-head">${esc(head)}</div>`; }
     const val = (k, a) => c.saved[k] !== undefined ? c.saved[k] : a != null ? ocKg(a) : '';
-    const inp = (k, label, v, ph) => `<div class="oc-f"><span>${label}</span><span class="oc-box"><input type="text" dir="ltr" inputmode="decimal" data-k="${k}" value="${esc(v)}" placeholder="${ph}" aria-label="${label} ${esc(x.n)}" autocomplete="off"><button type="button" class="oc-plus" aria-label="עוד משקל ל${label} ${esc(x.n)}">+</button></span><small class="oc-eq">${ocEq(v)}</small></div>`;
-    html += `<div class="oc-item" data-n="${esc(x.n)}"><b>${esc(x.n)}</b><div class="oc-in">${inp('l', 'נשאר', val('l', c.auto.l), 'ק״ג')}${inp('c', 'הגיע', val('c', c.auto.c), 'ק״ג')}${ocAdv ? inp('n', 'צריך', val('n', null), c.exp > 0 ? ocKg(c.exp) : 'ק״ג') : ''}</div><div class="oc-res">${ocResult(x, c)}</div></div>`;
+    const note = (k, v) => c.saved[k] === undefined && c.auto[k] != null ? 'מולא מהשקילות' : ocEq(v);
+    const inp = (k, label, v, ph) => `<div class="oc-f"><span>${label}</span><span class="oc-box"><input type="text" dir="ltr" inputmode="decimal" data-k="${k}" value="${esc(v)}" placeholder="${ph}" aria-label="${label} ${esc(x.n)}" autocomplete="off"><button type="button" class="oc-plus" aria-label="עוד משקל ל${label} ${esc(x.n)}">+</button></span><small class="oc-eq">${note(k, v)}</small></div>`;
+    html += `<div class="oc-item" data-n="${esc(x.n)}"><b>${esc(x.n)}</b><div class="oc-in">${inp('l', 'נשאר (בלי מה שהגיע)', val('l', c.auto.l), 'ק״ג')}${inp('c', 'הגיע', val('c', c.auto.c), 'ק״ג')}${ocAdv ? inp('n', 'צריך', val('n', null), c.exp > 0 ? ocKg(c.exp) : 'ק״ג') : ''}</div><div class="oc-res">${ocResult(x, c)}</div></div>`;
   });
   document.getElementById('ocList').innerHTML = html || '<div class="oc-item">לא נמצא מוצר כזה</div>';
   ocSummary();
@@ -5258,6 +5272,7 @@ document.getElementById('ocList').addEventListener('click', e => {
 document.getElementById('ocList').addEventListener('input', e => {
   const inp = e.target.closest('input[data-k]'); if (!inp) return;
   const item = inp.closest('.oc-item'), name = item.dataset.n;
+  if (ocDate !== ymd(new Date())) { ocOpen(); return; }
   ocSet(name, inp.dataset.k, inp.value);
   inp.closest('.oc-f').querySelector('.oc-eq').textContent = ocEq(inp.value);
   item.querySelector('.oc-res').innerHTML = ocResult(ocItems[name], ocCalc(ocItems[name]));
