@@ -73,6 +73,7 @@ header button { min-height: 44px; color: #fff; font-weight: 600; font-size: 15px
 .wide { display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; color: inherit; margin: 0 0 26px; }
 #plan table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 6px 0 20px; table-layout: fixed; font-variant-numeric: tabular-nums; } #plan caption { text-align: start; font-weight: 700; font-size: 16px; padding-bottom: 6px; }
 #plan th, #plan td { border: 1px solid #bdbdc4; text-align: center; padding: 4px 0; height: 42px; line-height: 1.3; } #plan th { background: var(--soft); height: auto; } #plan .today { background: var(--ink); color: #fff; } #plan .off { background: #b9d8fb; } #plan .holiday { background: #ffe873; } #plan .none { color: #6b6266; }
+.me { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; } .me b { font-size: 21px; overflow-wrap: anywhere; } .me button { border: 0; background: none; color: var(--muted); font-size: 14px; text-decoration: underline; min-height: 44px; white-space: nowrap; }
 .pay { font-size: 17px; font-weight: 700; margin: 12px 0 4px; }
 </style>
 </head>
@@ -80,7 +81,8 @@ header button { min-height: 44px; color: #fff; font-weight: 600; font-size: 15px
 <header><h1>שעון גורמה</h1><button id="lang" type="button" lang="th">ไทย</button><a id="back" href="index.html">לגורמה</a></header>
 <main>
   <button id="place" type="button"><b id="pName"></b><span id="pState"></span></button>
-  <div class="who"><select id="who" aria-label="עובד"></select><button class="btn" id="addWho" type="button">עובד חדש</button></div>
+  <div class="me" id="me" hidden><b></b><button type="button" id="notMe">זה לא השם שלי</button></div>
+  <div class="who" id="whoRow"><select id="who" aria-label="עובד"></select><button class="btn" id="addWho" type="button">עובד חדש</button></div>
   <button class="btn" id="addGuest" type="button">אורח ליום אחד</button>
   <div id="late" class="late" hidden></div>
   <div id="missing"></div>
@@ -151,6 +153,7 @@ const TH = {
   'שעות לתשלום, אחרי התוספות: {0}': 'ชั่วโมงที่ต้องจ่าย รวมค่าล่วงเวลา: {0}', 'השעות הן אחרי ההפסקה. לחיצה על יום פותחת אותו.': 'ชั่วโมงหักเวลาพักแล้ว แตะที่วันเพื่อเปิด',
   'ריק = יורד לבד: 30 דק׳ מ־6 שעות, ועוד 15 דק׳ מ־10 שעות.': 'เว้นว่าง = หักอัตโนมัติ: 30 นาทีเมื่อครบ 6 ชั่วโมง และอีก 15 นาทีเมื่อครบ 10 ชั่วโมง',
   'הסידור שלך השבוע': 'ตารางงานของคุณสัปดาห์นี้', 'הסידור לשבוע הבא': 'ตารางงานสัปดาห์หน้า', 'חופש': 'ลา', 'חג': 'เทศกาล', 'חופש וחג בתשלום': 'วันลาและวันเทศกาลที่ได้รับเงิน', 'מנהל מחלקה: כל העובדים וסידור שבועי': 'หัวหน้าแผนก: พนักงานทุกคนและตารางงาน',
+  'זה לא השם שלי': 'ไม่ใช่ชื่อของฉัน', 'להחליף שם? בוחרים רק את השם שלך.': 'เปลี่ยนชื่อหรือไม่ เลือกเฉพาะชื่อของคุณเอง',
   'סניף {0}': 'สาขา {0}', 'בחירת סניף': 'เลือกสาขา', 'החלפה': 'เปลี่ยน', 'באיזה סניף עובדים?': 'ทำงานที่สาขาไหน', 'שם הסניף': 'ชื่อสาขา', 'צריך לכתוב את שם הסניף.': 'กรุณากรอกชื่อสาขา', 'מה השם שלך?': 'คุณชื่ออะไร', 'השם שלי לא מופיע': 'ไม่มีชื่อของฉัน',
   'בחירת שם': 'เลือกชื่อ', '✓ נשמר בסניף': '✓ บันทึกที่สาขาแล้ว', 'שולח…': 'กำลังส่ง…', 'ממתין לאינטרנט': 'รออินเทอร์เน็ต', 'הקישור הוחלף, צריך קישור חדש': 'ลิงก์เปลี่ยนแล้ว ขอลิงก์ใหม่', 'הגיליון לא ענה, ינסה שוב': 'ระบบไม่ตอบ จะลองใหม่',
   'קישור לעובדים': 'ลิงก์สำหรับพนักงาน', 'הקישור לא תקין. בקשו קישור חדש.': 'ลิงก์ไม่ถูกต้อง ขอลิงก์ใหม่', 'השעות שעוד לא נשלחו צריכות אינטרנט לפני החלפת סניף.': 'ต้องมีอินเทอร์เน็ตเพื่อส่งเวลาที่ค้างอยู่ก่อนเปลี่ยนสาขา',
@@ -232,6 +235,8 @@ function render() {
   const br = branchName(), pick = !who && data.workers.length > 0;
   $('pName').textContent = br ? t('סניף {0}', br) : t('בחירת סניף');
   $('pState').textContent = isLinked() && state && (br || !/^✓/.test(state)) ? state : t('החלפה'); $('pState').className = isLinked() && /הקישור|ลิงก์/.test(state) ? 'bad' : '';
+  // on a worker's own phone only his own name is offered, once he chose it
+  const locked = personal() && !!who; $('me').hidden = !locked; $('whoRow').hidden = locked; $('me').firstElementChild.textContent = who;
   $('back').hidden = $('addGuest').hidden = $('team').hidden = personal(); $('local').hidden = isLinked(); $('invite').hidden = !isLinked() || personal();
   $('who').innerHTML = ((pick ? `<option value="">${t('בחירת שם')}</option>` : '') + data.workers.map(opt).join('') || (gs.length && who ? '' : `<option value="">${t('אין עדיין עובדים')}</option>`)) + (gs.length ? `<optgroup label="${t('אורחים')}">${gs.map(opt).join('')}</optgroup>` : '');
   $('missing').innerHTML = personal() ? '' : data.list.filter(e => e.w !== who && e.kind === 'work' && !e.out && stale(e)).map(e => `<div class="late">${t('חסרה יציאה ל{0}, {1}.', esc(e.w), day(e.date))}<br><button class="btn" type="button" data-id="${esc(e.id)}">${t('השלמת יציאה')}</button></div>`).join('');
@@ -368,6 +373,7 @@ async function setBranch(b) {
   save(); $('bDlg').close(); render(); await sync(); if (!who && data.workers.length) pickName();
 }
 $('place').onclick = pickBranch;
+$('notMe').onclick = () => { if (confirm(t('להחליף שם? בוחרים רק את השם שלך.'))) pickName(); };
 $('bList').onclick = e => { const b = e.target.closest('button'); if (b) setBranch(b.textContent); };
 $('bS').onclick = () => { const b = key($('bN').value); if (!b) { $('bE').textContent = t('צריך לכתוב את שם הסניף.'); return; } setBranch(b); };
 $('bN').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('bS').click(); } };
