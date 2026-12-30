@@ -20,6 +20,26 @@ const HOURS = (() => {
     s.free = (s.off + s.holiday) * PAID_DAY; s.r100 += s.free; s.pay += s.free; s.total = s.m + s.free;
     return s;
   }
+  // ---------- an estimate of one month's net pay ----------
+  // monthly income-tax brackets, a credit point, and national insurance (two bands). 2027: the tax is frozen at 2026's; the insurance amounts were not published yet
+  const TAX = {
+    2025: { br: [[7010, .10], [10060, .14], [16150, .20], [22440, .31], [46690, .35], [60130, .47], [Infinity, .50]], pt: 242, low: 7522, max: 50695 },
+    2026: { br: [[7010, .10], [10060, .14], [19000, .20], [25100, .31], [46690, .35], [60130, .47], [Infinity, .50]], pt: 242, low: 7703, max: 51910 },
+  };
+  // a resident pays national and health insurance; a foreign worker (not a caregiver) only national insurance
+  const NI = { il: [.0427, .1217], fw: [.001, .0087] };
+  const points = (kind, sex) => (kind === 'fw' ? 1 : 2.25) + (sex === 'f' ? .5 : 0);
+  // p: { kind, sex, pts, pens } · v: { type, rate, extra, rent, ins, other } · h: a month() result
+  function salary(mon, p, v, h) {
+    const y = TAX[Math.max(2025, Math.min(2026, Number(mon.slice(0, 4))))], R = Math.round, n = x => Number(x) || 0;
+    const base = R(v.type === 'month' ? n(v.rate) : n(v.rate) * h.r100 / 60), over = v.type === 'month' ? 0 : R(n(v.rate) * (h.r125 * 1.25 + h.r150 * 1.5) / 60), extra = R(n(v.extra)), gross = base + over + extra;
+    const pens = p.kind === 'fw' ? 0 : R(base * n(p.pens ?? 6) / 100), credit = Math.min(pens, .07 * Math.min(base, 9700)) * .35; // the tax credit for the pension
+    let tax = 0, from = 0; y.br.forEach(([to, r]) => { tax += Math.max(0, Math.min(gross, to) - from) * r; from = to; });
+    tax = R(Math.max(0, tax - y.pt * (p.pts ?? points(p.kind, p.sex)) - credit));
+    const [a, b] = NI[p.kind === 'fw' ? 'fw' : 'il'], ni = R(Math.min(gross, y.low) * a + Math.max(0, Math.min(gross, y.max) - y.low) * b);
+    const rent = R(n(v.rent)), ins = R(n(v.ins)), other = R(n(v.other)), taxes = tax + ni + pens;
+    return { base, over, extra, gross, tax, ni, pens, rent, ins, other, taxes, net: gross - taxes - rent - ins - other };
+  }
   // an open shift counts up to this moment
   const live = (e, now) => active(e, now) ? (m => m - autoBreak(m))(Math.max(0, Math.floor(((now || Date.now()) - new Date(e.date + 'T' + e.in)) / 60000))) : worked(e);
   // sold on one day: the full sales report if that day is in it, otherwise only the "sold" weighings
@@ -122,5 +142,5 @@ const HOURS = (() => {
       if (!left.length) return d;
     }
   }
-  return { GONE: '2000-01-01', clockText, pace, trend, QUOTA, NO_LIMIT, PAID_DAY, month, plans, plan, planOps, span, stale, active, brk, rates, worked, live, days, week, weekStart, addDays, link, waiting, queue, sync, set };
+  return { salary, points, GONE: '2000-01-01', clockText, pace, trend, QUOTA, NO_LIMIT, PAID_DAY, month, plans, plan, planOps, span, stale, active, brk, rates, worked, live, days, week, weekStart, addDays, link, waiting, queue, sync, set };
 })();

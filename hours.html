@@ -69,7 +69,11 @@ header button { min-height: 44px; color: #fff; font-weight: 600; font-size: 15px
 #tbl .unpaid > .d { background: #b3261e; color: #fff; }
 #tbl tfoot td, #tbl tfoot th { background: var(--soft); font-weight: 800; border-top: 2px solid var(--ink); }
 .key { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; } .key span { border: 1px solid #bdbdc4; border-radius: 8px; padding: 3px 9px; font-size: 13.5px; font-weight: 600; }
-#mode { grid-template-columns: 1fr 1fr 1fr; }
+#mode { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
+/* the worker's own pay */
+.net { background: var(--in); color: #fff; border-radius: 16px; padding: 18px 16px; margin: 14px 0 8px; text-align: center; } .net span { display: block; font-size: 16px; } .net b { font-size: 42px; line-height: 1.2; }
+#payView dl .minus dd { color: var(--bad); } #payView dl .sum { border-top: 2px solid var(--ink); font-weight: 800; } #payView .warn { background: #fdeee2; border-radius: 12px; padding: 12px; margin: 10px 0; }
+#payView .acts { margin: 14px 0 26px; } #payYear { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; } #payYear th, #payYear td { padding: 0 3px; height: 46px; border-bottom: 1px solid var(--line); text-align: start; } #payYear .on { background: var(--soft); } #payYear button { border: 0; background: none; font-weight: 700; min-height: 44px; width: 100%; padding: 0; text-align: start; text-decoration: underline; text-underline-offset: 3px; } #payYear tfoot { font-weight: 800; } #payYear tfoot td, #payYear tfoot th { border-bottom: 0; border-top: 2px solid var(--ink); }
 @media (max-width: 350px) { #plan table { font-size: 15px; } #plan th, #plan td { padding: 10px 5px; } main { padding: 14px 8px; } #tbl table { font-size: 12.5px; } #tbl .t { font-size: 12px; } #tbl .t small { font-size: 11px; } #tbl th, #tbl td { padding: 0 1px; } #tbl thead th { font-size: 11.5px; } }
 .wide { display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; color: inherit; margin: 0 0 26px; }
 #plan table { width: 100%; border-collapse: collapse; margin: 6px 0 22px; font-size: 17px; font-variant-numeric: tabular-nums; } #plan th, #plan td { border: 1px solid #cfcfd3; padding: 11px 9px; text-align: center; } #plan th { text-align: start; font-weight: 600; } #plan bdi { white-space: nowrap; } #plan th small { display: table; margin-top: 3px; white-space: nowrap; background: var(--ink); color: #fff; border-radius: 8px; padding: 2px 8px; font-size: 13px; } #plan td { font-weight: 700; } #plan .m { font-weight: 500; color: var(--muted); width: 17%; } #plan .today > * { background: #fff4dc; } #plan .off { background: #b9d8fb !important; } #plan .holiday { background: #ffe873 !important; } #plan .none { color: #6b6266; font-weight: 400; } #plan tfoot > tr > * { background: var(--soft); font-weight: 700; }
@@ -98,7 +102,8 @@ header button { min-height: 44px; color: #fff; font-weight: 600; font-size: 15px
   <div class="who" id="whoRow"><select id="who" aria-label="עובד"></select><button class="btn" id="addWho" type="button">עובד חדש</button></div>
   <button id="delWho" type="button" hidden></button>
   <button class="btn" id="addGuest" type="button">אורח ליום אחד</button>
-  <div class="seg" id="mode"><button type="button" data-m="clock">שעון</button><button type="button" data-m="plan">סידור</button><button type="button" data-m="task">סטופר</button></div>
+  <div class="seg" id="mode"><button type="button" data-m="clock">שעון</button><button type="button" data-m="plan">סידור</button><button type="button" data-m="task">סטופר</button><button type="button" data-m="pay">שכר</button></div>
+  <div id="payView" hidden></div>
   <div id="taskView" hidden>
     <p id="tSelf" class="self" hidden></p>
     <div id="tSet">
@@ -140,6 +145,21 @@ header button { min-height: 44px; color: #fff; font-weight: 600; font-size: 15px
   <div class="acts"><button class="btn main" id="fS" type="button">שמירה</button><button class="btn" value="x">ביטול</button><button class="btn del" id="fX" type="button">מחיקה</button></div>
 </form></dialog>
 <dialog id="tDlg"><form method="dialog" novalidate><h2 id="tdT"></h2><label id="tdL">כמה יצא בפועל?<input id="tdQ" inputmode="decimal" maxlength="7" autocomplete="off"></label><p class="err" id="tdE" role="alert"></p><div class="acts"><button class="btn main" id="tdS" type="button">שמירה</button><button class="btn" value="x">המשך המדידה</button><button class="btn del" id="tdX" type="button">מחיקה</button></div></form></dialog>
+<dialog id="yDlg"><form method="dialog" novalidate><h2 id="yT"></h2>
+  <label>איך משלמים לך<select id="yK"><option value="hour">לפי שעה</option><option value="month">קבוע לחודש</option></select></label>
+  <label><span id="yRl"></span><input id="yR" inputmode="decimal" maxlength="9" autocomplete="off"></label>
+  <label>תוספות החודש (נסיעות, בונוס)<input id="yE" inputmode="decimal" maxlength="9" autocomplete="off"></label>
+  <label>ניכוי שכירות<input id="yH" inputmode="decimal" maxlength="9" autocomplete="off"></label>
+  <label>ניכוי ביטוח רפואי<input id="yI" inputmode="decimal" maxlength="9" autocomplete="off"></label>
+  <label>ניכויים אחרים (מקדמה, אוכל)<input id="yO" inputmode="decimal" maxlength="9" autocomplete="off"></label>
+  <p class="note">השכר, השכירות והביטוח עוברים לבד לחודש הבא.</p><p class="err" id="yErr" role="alert"></p>
+  <div class="acts"><button class="btn main" id="yS" type="button">שמירה</button><button class="btn" value="x">ביטול</button></div></form></dialog>
+<dialog id="xDlg"><form method="dialog" novalidate><h2>פרטי מס</h2>
+  <label>מי אתה<select id="xK"><option value="il">תושב ישראל</option><option value="fw">עובד זר</option></select></label>
+  <label><select id="xS" aria-label="גבר / אישה"><option value="m">גבר</option><option value="f">אישה</option></select></label>
+  <label>נקודות זיכוי<input id="xP" inputmode="decimal" maxlength="5" autocomplete="off"></label><p class="note">ריק = לפי הכלל הרגיל. המספר האמיתי כתוב בתלוש.</p>
+  <label id="xNl">פנסיה שיורדת, באחוזים<input id="xN" inputmode="decimal" maxlength="4" autocomplete="off"></label><p class="err" id="xErr" role="alert"></p>
+  <div class="acts"><button class="btn main" id="xOk" type="button">שמירה</button><button class="btn" value="x">ביטול</button></div></form></dialog>
 <dialog id="lDlg"><form method="dialog"><h2 id="lT"></h2>
   <button class="lvl" type="button" data-l="clock"><b>שעון בלבד</b><span>כניסה, יציאה, הסידור שלו וסטופר</span></button>
   <button class="lvl" type="button" data-l="stock"><b>שעון, שקילות ומלאי</b><span>גם שקילת בשר, ספירת מלאי וכמה זמין. בלי מכר ובלי שעות של אחרים</span></button>
@@ -199,6 +219,7 @@ const TH = {
   'הסרת {0} מהרשימה': 'นำ {0} ออกจากรายชื่อ', 'להסיר את {0}? הקוד שלו יפסיק לעבוד. השעות שכבר נרשמו יישארו.': 'นำ {0} ออกหรือไม่ รหัสจะใช้ไม่ได้ แต่ชั่วโมงที่บันทึกแล้วจะยังอยู่', '{0} הוסר מהרשימה.': 'นำ {0} ออกแล้ว',
   '{0} נוסף. הקוד שלו נמצא למטה, ב"קישור לעובדים".': 'เพิ่ม {0} แล้ว รหัสอยู่ด้านล่างในลิงก์สำหรับพนักงาน', '{0} נוסף רק בטלפון הזה. כדי לתת לו קוד צריך קודם לחבר את הטלפון לסניף.': 'เพิ่ม {0} ในเครื่องนี้เท่านั้น ต้องเชื่อมโทรศัพท์กับสาขาก่อนจึงจะให้รหัสได้',
   'כדי לתת קודים צריך קודם לחבר את הטלפון לסניף.': 'ต้องเชื่อมโทรศัพท์กับสาขาก่อนจึงจะให้รหัสได้',
+  "שכר": "เงินเดือน", "השכר שלי": "เงินเดือนของฉัน", "הפעלה": "เปิดใช้", "חישוב משוער של מה שנשאר ביד: שעות, מסים, שכירות וניכויים, לפי חודש ושנה.": "คำนวณเงินที่ได้รับจริงโดยประมาณ: ชั่วโมง ภาษี ค่าเช่า และรายการหัก แยกตามเดือนและปี", "רק אתה רואה את זה. נשמר בטלפון הזה בלבד, ולא נשלח למנהל או לגיליון.": "เห็นได้เฉพาะคุณ เก็บไว้ในโทรศัพท์เครื่องนี้เท่านั้น ไม่ส่งให้หัวหน้าหรือลงตาราง", "השכר מוצג רק למי שהטלפון שלו.": "เงินเดือนแสดงเฉพาะเจ้าของโทรศัพท์", "נשאר ביד, בערך": "เงินที่ได้รับ โดยประมาณ", "שכר רגיל": "ค่าจ้างปกติ", "שעות נוספות": "ค่าล่วงเวลา", "תוספות": "เงินเพิ่ม", "ברוטו": "รวมก่อนหัก", "מס הכנסה": "ภาษีเงินได้", "ביטוח לאומי": "ประกันสังคม", "ביטוח לאומי ובריאות": "ประกันสังคมและสุขภาพ", "פנסיה": "กองทุนบำนาญ", "שכירות": "ค่าเช่าที่พัก", "ביטוח רפואי": "ประกันสุขภาพ", "ניכויים אחרים": "รายการหักอื่น", "נשאר ביד": "เงินที่ได้รับ", "עדכון החודש": "แก้ไขเดือนนี้", "פרטי מס": "ข้อมูลภาษี", "מחיקת השכר": "ลบข้อมูลเงินเดือน", "עוד לא רשמת שכר לחודש הזה.": "ยังไม่ได้กรอกค่าจ้างของเดือนนี้", "שכר של {0}": "เงินเดือน {0}", "איך משלמים לך": "คุณได้ค่าจ้างแบบไหน", "לפי שעה": "รายชั่วโมง", "קבוע לחודש": "รายเดือนคงที่", "שקל לשעה": "เชเกลต่อชั่วโมง", "שקל לחודש, ברוטו": "เชเกลต่อเดือน ก่อนหัก", "תוספות החודש (נסיעות, בונוס)": "เงินเพิ่มเดือนนี้ (ค่าเดินทาง โบนัส)", "ניכוי שכירות": "หักค่าเช่าที่พัก", "ניכוי ביטוח רפואי": "หักประกันสุขภาพ", "ניכויים אחרים (מקדמה, אוכל)": "หักอื่น ๆ (เบิกล่วงหน้า อาหาร)", "השכר, השכירות והביטוח עוברים לבד לחודש הבא.": "ค่าจ้าง ค่าเช่า และประกันจะใช้ต่อในเดือนถัดไปโดยอัตโนมัติ", "מי אתה": "คุณคือใคร", "תושב ישראל": "ผู้พำนักในอิสราเอล", "עובד זר": "แรงงานต่างชาติ", "גבר": "ชาย", "אישה": "หญิง", "נקודות זיכוי": "คะแนนลดหย่อนภาษี", "ריק = לפי הכלל הרגיל. המספר האמיתי כתוב בתלוש.": "เว้นว่าง = ตามเกณฑ์ทั่วไป ตัวเลขจริงอยู่ในสลิปเงินเดือน", "פנסיה שיורדת, באחוזים": "หักกองทุนบำนาญ (%)", "צריך לכתוב מספר.": "กรุณากรอกตัวเลข", "צריך לכתוב את השכר.": "กรุณากรอกค่าจ้าง", "השנה הקודמת": "ปีก่อน", "השנה הבאה": "ปีถัดไป", "חודש": "เดือน", "מסים": "ภาษีและประกัน", "ניכויים": "รายการหัก", "ביד": "ได้รับ", "אין עדיין חודשים בשנה הזאת.": "ยังไม่มีข้อมูลในปีนี้", "זה חישוב משוער, לא תלוש. המס האמיתי מחושב לפי כל השנה.": "เป็นการประมาณ ไม่ใช่สลิปเงินเดือน ภาษีจริงคำนวณจากทั้งปี", "החודש עוד לא נגמר, אז זה עד עכשיו.": "เดือนยังไม่จบ ตัวเลขนี้นับถึงตอนนี้", "סכומי הביטוח הלאומי ל־2027 עוד לא עודכנו כאן. החישוב לפי 2026.": "ยังไม่ได้อัปเดตประกันสังคมปี 2027 คำนวณตามปี 2026", "השעות אחרי התוספות: {0}": "ชั่วโมงรวมค่าล่วงเวลา: {0}", "השכירות, הביטוח והניכויים האחרים הם יותר מ־25% מהשכר. לעובד זר יש תקרה כזאת בחוק. כדאי לבדוק בתלוש.": "ค่าเช่า ประกัน และรายการหักอื่นเกิน 25% ของค่าจ้าง กฎหมายกำหนดเพดานนี้สำหรับแรงงานต่างชาติ ควรตรวจสอบในสลิป", "השכירות גבוהה מהתקרה לעובד זר: 999 עד 1,257 ₪ לחודש, לפי האזור. כדאי לבדוק בתלוש.": "ค่าเช่าสูงกว่าเพดานสำหรับแรงงานต่างชาติ: 999 ถึง 1,257 ₪ ต่อเดือนตามพื้นที่ ควรตรวจสอบในสลิป", "הביטוח הרפואי גבוה מהתקרה לעובד זר: 147.11 ₪ לחודש. כדאי לבדוק בתלוש.": "ประกันสุขภาพสูงกว่าเพดานสำหรับแรงงานต่างชาติ: 147.11 ₪ ต่อเดือน ควรตรวจสอบในสลิป", "למחוק את כל נתוני השכר מהטלפון הזה? השעות יישארו.": "ลบข้อมูลเงินเดือนทั้งหมดในเครื่องนี้หรือไม่ ชั่วโมงทำงานจะยังอยู่",
   'סידור': 'ตารางงาน', 'השבוע הזה': 'สัปดาห์นี้', 'השבוע הבא': 'สัปดาห์หน้า', 'המנהל עוד לא כתב סידור לשבוע הזה.': 'หัวหน้ายังไม่ได้เขียนตารางงานของสัปดาห์นี้', 'לא עובדים': 'ไม่ทำงาน', 'היום': 'วันนี้', 'סה״כ שעות אחרי הפסקה': 'รวมชั่วโมงหลังหักเวลาพัก',
   '{0} בעבודה עכשיו. רק הוא רושם יציאה, בטלפון שלו.': '{0} กำลังทำงานอยู่ เจ้าตัวเท่านั้นที่บันทึกเวลาออกในโทรศัพท์ของตนเอง', 'רק {0} רושם כניסה ויציאה, בטלפון שלו. אם שכח, משלימים ב"רישום ידני".': 'เฉพาะ {0} เท่านั้นที่บันทึกเข้า–ออกในโทรศัพท์ของตนเอง ถ้าลืม ให้กรอกเวลาเอง', 'רק {0} מפעיל את הסטופר, בטלפון שלו.': 'เฉพาะ {0} เท่านั้นที่จับเวลาได้ในโทรศัพท์ของตนเอง',
   'סניף {0}': 'สาขา {0}', 'בחירת סניף': 'เลือกสาขา', 'החלפה': 'เปลี่ยน', 'באיזה סניף עובדים?': 'ทำงานที่สาขาไหน', 'שם הסניף': 'ชื่อสาขา', 'צריך לכתוב את שם הסניף.': 'กรุณากรอกชื่อสาขา', 'מה השם שלך?': 'คุณชื่ออะไร', 'השם שלי לא מופיע': 'ไม่มีชื่อของฉัน',
@@ -320,7 +341,7 @@ function render() {
   $('days').innerHTML = list.map(e => `<button class="day" type="button" data-id="${e.id}"><b>${day(e.date)}</b><span class="h">${e.kind === 'work' && e.out ? dur(worked(e)) : ''}</span><span class="${e.kind === 'work' ? '' : 'kind'}">${e.kind === 'work' ? t('{0} עד {1}', e.in, e.out || t('עכשיו')) + (HOURS.brk(e) ? t(', הפסקה {0} דק׳', HOURS.brk(e)) : '') : t(KIND[e.kind])}</span>${e.unpaid ? `<span class="un">${t('לא שולם')}</span>` : ''}</button>`).join('') || `<p class="note">${t('אין רישומים בחודש הזה.')}</p>`;
   $('days').hidden = view !== 'days'; $('tbl').hidden = view !== 'tbl';
   $('seg').querySelectorAll('button').forEach(b => { b.className = b.dataset.v === view ? 'on' : ''; b.setAttribute('aria-pressed', b.dataset.v === view); });
-  renderTable(list, y, m); renderPlan(); renderTask();
+  renderTable(list, y, m); renderPlan(); renderTask(); renderPay();
 }
 // this worker's schedule, as the manager wrote it: this week and the next one
 function renderPlan() {
@@ -524,6 +545,69 @@ $('qW').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(
 $('qC').onclick = () => navigator.clipboard.writeText(inviteUrl()).then(() => { $('qDlg').close(); $('msg').textContent = t('הקישור הועתק.'); }, () => {});
 // ---------- the stopwatch: product, action and quantity, start, stop ----------
 const T_P = ['פרגית עם עצם', 'חזה עוף', 'כנפיים', 'שוקיים', 'עוף שלם', 'הודו', 'צלי כתף', 'אנטריקוט', 'שייטל', 'סינטה', 'אסאדו', 'כבש'], T_A = ['הורדת עור', 'פירוק לפרגית', 'פירוק מעצם', 'ניקוי שומן', 'חיתוך לפרוסות', 'חיתוך לקוביות', 'טחינה', 'שיפודים', 'אריזה'];
+// ---------- the worker's own pay: he writes it, it is kept only on this phone and is never sent ----------
+let payMonth = ymd(new Date()).slice(0, 7);
+const payAll = () => get('hoursPay', {}), payOf = () => payAll()[who] || null, payOk = () => !!who && maySelf(who), sh = n => (n < 0 ? '\u200e-' : '') + '₪' + Math.abs(n).toLocaleString('en-US');
+const paySave = p => { const a = payAll(); if (p) a[who] = p; else delete a[who]; try { localStorage.setItem(P + 'hoursPay', JSON.stringify(a)); return true; } catch (e) { alert(t('השמירה נכשלה: אין מקום פנוי במכשיר או שהדפדפן חוסם שמירה.')); return false; } };
+const monthName = (m, short) => new Date(m + '-01T00:00:00').toLocaleDateString(lang === 'th' ? 'th-TH-u-ca-gregory' : 'he-IL', short ? { month: 'short' } : { month: 'long', year: 'numeric' });
+// what was written for the month; pay, rent and insurance go on from the month before
+function payVals(p, m) {
+  if (p.m[m]) return p.m[m]; const ks = Object.keys(p.m).sort(), k = ks.filter(x => x < m).pop() || ks[0];
+  return k ? { type: p.m[k].type, rate: p.m[k].rate, rent: p.m[k].rent, ins: p.m[k].ins } : null;
+}
+// the month's hours. The branch sends about 100 days back, so a finished month's hours are remembered here
+function payHours(p, m) {
+  const h = HOURS.month(data.list, who, m), kept = (p.h || {})[m], full = new Date(m + '-01T00:00:00') > new Date(Date.now() - 98 * 864e5);
+  return !full && kept && kept.pay > h.pay ? kept : h;
+}
+function keepHours(p) {
+  let ch = false; p.h = p.h || {}; [...new Set(data.list.filter(e => e.w === who).map(e => e.date.slice(0, 7)))].forEach(m => { const { pay, r100, r125, r150 } = payHours(p, m), n = { pay, r100, r125, r150 }; if (JSON.stringify(p.h[m]) !== JSON.stringify(n)) { p.h[m] = n; ch = true; } });
+  if (ch) paySave(p);
+}
+// nothing is shown for a month without hours that he did not write himself; a fixed pay goes on from its first month
+const payCalc = (p, m) => { const v = payVals(p, m), h = payHours(p, m); return v && (p.m[m] || h.pay || (v.type === 'month' && Object.keys(p.m).some(x => x < m))) ? HOURS.salary(m, p, v, h) : null; };
+function renderPay() {
+  const ok = payOk(), now = ymd(new Date()).slice(0, 7), box = $('payView'); $('mode').querySelector('[data-m=pay]').hidden = !ok; if (mode !== 'pay') return;
+  if (!ok) { box.innerHTML = `<p class="note">${t(who ? 'השכר מוצג רק למי שהטלפון שלו.' : 'קודם בוחרים שם.')}</p>`; return; }
+  const p = payOf(), secret = `<p class="note">${t('רק אתה רואה את זה. נשמר בטלפון הזה בלבד, ולא נשלח למנהל או לגיליון.')}</p>`;
+  if (!p) { box.innerHTML = `<h3>${t('השכר שלי')}</h3><p>${t('חישוב משוער של מה שנשאר ביד: שעות, מסים, שכירות וניכויים, לפי חודש ושנה.')}</p>${secret}<button class="btn main" type="button" data-p="tax" style="width:100%">${t('הפעלה')}</button>`; return; }
+  keepHours(p); const v = payVals(p, payMonth), r = payCalc(p, payMonth), h = payHours(p, payMonth), y = payMonth.slice(0, 4), fw = p.kind === 'fw', arrow = lang === 'th' ? ['‹', '›'] : ['›', '‹'];
+  const row = (k, n, c) => n || c === 'sum' ? `<div class="${c || ''}"><dt>${t(k)}</dt><dd>${sh(c === 'minus' ? -n : n)}</dd></div>` : '', nav = (a, txt, prev, next, l1, l2) => `<div class="month"><button class="btn" type="button" data-p="${a}-" aria-label="${t(l1)}"${prev ? '' : ' disabled'}>${arrow[0]}</button><h2>${txt}</h2><button class="btn" type="button" data-p="${a}+" aria-label="${t(l2)}"${next ? '' : ' disabled'}>${arrow[1]}</button></div>`;
+  const warn = []; if (r && fw && r.gross) { if (payMonth >= '2026-09' && r.rent > 1257) warn.push('השכירות גבוהה מהתקרה לעובד זר: 999 עד 1,257 ₪ לחודש, לפי האזור. כדאי לבדוק בתלוש.'); if (payMonth >= '2026-01' && payMonth < '2027-01' && Number(v.ins) > 147.11) warn.push('הביטוח הרפואי גבוה מהתקרה לעובד זר: 147.11 ₪ לחודש. כדאי לבדוק בתלוש.'); if (payMonth !== now && r.rent + r.ins + r.other > r.gross * .25) warn.push('השכירות, הביטוח והניכויים האחרים הם יותר מ־25% מהשכר. לעובד זר יש תקרה כזאת בחוק. כדאי לבדוק בתלוש.'); }
+  // the year: every month with pay in it
+  const ms = Array.from({ length: 12 }, (_, i) => y + '-' + p2(i + 1)).filter(m => m <= now).map(m => [m, payCalc(p, m)]).filter(x => x[1]), sum = k => ms.reduce((a, x) => a + x[1][k], 0), cut = x => x.rent + x.ins + x.other;
+  const cells = (g, tx, c, n) => `<td>${sh(g)}</td><td>${sh(tx)}</td><td>${sh(c)}</td><td><b>${sh(n)}</b></td>`;
+  box.innerHTML = nav('m', monthName(payMonth), payMonth > '2025-01', payMonth < now, 'החודש הקודם', 'החודש הבא') + (r ? `<div class="net"><span>${t('נשאר ביד, בערך')}</span><b>${sh(r.net)}</b></div>` + (payMonth === now && v.type !== 'month' ? `<p class="note">${t('החודש עוד לא נגמר, אז זה עד עכשיו.')}</p>` : '') +
+    `<dl>${row(v.type === 'month' ? 'קבוע לחודש' : 'שכר רגיל', r.base)}${row('שעות נוספות', r.over)}${row('תוספות', r.extra)}${row('ברוטו', r.gross, 'sum')}${row('מס הכנסה', r.tax, 'minus')}${row(fw ? 'ביטוח לאומי' : 'ביטוח לאומי ובריאות', r.ni, 'minus')}${row('פנסיה', r.pens, 'minus')}${row('שכירות', r.rent, 'minus')}${row('ביטוח רפואי', r.ins, 'minus')}${row('ניכויים אחרים', r.other, 'minus')}${row('נשאר ביד', r.net, 'sum')}</dl>` +
+    (v.type === 'month' ? '' : `<p class="note">${t('השעות אחרי התוספות: {0}', dur(Math.round(h.pay)))}</p>`) + warn.map(x => `<p class="warn">${t(x)}</p>`).join('') : `<p class="note">${t('עוד לא רשמת שכר לחודש הזה.')}</p>`) +
+    `<div class="acts"><button class="btn main" type="button" data-p="edit">${t('עדכון החודש')}</button><button class="btn" type="button" data-p="tax">${t('פרטי מס')}</button></div>` +
+    nav('y', y, y > '2025', y < now.slice(0, 4), 'השנה הקודמת', 'השנה הבאה') + (ms.length ? `<table id="payYear"><thead><tr><th>${t('חודש')}</th><th>${t('ברוטו')}</th><th>${t('מסים')}</th><th>${t('ניכויים')}</th><th>${t('ביד')}</th></tr></thead><tbody>${ms.map(([m, x]) => `<tr class="${m === payMonth ? 'on' : ''}"><th scope="row"><button type="button" data-pm="${m}">${monthName(m, true)}</button></th>${cells(x.gross, x.taxes, cut(x), x.net)}</tr>`).join('')}</tbody><tfoot><tr><th scope="row">${t('סה״כ')}</th>${cells(sum('gross'), sum('taxes'), sum('rent') + sum('ins') + sum('other'), sum('net'))}</tr></tfoot></table>` : `<p class="note">${t('אין עדיין חודשים בשנה הזאת.')}</p>`) +
+    `<p class="note">${t('זה חישוב משוער, לא תלוש. המס האמיתי מחושב לפי כל השנה.')}${y > '2026' ? ' ' + t('סכומי הביטוח הלאומי ל־2027 עוד לא עודכנו כאן. החישוב לפי 2026.') : ''}</p>${secret}<button class="btn del" type="button" data-p="del">${t('מחיקת השכר')}</button>`;
+}
+const payLabel = () => { $('yRl').textContent = t($('yK').value === 'month' ? 'שקל לחודש, ברוטו' : 'שקל לשעה'); }; $('yK').onchange = payLabel;
+function payEdit() {
+  const v = payVals(payOf(), payMonth) || {}; $('yT').textContent = t('שכר של {0}', monthName(payMonth)); $('yK').value = v.type || 'hour'; payLabel(); $('yErr').textContent = '';
+  [['yR', 'rate'], ['yE', 'extra'], ['yH', 'rent'], ['yI', 'ins'], ['yO', 'other']].forEach(([i, k]) => { $(i).value = v[k] || ''; }); $('yDlg').showModal();
+}
+const payNum = (id, max) => { const s = $(id).value.replace(/[,\s₪%]/g, ''); if (!s) return null; const n = Number(s); return /^\d*\.?\d+$/.test(s) && n <= max ? n : NaN; };
+$('yS').onclick = () => {
+  const [rate, extra, rent, ins, other] = [payNum('yR', $('yK').value === 'month' ? 200000 : 1000), ...['yE', 'yH', 'yI', 'yO'].map(i => payNum(i, 100000))];
+  if (!rate) { $('yErr').textContent = t('צריך לכתוב את השכר.'); $('yR').focus(); return; } if ([extra, rent, ins, other].some(Number.isNaN)) { $('yErr').textContent = t('צריך לכתוב מספר.'); return; }
+  const p = payOf(); p.m[payMonth] = { type: $('yK').value, rate, extra: extra || 0, rent: rent || 0, ins: ins || 0, other: other || 0 }; if (paySave(p)) { $('yDlg').close(); renderPay(); }
+};
+const taxHint = () => { const fw = $('xK').value === 'fw'; $('xNl').hidden = fw; $('xP').placeholder = HOURS.points($('xK').value, $('xS').value); }; $('xK').onchange = $('xS').onchange = taxHint;
+$('xOk').onclick = () => {
+  const pts = payNum('xP', 20), pens = payNum('xN', 20); if (Number.isNaN(pts) || Number.isNaN(pens)) { $('xErr').textContent = t('צריך לכתוב מספר.'); return; }
+  const p = payOf() || { m: {}, h: {} }; Object.assign(p, { kind: $('xK').value, sex: $('xS').value, pts, pens: pens ?? 0 }); if (!paySave(p)) return; $('xDlg').close(); renderPay(); if (!Object.keys(p.m).length) payEdit();
+};
+$('payView').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; const now = ymd(new Date()).slice(0, 7), go = m => { payMonth = m > now ? now : m < '2025-01' ? '2025-01' : m; renderPay(); };
+  if (b.dataset.pm) { go(b.dataset.pm); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  const [y, m] = payMonth.split('-').map(Number), a = b.dataset.p, step = /\+$/.test(a) ? 1 : -1;
+  if (/^m[-+]$/.test(a)) go(ymd(new Date(y, m - 1 + step, 1)).slice(0, 7)); else if (/^y[-+]$/.test(a)) go((y + step) + '-' + p2(m));
+  else if (a === 'edit') payEdit(); else if (a === 'del') { if (confirm(t('למחוק את כל נתוני השכר מהטלפון הזה? השעות יישארו.'))) { paySave(null); renderPay(); } }
+  else if (a === 'tax') { const p = payOf() || { kind: lang === 'th' ? 'fw' : 'il', sex: 'm', pens: 6 }; $('xK').value = p.kind; $('xS').value = p.sex; $('xP').value = p.pts ?? ''; $('xN').value = p.pens ?? ''; $('xErr').textContent = ''; taxHint(); $('xDlg').showModal(); }
+};
 let mode = 'clock', pickT = Object.assign({ p: '', a: '', u: 'kg' }, get('hoursTaskPick', {})), tick = 0;
 const keep = (k, v) => { try { localStorage.setItem(P + k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 const runs = () => get('hoursRun', {}) || {}, runOf = () => runs()[who]; // one stopwatch for every worker; it goes on when the app is closed
@@ -534,7 +618,7 @@ const amount = (q, u) => q + ' ' + t(u === 'kg' ? 'ק״ג' : 'ארגזים'), pa
 const jobName = e => { const p = two(e.p), a = two(e.a), y = [p[1] || p[0], a[1] || a[0]].join(', '); return `<span>${esc(p[0])}, ${esc(a[0])}</span>` + (p[1] || a[1] ? `<small class="bi" dir="auto">${esc(y)}</small>` : ''); };
 const jobs = () => (get('hoursTasks', []) || []).filter(e => e.w === who);
 function renderTask() {
-  const on = mode === 'task', r = who && runOf(); $('clockView').hidden = mode !== 'clock'; $('plan').hidden = mode !== 'plan'; $('taskView').hidden = !on;
+  const on = mode === 'task', r = who && runOf(); $('clockView').hidden = mode !== 'clock'; $('plan').hidden = mode !== 'plan'; $('taskView').hidden = !on; $('payView').hidden = mode !== 'pay';
   $('mode').querySelectorAll('button').forEach(b => { b.className = b.dataset.m === mode ? 'on' : ''; b.setAttribute('aria-pressed', b.dataset.m === mode); });
   clearInterval(tick); if (!on) return;
   const known = get('hoursTaskNames', {}) || {}, chips = (id, base, more, v, other) => {
@@ -553,8 +637,8 @@ function renderTask() {
   $('tLast').innerHTML = l.length ? `<h3>${bi('הזמנים האחרונים שלך')}</h3>` + l.map(e => `<div class="job"><b>${jobName(e)}<small>${Number(e.date.slice(8))}/${Number(e.date.slice(5, 7))} ${e.at}, ${amount(e.q, e.u)}</small></b><span>${HOURS.clockText(e.s)}<small>${paceText([e])}</small></span></div>`).join('') : '';
 }
 const say = (x, good) => { $('tMsg').textContent = x; $('tMsg').className = good ? 'good' : 'note'; };
-function setMode(m) { mode = m; say(''); renderTask(); if (m !== 'clock') window.scrollTo(0, 0); }
-const modeIn = () => { const m = window.history.state && window.history.state.mode; return m === 'task' || m === 'plan' ? m : 'clock'; };
+function setMode(m) { mode = m; say(''); renderTask(); renderPay(); if (m !== 'clock') window.scrollTo(0, 0); }
+const modeIn = () => { const m = window.history.state && window.history.state.mode; return m === 'task' || m === 'plan' || m === 'pay' ? m : 'clock'; };
 $('mode').onclick = e => { // Back returns to the clock
   const b = e.target.closest('button'), m = b && b.dataset.m; if (!b || m === mode) return;
   if (m === 'clock') { if (modeIn() !== 'clock') window.history.back(); else setMode('clock'); return; }
