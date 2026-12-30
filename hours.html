@@ -84,6 +84,7 @@ header button { min-height: 44px; color: #fff; font-weight: 600; font-size: 15px
 .job { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); padding: 10px 2px; } .job b { overflow-wrap: anywhere; min-width: 0; } .job span small { white-space: normal; } .seg button { min-width: 0; padding-inline: 4px; } .job small { display: block; color: var(--muted); font-size: 14px; } .job span { text-align: end; font-weight: 700; white-space: nowrap; }
 .bi { display: block; font-weight: 500; font-size: .74em; line-height: 1.35; opacity: .82; } #tMsg, #tdE { white-space: pre-line; } #tWhat .bi { font-size: 16px; } #tWhat b { display: block; margin-top: 2px; } #mode .bi, .chips .bi { font-size: 12.5px; } #taskView h3, #taskView h3 [data-bi] { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; } .bi { text-align: -webkit-match-parent; text-align: match-parent; } #tRun .acts .btn { min-width: 0; padding-inline: 6px; } #tGo, #tStop { line-height: 1.2; } #tGo .bi, #tStop .bi { font-size: 18px; opacity: .95; }
 #tMsg.good { color: var(--in); font-weight: 700; font-size: 17px; }
+.self { background: var(--soft); border-radius: 16px; padding: 16px; margin: 0 0 12px; font-size: 17px; font-weight: 600; }
 #delWho { border: 0; background: none; color: var(--bad); font: inherit; font-size: 15px; text-decoration: underline; min-height: 44px; padding: 0 4px; overflow-wrap: anywhere; }
 .pay { font-size: 17px; font-weight: 700; margin: 12px 0 4px; }
 </style>
@@ -98,6 +99,7 @@ header button { min-height: 44px; color: #fff; font-weight: 600; font-size: 15px
   <button class="btn" id="addGuest" type="button">אורח ליום אחד</button>
   <div class="seg" id="mode"><button type="button" data-m="clock">שעון</button><button type="button" data-m="plan">סידור</button><button type="button" data-m="task">סטופר</button></div>
   <div id="taskView" hidden>
+    <p id="tSelf" class="self" hidden></p>
     <div id="tSet">
       <h3>מוצר</h3><div class="chips" id="tP"></div><input class="field" id="tPx" maxlength="40" autocomplete="off" placeholder="מוצר אחר" aria-label="מוצר אחר">
       <h3>פעולה</h3><div class="chips" id="tA"></div><input class="field" id="tAx" maxlength="40" autocomplete="off" placeholder="פעולה אחרת" aria-label="פעולה אחרת">
@@ -113,6 +115,7 @@ header button { min-height: 44px; color: #fff; font-weight: 600; font-size: 15px
   <div id="late" class="late" hidden></div>
   <div id="missing"></div>
   <button id="punch" type="button"></button>
+  <p id="selfOnly" class="self" hidden></p>
   <p id="msg" class="note" role="status"></p>
   <div class="quick"><button class="btn" type="button" data-k="off">יום חופש</button><button class="btn" type="button" data-k="holiday">יום חג</button><button class="btn" type="button" data-k="work" id="quickWork">רישום ידני</button></div>
   <a class="btn wide" id="team" href="team.html">מנהל מחלקה: כל העובדים וסידור שבועי</a>
@@ -191,6 +194,7 @@ const TH = {
   '{0} נוסף. הקוד שלו נמצא למטה, ב"קישור לעובדים".': 'เพิ่ม {0} แล้ว รหัสอยู่ด้านล่างในลิงก์สำหรับพนักงาน', '{0} נוסף רק בטלפון הזה. כדי לתת לו קוד צריך קודם לחבר את הטלפון לסניף.': 'เพิ่ม {0} ในเครื่องนี้เท่านั้น ต้องเชื่อมโทรศัพท์กับสาขาก่อนจึงจะให้รหัสได้',
   'כדי לתת קודים צריך קודם לחבר את הטלפון לסניף.': 'ต้องเชื่อมโทรศัพท์กับสาขาก่อนจึงจะให้รหัสได้',
   'סידור': 'ตารางงาน', 'השבוע הזה': 'สัปดาห์นี้', 'השבוע הבא': 'สัปดาห์หน้า', 'המנהל עוד לא כתב סידור לשבוע הזה.': 'หัวหน้ายังไม่ได้เขียนตารางงานของสัปดาห์นี้', 'לא עובדים': 'ไม่ทำงาน', 'היום': 'วันนี้', 'סה״כ שעות אחרי הפסקה': 'รวมชั่วโมงหลังหักเวลาพัก',
+  '{0} בעבודה עכשיו. רק הוא רושם יציאה, בטלפון שלו.': '{0} กำลังทำงานอยู่ เจ้าตัวเท่านั้นที่บันทึกเวลาออกในโทรศัพท์ของตนเอง', 'רק {0} רושם כניסה ויציאה, בטלפון שלו. אם שכח, משלימים ב"רישום ידני".': 'เฉพาะ {0} เท่านั้นที่บันทึกเข้า–ออกในโทรศัพท์ของตนเอง ถ้าลืม ให้กรอกเวลาเอง', 'רק {0} מפעיל את הסטופר, בטלפון שלו.': 'เฉพาะ {0} เท่านั้นที่จับเวลาได้ในโทรศัพท์ของตนเอง',
   'סניף {0}': 'สาขา {0}', 'בחירת סניף': 'เลือกสาขา', 'החלפה': 'เปลี่ยน', 'באיזה סניף עובדים?': 'ทำงานที่สาขาไหน', 'שם הסניף': 'ชื่อสาขา', 'צריך לכתוב את שם הסניף.': 'กรุณากรอกชื่อสาขา', 'מה השם שלך?': 'คุณชื่ออะไร', 'השם שלי לא מופיע': 'ไม่มีชื่อของฉัน',
   'בחירת שם': 'เลือกชื่อ', '✓ נשמר בסניף': '✓ บันทึกที่สาขาแล้ว', 'שולח…': 'กำลังส่ง…', 'ממתין לאינטרנט': 'รออินเทอร์เน็ต', 'הקישור הוחלף, צריך קישור חדש': 'ลิงก์เปลี่ยนแล้ว ขอลิงก์ใหม่', 'הגיליון לא ענה, ינסה שוב': 'ระบบไม่ตอบ จะลองใหม่',
   'קישור לעובדים': 'ลิงก์สำหรับพนักงาน', 'הקישור לא תקין. בקשו קישור חדש.': 'ลิงก์ไม่ถูกต้อง ขอลิงก์ใหม่', 'השעות שעוד לא נשלחו צריכות אינטרנט לפני החלפת סניף.': 'ต้องมีอินเทอร์เน็ตเพื่อส่งเวลาที่ค้างอยู่ก่อนเปลี่ยนสาขา',
@@ -241,6 +245,8 @@ if (!DEMO && /^#clock=/.test(location.hash)) {
 // or the phone of a worker who also has the app (weighing, stock) and his own code for the clock
 const personal = () => isLinked() && (!own.name || !!HOURS.link().wk);
 const limited = () => isLinked() && !!HOURS.link().wk; // name and code: clocking in and out only, the manager corrects
+// everybody starts and stops only his own clock: on a manager's or branch phone that is the name written in the app. Others' hours are only corrected by hand
+const maySelf = w => DEMO || personal() || w === me || (!isLinked() && !own.name);
 const branchName = () => isLinked() ? HOURS.link().b : key(raw('hoursBranch')) || key(own.name);
 let branches = [], state = '';
 const me = key(raw('workerName'));
@@ -292,7 +298,8 @@ function render() {
   $('who').innerHTML = ((pick ? `<option value="">${t('בחירת שם')}</option>` : '') + data.workers.map(opt).join('') || (gs.length && who ? '' : `<option value="">${t('אין עדיין עובדים')}</option>`)) + (gs.length ? `<optgroup label="${t('אורחים')}">${gs.map(opt).join('')}</optgroup>` : '');
   $('missing').innerHTML = personal() ? '' : data.list.filter(e => e.w !== who && e.kind === 'work' && !e.out && stale(e)).map(e => `<div class="late">${t('חסרה יציאה ל{0}, {1}.', esc(e.w), day(e.date))}<br><button class="btn" type="button" data-id="${esc(e.id)}">${t('השלמת יציאה')}</button></div>`).join('');
   const o = who && openOf(who), old = o && stale(o), b = $('punch');
-  b.disabled = false; b.className = o ? 'out' : '';
+  b.disabled = false; b.className = o ? 'out' : ''; b.hidden = !!who && !old && !maySelf(who); $('selfOnly').hidden = !b.hidden;
+  if (b.hidden) $('selfOnly').textContent = t(o ? '{0} בעבודה עכשיו. רק הוא רושם יציאה, בטלפון שלו.' : 'רק {0} רושם כניסה ויציאה, בטלפון שלו. אם שכח, משלימים ב"רישום ידני".', who);
   b.innerHTML = !who ? `${t(pick ? 'בחירת שם' : 'הוספת עובד')}<small>${t('כדי להתחיל לרשום שעות')}</small>` : old ? `${t('השלמת יציאה')}<small>${t('שעת היציאה חסרה')}</small>` : o ? `${t('יציאה')}<small>${t('בעבודה מ־{0}', o.in)}</small>` : `${t('כניסה')}<small>${esc(who)}</small>`;
   const lost = limited() && who && mine(who).find(e => e.kind === 'work' && !e.out && stale(e)); $('quickWork').hidden = limited();
   $('late').hidden = !old && !lost; if (lost) $('late').textContent = t('חסרה יציאה ב{0}. בקשו מהמנהל להשלים אותה.', day(lost.date)); else if (old) $('late').textContent = t('הכניסה מ{0} בשעה {1} עדיין פתוחה. משלימים את שעת היציאה לפני כניסה חדשה.', day(o.date), o.in);
@@ -365,7 +372,7 @@ $('fS').onclick = () => {
 };
 $('fX').onclick = () => { if (!confirm(t('למחוק את הרישום הזה?'))) return; if (isLinked()) HOURS.queue([{ op: 'del', id: editing.id }]); data.list = data.list.filter(e => e.id !== editing.id); if (save()) $('msg').textContent = t('הרישום נמחק.'); $('dlg').close(); render(); };
 const needWho = () => limited() || data.workers.length ? pickName() : $('addWho').click();
-$('punch').onclick = () => {
+$('punch').onclick = () => { if (who && !maySelf(who) && !(openOf(who) && stale(openOf(who)))) return;
   if (isLinked() && !branchName()) { pickBranch(); return; }
   if (!who) { needWho(); return; }
   const now = new Date(), o = openOf(who);
@@ -513,7 +520,7 @@ function renderTask() {
   $('tPx').placeholder = two('מוצר אחר').join(' / '); $('tAx').placeholder = two('פעולה אחרת').join(' / ');
   chips('tP', T_P, known.p, pickT.p, 'tPx'); chips('tA', T_A, known.a, pickT.a, 'tAx');
   $('tU').querySelectorAll('button').forEach(b => { b.className = b.dataset.u === pickT.u ? 'on' : ''; b.setAttribute('aria-pressed', b.dataset.u === pickT.u); });
-  $('tSet').hidden = !!r; $('tRun').hidden = !r;
+  const self = !who || maySelf(who); $('tSet').hidden = !!r || !self; $('tRun').hidden = !r || !self; $('tSelf').hidden = self; if (!self) $('tSelf').innerHTML = bi('רק {0} מפעיל את הסטופר, בטלפון שלו.', who);
   if (r) {
     $('tWhat').innerHTML = `${jobName(r)}<b>${amount(r.q, r.u)}</b>`; $('tPaused').hidden = !!r.since; $('tPause').innerHTML = bi(r.since ? 'הפסקה' : 'המשך');
     const show = () => { $('tTime').textContent = HOURS.clockText(Math.floor(elapsed(r))); }; show(); if (r.since) tick = setInterval(show, 500);
@@ -537,6 +544,7 @@ $('tU').onclick = e => { const b = e.target.closest('button'); if (b) choose('u'
 const typed = v => key(v).replace(/^[\s=+@'-]+/, ''); $('tPx').oninput = e => choose('p', typed(e.target.value)); $('tAx').oninput = e => choose('a', typed(e.target.value));
 $('tGo').onclick = () => {
   if (!who) { say(twoText('קודם בוחרים שם.')); needWho(); return; }
+  if (!maySelf(who)) return;
   const q = num($('tQ').value); if (!pickT.p || !pickT.a || !q) { say(twoText('בוחרים מוצר ופעולה וכותבים כמות.')); return; }
   const now = Date.now(); if (!setRun({ p: pickT.p, a: pickT.a, u: pickT.u, q, start: now, acc: 0, since: now })) { say(t('השמירה נכשלה: אין מקום פנוי במכשיר או שהדפדפן חוסם שמירה.')); return; }
   say(''); renderTask(); window.scrollTo(0, 0);
