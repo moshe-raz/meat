@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <script>
+// a worker who has the app and his own clock code: no manager's screens
+try { if ((JSON.parse(localStorage.getItem('hoursLink') || '{}') || {}).wk) document.documentElement.classList.add('own-clock'); } catch (e) {}
 // a worker's own phone (it got the clock link and was never set up as a branch or manager phone) opens only the clock
 try {
   if (localStorage.getItem('hoursLink') && !(JSON.parse(localStorage.getItem('branchInfo') || '{}') || {}).name && localStorage.getItem('appMode') !== 'manager' && !/#join=/.test(location.hash) && !/[?&]setup/.test(location.search)) location.replace('hours.html');
@@ -497,6 +499,7 @@ body:not(.mgr-mode) #mgrJoin, body.mgr-ro #mgrJoin { display: none !important; }
 #page-sales .srow .n small, .sp-sub, .sp-note, .sp-row .sub, .sp-mine .sub, .sp-h small, .sp-champ .v, .sp-champ .prod, #slSdesc, .sl-total .meta { font-size: 14px; } .sp-mine .t { font-size: 16px; }
 #page-sales button:focus-visible, .sp-seg button:focus-visible { outline: 3px solid var(--brass, #e6bd62); outline-offset: 2px; }
 
+.own-clock .t-team, .own-clock .t-prod { display: none !important; }
 .tile.t-order { --c: #00695c; --s: #e0f2f1; }
 .oc-l { display: block; font-size: 13.5px; font-weight: 700; margin: 10px 0 4px; text-align: right; }
 .oc-seg { display: flex; flex-wrap: wrap; gap: 6px; }

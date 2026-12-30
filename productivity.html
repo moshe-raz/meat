@@ -5,7 +5,7 @@
 <script>
 // a worker's own phone (it got the clock link and was never set up as a branch or manager phone) opens only the clock
 try {
-  if (localStorage.getItem('hoursLink') && !(JSON.parse(localStorage.getItem('branchInfo') || '{}') || {}).name && localStorage.getItem('appMode') !== 'manager' && !/[?&]demo/.test(location.search)) location.replace('hours.html');
+  if (localStorage.getItem('hoursLink') && ((JSON.parse(localStorage.getItem('hoursLink')) || {}).wk || !(JSON.parse(localStorage.getItem('branchInfo') || '{}') || {}).name) && localStorage.getItem('appMode') !== 'manager' && !/[?&]demo/.test(location.search)) location.replace('hours.html');
 } catch (e) {}
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
