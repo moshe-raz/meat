@@ -5236,7 +5236,7 @@ function ocRender() {
     const c = ocCalc(x);
     if (x.g !== head) { head = x.g; html += `<div class="oc-head">${esc(head)}</div>`; }
     const val = (k, a) => c.saved[k] !== undefined ? c.saved[k] : a != null ? ocKg(a) : '';
-    const inp = (k, label, v, ph) => `<div class="oc-f"><span>${label}</span><span class="oc-box"><input type="text" inputmode="decimal" data-k="${k}" value="${esc(v)}" placeholder="${ph}" aria-label="${label} ${esc(x.n)}" autocomplete="off"><button type="button" class="oc-plus" aria-label="עוד משקל ל${label} ${esc(x.n)}">+</button></span><small class="oc-eq">${ocEq(v)}</small></div>`;
+    const inp = (k, label, v, ph) => `<div class="oc-f"><span>${label}</span><span class="oc-box"><input type="text" dir="ltr" inputmode="decimal" data-k="${k}" value="${esc(v)}" placeholder="${ph}" aria-label="${label} ${esc(x.n)}" autocomplete="off"><button type="button" class="oc-plus" aria-label="עוד משקל ל${label} ${esc(x.n)}">+</button></span><small class="oc-eq">${ocEq(v)}</small></div>`;
     html += `<div class="oc-item" data-n="${esc(x.n)}"><b>${esc(x.n)}</b><div class="oc-in">${inp('l', 'נשאר', val('l', c.auto.l), 'ק״ג')}${inp('c', 'הגיע', val('c', c.auto.c), 'ק״ג')}${ocAdv ? inp('n', 'צריך', val('n', null), c.exp > 0 ? ocKg(c.exp) : 'ק״ג') : ''}</div><div class="oc-res">${ocResult(x, c)}</div></div>`;
   });
   document.getElementById('ocList').innerHTML = html || '<div class="oc-item">לא נמצא מוצר כזה</div>';
