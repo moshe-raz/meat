@@ -69,10 +69,10 @@ header button { min-height: 44px; color: #fff; font-weight: 600; font-size: 15px
 #tbl .unpaid > .d { background: #b3261e; color: #fff; }
 #tbl tfoot td, #tbl tfoot th { background: var(--soft); font-weight: 800; border-top: 2px solid var(--ink); }
 .key { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; } .key span { border: 1px solid #bdbdc4; border-radius: 8px; padding: 3px 9px; font-size: 13.5px; font-weight: 600; }
-@media (max-width: 350px) { main { padding: 14px 8px; } #tbl table { font-size: 12.5px; } #tbl .t { font-size: 12px; } #tbl .t small { font-size: 11px; } #tbl th, #tbl td { padding: 0 1px; } #tbl thead th { font-size: 11.5px; } }
+#mode { grid-template-columns: 1fr 1fr 1fr; }
+@media (max-width: 350px) { #plan table { font-size: 15px; } #plan th, #plan td { padding: 10px 5px; } main { padding: 14px 8px; } #tbl table { font-size: 12.5px; } #tbl .t { font-size: 12px; } #tbl .t small { font-size: 11px; } #tbl th, #tbl td { padding: 0 1px; } #tbl thead th { font-size: 11.5px; } }
 .wide { display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; color: inherit; margin: 0 0 26px; }
-#plan table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 6px 0 20px; table-layout: fixed; font-variant-numeric: tabular-nums; } #plan caption { text-align: start; font-weight: 700; font-size: 16px; padding-bottom: 6px; }
-#plan th, #plan td { border: 1px solid #bdbdc4; text-align: center; padding: 4px 0; height: 42px; line-height: 1.3; } #plan th { background: var(--soft); height: auto; } #plan .today { background: var(--ink); color: #fff; } #plan .off { background: #b9d8fb; } #plan .holiday { background: #ffe873; } #plan .none { color: #6b6266; }
+#plan table { width: 100%; border-collapse: collapse; margin: 6px 0 22px; font-size: 17px; font-variant-numeric: tabular-nums; } #plan th, #plan td { border: 1px solid #cfcfd3; padding: 11px 9px; text-align: center; } #plan th { text-align: start; font-weight: 600; } #plan bdi { white-space: nowrap; } #plan th small { display: table; margin-top: 3px; white-space: nowrap; background: var(--ink); color: #fff; border-radius: 8px; padding: 2px 8px; font-size: 13px; } #plan td { font-weight: 700; } #plan .m { font-weight: 500; color: var(--muted); width: 17%; } #plan .today > * { background: #fff4dc; } #plan .off { background: #b9d8fb !important; } #plan .holiday { background: #ffe873 !important; } #plan .none { color: #6b6266; font-weight: 400; } #plan tfoot > tr > * { background: var(--soft); font-weight: 700; }
 .me { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; } .me b { font-size: 21px; overflow-wrap: anywhere; } .me button { border: 0; background: none; color: var(--muted); font-size: 14px; text-decoration: underline; min-height: 44px; white-space: nowrap; }
 #pins div { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 6px; border-top: 1px solid var(--line); padding: 7px 0; } #pins b { overflow-wrap: anywhere; } #pins bdi { font-weight: 800; font-size: 19px; letter-spacing: 2px; margin: 0 4px; } #pins .btn { min-height: 44px; padding: 4px 9px; font-size: 14px; }
 #pN { font-size: 26px; text-align: center; letter-spacing: 8px; }
@@ -96,7 +96,7 @@ header button { min-height: 44px; color: #fff; font-weight: 600; font-size: 15px
   <div class="who" id="whoRow"><select id="who" aria-label="עובד"></select><button class="btn" id="addWho" type="button">עובד חדש</button></div>
   <button id="delWho" type="button" hidden></button>
   <button class="btn" id="addGuest" type="button">אורח ליום אחד</button>
-  <div class="seg" id="mode"><button type="button" data-m="clock">שעון</button><button type="button" data-m="task">סטופר</button></div>
+  <div class="seg" id="mode"><button type="button" data-m="clock">שעון</button><button type="button" data-m="plan">סידור</button><button type="button" data-m="task">סטופר</button></div>
   <div id="taskView" hidden>
     <div id="tSet">
       <h3>מוצר</h3><div class="chips" id="tP"></div><input class="field" id="tPx" maxlength="40" autocomplete="off" placeholder="מוצר אחר" aria-label="מוצר אחר">
@@ -108,13 +108,13 @@ header button { min-height: 44px; color: #fff; font-weight: 600; font-size: 15px
     <p id="tMsg" class="note" role="status"></p>
     <div id="tLast"></div><p class="note">הזמנים נשמרים ומגיעים למנהל המחלקה.</p>
   </div>
+  <div id="plan" hidden></div>
   <div id="clockView">
   <div id="late" class="late" hidden></div>
   <div id="missing"></div>
   <button id="punch" type="button"></button>
   <p id="msg" class="note" role="status"></p>
   <div class="quick"><button class="btn" type="button" data-k="off">יום חופש</button><button class="btn" type="button" data-k="holiday">יום חג</button><button class="btn" type="button" data-k="work" id="quickWork">רישום ידני</button></div>
-  <div id="plan"></div>
   <a class="btn wide" id="team" href="team.html">מנהל מחלקה: כל העובדים וסידור שבועי</a>
   <div class="month"><button class="btn" id="prev" type="button" aria-label="החודש הקודם">›</button><h2 id="mTitle"></h2><button class="btn" id="next" type="button" aria-label="החודש הבא">‹</button></div>
   <dl id="sum"></dl>
@@ -190,6 +190,7 @@ const TH = {
   'הסרת {0} מהרשימה': 'นำ {0} ออกจากรายชื่อ', 'להסיר את {0}? הקוד שלו יפסיק לעבוד. השעות שכבר נרשמו יישארו.': 'นำ {0} ออกหรือไม่ รหัสจะใช้ไม่ได้ แต่ชั่วโมงที่บันทึกแล้วจะยังอยู่', '{0} הוסר מהרשימה.': 'นำ {0} ออกแล้ว',
   '{0} נוסף. הקוד שלו נמצא למטה, ב"קישור לעובדים".': 'เพิ่ม {0} แล้ว รหัสอยู่ด้านล่างในลิงก์สำหรับพนักงาน', '{0} נוסף רק בטלפון הזה. כדי לתת לו קוד צריך קודם לחבר את הטלפון לסניף.': 'เพิ่ม {0} ในเครื่องนี้เท่านั้น ต้องเชื่อมโทรศัพท์กับสาขาก่อนจึงจะให้รหัสได้',
   'כדי לתת קודים צריך קודם לחבר את הטלפון לסניף.': 'ต้องเชื่อมโทรศัพท์กับสาขาก่อนจึงจะให้รหัสได้',
+  'סידור': 'ตารางงาน', 'השבוע הזה': 'สัปดาห์นี้', 'השבוע הבא': 'สัปดาห์หน้า', 'המנהל עוד לא כתב סידור לשבוע הזה.': 'หัวหน้ายังไม่ได้เขียนตารางงานของสัปดาห์นี้', 'לא עובדים': 'ไม่ทำงาน', 'היום': 'วันนี้', 'סה״כ שעות אחרי הפסקה': 'รวมชั่วโมงหลังหักเวลาพัก',
   'סניף {0}': 'สาขา {0}', 'בחירת סניף': 'เลือกสาขา', 'החלפה': 'เปลี่ยน', 'באיזה סניף עובדים?': 'ทำงานที่สาขาไหน', 'שם הסניף': 'ชื่อสาขา', 'צריך לכתוב את שם הסניף.': 'กรุณากรอกชื่อสาขา', 'מה השם שלך?': 'คุณชื่ออะไร', 'השם שלי לא מופיע': 'ไม่มีชื่อของฉัน',
   'בחירת שם': 'เลือกชื่อ', '✓ נשמר בסניף': '✓ บันทึกที่สาขาแล้ว', 'שולח…': 'กำลังส่ง…', 'ממתין לאינטרנט': 'รออินเทอร์เน็ต', 'הקישור הוחלף, צריך קישור חדש': 'ลิงก์เปลี่ยนแล้ว ขอลิงก์ใหม่', 'הגיליון לא ענה, ינסה שוב': 'ระบบไม่ตอบ จะลองใหม่',
   'קישור לעובדים': 'ลิงก์สำหรับพนักงาน', 'הקישור לא תקין. בקשו קישור חדש.': 'ลิงก์ไม่ถูกต้อง ขอลิงก์ใหม่', 'השעות שעוד לא נשלחו צריכות אינטרנט לפני החלפת סניף.': 'ต้องมีอินเทอร์เน็ตเพื่อส่งเวลาที่ค้างอยู่ก่อนเปลี่ยนสาขา',
@@ -308,13 +309,12 @@ function render() {
   $('seg').querySelectorAll('button').forEach(b => { b.className = b.dataset.v === view ? 'on' : ''; b.setAttribute('aria-pressed', b.dataset.v === view); });
   renderTable(list, y, m); renderPlan(); renderTask();
 }
-// this worker's schedule: this week and the next one
+// this worker's schedule, as the manager wrote it: this week and the next one
 function renderPlan() {
-  const p = DEMO ? get('hoursPlan', { weeks: {}, by: {} }) : HOURS.plans(), now = HOURS.weekStart(), today = ymd(new Date());
-  $('plan').innerHTML = !who ? '' : [now, HOURS.addDays(now, 7)].map((w, i) => {
-    const row = HOURS.plan(w, p).rows[who]; if (!row || !row.some(Boolean)) return '';
-    const head = row.map((c, k) => { const d = HOURS.addDays(w, k); return `<th scope="col" class="${d === today ? 'today' : ''}">${WD[lang === 'th' ? 'th' : 'he'][k]}<br>${Number(d.slice(8))}/${Number(d.slice(5, 7))}</th>`; }).join('');
-    return `<table><caption>${t(i ? 'הסידור לשבוע הבא' : 'הסידור שלך השבוע')}</caption><tr>${head}</tr><tr>${row.map(c => /-/.test(c) ? `<td><bdi dir="ltr">${esc(c).replace(/&#45;|-/, '<br>')}</bdi></td>` : `<td class="${c === 'חופש' ? 'off' : c === 'חג' ? 'holiday' : 'none'}">${c ? t(c) : '–'}</td>`).join('')}</tr></table>`;
+  const p = DEMO ? get('hoursPlan', { weeks: {}, by: {} }) : HOURS.plans(), now = HOURS.weekStart(), today = ymd(new Date()), mins = c => { const [a, b] = c.split('-'); return worked({ kind: 'work', date: '2026-01-04', in: a, out: b }); };
+  $('plan').innerHTML = !who ? `<p class="note">${bi('קודם בוחרים שם.')}</p>` : [now, HOURS.addDays(now, 7)].map((w, i) => {
+    const row = HOURS.plan(w, p).rows[who], head = `<h3>${bi(i ? 'השבוע הבא' : 'השבוע הזה')}</h3>`; if (!row || !row.some(Boolean)) return head + `<p class="note">${bi('המנהל עוד לא כתב סידור לשבוע הזה.')}</p>`;
+    return head + `<table><tbody>${row.map((c, k) => { const d = HOURS.addDays(w, k), work = /-/.test(c); return `<tr class="${d === today ? 'today' : ''}"><th scope="row">${day(d)}${d === today ? `<small>${t('היום')}</small>` : ''}</th><td class="${work ? '' : c === 'חופש' ? 'off' : c === 'חג' ? 'holiday' : 'none'}">${work ? `<bdi dir="ltr">${esc(c.replace('-', '–'))}</bdi>` : t(c || 'לא עובדים')}</td><td class="m">${work ? dur(mins(c)) : ''}</td></tr>`; }).join('')}</tbody><tfoot><tr><th scope="row" colspan="2">${t('סה״כ שעות אחרי הפסקה')}</th><td class="m">${dur(row.reduce((a, c) => a + (/-/.test(c) ? mins(c) : 0), 0))}</td></tr></tfoot></table>`;
   }).join('');
 }
 // ---------- the month as a table: a row for every day, the hours split by rate ----------
@@ -503,7 +503,7 @@ const amount = (q, u) => q + ' ' + t(u === 'kg' ? 'ק״ג' : 'ארגזים'), pa
 const jobName = e => { const p = two(e.p), a = two(e.a), y = [p[1] || p[0], a[1] || a[0]].join(', '); return `<span>${esc(p[0])}, ${esc(a[0])}</span>` + (p[1] || a[1] ? `<small class="bi" dir="auto">${esc(y)}</small>` : ''); };
 const jobs = () => (get('hoursTasks', []) || []).filter(e => e.w === who);
 function renderTask() {
-  const on = mode === 'task', r = who && runOf(); $('clockView').hidden = on; $('taskView').hidden = !on;
+  const on = mode === 'task', r = who && runOf(); $('clockView').hidden = mode !== 'clock'; $('plan').hidden = mode !== 'plan'; $('taskView').hidden = !on;
   $('mode').querySelectorAll('button').forEach(b => { b.className = b.dataset.m === mode ? 'on' : ''; b.setAttribute('aria-pressed', b.dataset.m === mode); });
   clearInterval(tick); if (!on) return;
   const known = get('hoursTaskNames', {}) || {}, chips = (id, base, more, v, other) => {
@@ -522,10 +522,15 @@ function renderTask() {
   $('tLast').innerHTML = l.length ? `<h3>${bi('הזמנים האחרונים שלך')}</h3>` + l.map(e => `<div class="job"><b>${jobName(e)}<small>${Number(e.date.slice(8))}/${Number(e.date.slice(5, 7))} ${e.at}, ${amount(e.q, e.u)}</small></b><span>${HOURS.clockText(e.s)}<small>${paceText([e])}</small></span></div>`).join('') : '';
 }
 const say = (x, good) => { $('tMsg').textContent = x; $('tMsg').className = good ? 'good' : 'note'; };
-function setMode(m) { mode = m; say(''); renderTask(); if (m === 'task') window.scrollTo(0, 0); }
-$('mode').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.m === mode) return; if (b.dataset.m === 'task') { window.history.pushState({ task: 1 }, ''); setMode('task'); } else if (window.history.state && window.history.state.task) window.history.back(); else setMode('clock'); };
-addEventListener('popstate', () => setMode(window.history.state && window.history.state.task ? 'task' : 'clock'));
-if (window.history.state && window.history.state.task) mode = 'task'; // the page was reloaded there
+function setMode(m) { mode = m; say(''); renderTask(); if (m !== 'clock') window.scrollTo(0, 0); }
+const modeIn = () => { const m = window.history.state && window.history.state.mode; return m === 'task' || m === 'plan' ? m : 'clock'; };
+$('mode').onclick = e => { // Back returns to the clock
+  const b = e.target.closest('button'), m = b && b.dataset.m; if (!b || m === mode) return;
+  if (m === 'clock') { if (modeIn() !== 'clock') window.history.back(); else setMode('clock'); return; }
+  window.history[modeIn() === 'clock' ? 'pushState' : 'replaceState']({ mode: m }, ''); setMode(m);
+};
+addEventListener('popstate', () => setMode(modeIn()));
+mode = modeIn(); // the page was reloaded there
 const choose = (k, v) => { pickT[k] = v; keep('hoursTaskPick', pickT); renderTask(); };
 $('tP').onclick = $('tA').onclick = e => { const b = e.target.closest('button'); if (b) choose(b.parentNode.id === 'tP' ? 'p' : 'a', b.dataset.n); };
 $('tU').onclick = e => { const b = e.target.closest('button'); if (b) choose('u', b.dataset.u); };
