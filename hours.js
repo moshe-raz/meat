@@ -17,7 +17,7 @@ const HOURS = (() => {
     mine.forEach(e => { if (e.kind === 'work') by[e.date] = (by[e.date] || 0) + worked(e); });
     const s = { m: 0, r100: 0, r125: 0, r150: 0, pay: 0, days: Object.keys(by).length, off: n('off'), holiday: n('holiday'), unpaid: mine.reduce((a, e) => a + (e.unpaid ? worked(e) : 0), 0) };
     Object.values(by).forEach(m => { const r = rates(m); s.m += m; for (const k in r) s[k] += r[k]; });
-    s.free = (s.off + s.holiday) * PAID_DAY; s.r100 += s.free; s.pay += s.free;
+    s.free = (s.off + s.holiday) * PAID_DAY; s.r100 += s.free; s.pay += s.free; s.total = s.m + s.free;
     return s;
   }
   // an open shift counts up to this moment

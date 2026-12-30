@@ -335,7 +335,7 @@ function renderTable(list, y, m) {
   const kinds = [['r100', '100%'], ['r125', '125%'], ['r150', '150%'], ['none', t('לא עבד')], ['off', t('יום חופש')], ['holiday', t('יום חג')], ['unpaid', t('לא שולם')]];
   $('tbl').innerHTML = `<div class="key">${kinds.map(k => `<span class="${k[0]}">${k[1]}</span>`).join('')}</div><table><thead><tr><th scope="col">${t('יום')}</th><th scope="col">${t('כניסה ויציאה')}</th><th scope="col">${t('שעות')}</th><th scope="col">100%</th><th scope="col">125%</th><th scope="col">150%</th></tr></thead><tbody>${rows}</tbody>
     <tfoot><tr><th scope="row" colspan="2">${t('סה״כ')}</th><td>${dur(sum.m + sum.free)}</td><td>${dur(sum.r100)}</td><td>${dur(sum.r125)}</td><td>${dur(sum.r150)}</td></tr></tfoot></table>
-    <p class="pay">${t('שעות לתשלום, אחרי התוספות: {0}', dur(Math.round(sum.pay)))}</p><p class="note">${t('השעות הן אחרי ההפסקה. לחיצה על יום פותחת אותו.')}</p>`;
+    ${personal() || (!isLinked() && who === me) ? `<p class="pay">${t('שעות לתשלום, אחרי התוספות: {0}', dur(Math.round(sum.pay)))}</p>` : ''}<p class="note">${t('השעות הן אחרי ההפסקה. לחיצה על יום פותחת אותו.')}</p>`;
 }
 const setView = v => { view = v; try { localStorage.setItem(P + 'hoursView', v); } catch (e) {} render(); };
 $('seg').onclick = e => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); };
