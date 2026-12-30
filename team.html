@@ -98,7 +98,7 @@ function renderHours() {
   $('box').innerHTML = `<table id="hrs"><thead><tr><th scope="col">עובד</th><th scope="col">ימים</th><th scope="col">100%</th><th scope="col">125%</th><th scope="col">150%</th><th scope="col">לתשלום</th></tr></thead><tbody>${rows.map(({ w, s }) => `<tr><th scope="row"><button type="button" data-w="${esc(w)}">${esc(w)}</button></th><td>${s.days || ''}</td><td>${z(s.r100)}</td><td class="${s.r125 ? 'r125' : ''}">${z(s.r125)}</td><td class="${s.r150 ? 'r150' : ''}">${z(s.r150)}</td><td class="pay">${dur(Math.round(s.pay))}</td></tr>`).join('')}</tbody>
     <tfoot><tr><th scope="row">סה״כ</th><td>${sum('days')}</td><td>${dur(sum('r100'))}</td><td>${dur(sum('r125'))}</td><td>${dur(sum('r150'))}</td><td>${dur(Math.round(sum('pay')))}</td></tr></tfoot></table>`
     + rows.filter(r => r.s.off || r.s.holiday || r.s.unpaid).map(({ w, s }) => `<p class="more"><b>${esc(w)}:</b> ${[s.off && `חופש ${s.off}`, s.holiday && `חג ${s.holiday}`].filter(Boolean).join(', ')}${s.unpaid ? ` <span class="owed">לא שולם ${dur(s.unpaid)}</span>` : ''}</p>`).join('')
-    + '<p class="note">"לתשלום" הוא אחרי הפסקות ותוספות, וכולל 8 שעות לכל יום חופש וחג. לחיצה על שם פותחת את החודש המלא של העובד.</p><div class="acts"><button class="btn main" type="button" data-act="hours">שליחה בוואטסאפ</button></div>';
+    + '<p class="note">"לתשלום" הוא אחרי הפסקות ותוספות, וכולל 8 שעות לכל יום חופש וחג. לחיצה על שם פותחת את החודש המלא של העובד.</p><div class="acts"><button class="btn main" type="button" data-act="hours">שליחה בוואטסאפ</button><button class="btn" type="button" data-act="excel">הורדת אקסל</button></div>';
 }
 function planRows() { const d = data(), p = HOURS.plan(week, plans()), out = {}; d.workers.concat(Object.keys(p.rows).filter(w => w !== HOURS.QUOTA && !d.workers.includes(w) && p.rows[w].some(Boolean))).forEach(w => { out[w] = (p.rows[w] || []).slice(0, 7); while (out[w].length < 7) out[w].push(''); }); return { rows: out, from: p.from, by: p.by, quota: (p.rows[HOURS.QUOTA] || [])[0] || '' }; }
 const planned = rows => Object.values(rows).reduce((a, r) => a + r.reduce((b, c) => b + cellMins(c), 0), 0);
@@ -160,10 +160,73 @@ $('prev').onclick = () => shift(-1); $('next').onclick = () => shift(1);
 $('box').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.act === 'quota') { const q = planRows().quota; $('qN').value = Number(q) ? q : ''; $('qE').textContent = ''; $('qDlg').showModal(); return; }
+  if (b.dataset.act === 'excel') { excel(b); return; }
   if (b.dataset.act) { send(b.dataset.act); return; }
   if (view === 'plan') { openCell(b.dataset.w, Number(b.dataset.i)); return; }
   put('hoursWho', b.dataset.w); location.href = 'hours.html' + Q + (month !== ymd(new Date()).slice(0, 7) ? (Q ? '&' : '?') + 'month=' + month : '');
 };
+// ---------- the month as a coloured Excel file: a summary, and a sheet for every worker ----------
+function loadExcel() {
+  return window.ExcelJS ? Promise.resolve() : new Promise((ok, no) => {
+    const x = document.createElement('script'); x.src = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'; x.integrity = 'sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz'; x.crossOrigin = 'anonymous';
+    x.onload = ok; x.onerror = () => { x.remove(); no(new Error('load')); }; document.head.appendChild(x);
+  });
+}
+async function excel(btn) {
+  btn.disabled = true; btn.textContent = 'מכין קובץ…';
+  try {
+    try { await loadExcel(); } catch (e) { alert('כדי להכין אקסל צריך אינטרנט. נסו שוב כשיש חיבור.'); return; }
+    const buf = await workbook().xlsx.writeBuffer(), a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); a.download = 'שעות_' + month + '.xlsx';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  } catch (e) { console.error(e); alert('הכנת הקובץ נכשלה. נסו שוב.'); }
+  finally { btn.disabled = false; btn.textContent = 'הורדת אקסל'; }
+}
+function workbook() {
+  const d = data(), [y, m] = month.split('-').map(Number), title = new Date(y, m - 1, 1).toLocaleDateString('he-IL', { month: 'long', year: 'numeric' }), today = ymd(new Date()), branch = DEMO ? '' : (HOURS.link() || {}).b || (get('branchInfo', {}) || {}).name || '';
+  const names = d.workers.concat([...new Set(d.list.filter(e => e.date.startsWith(month) && !d.workers.includes(e.w)).map(e => e.w))]);
+  const wb = new ExcelJS.Workbook(), T = '[h]:mm', C = { r125: 'FFFFB74D', r150: 'FFE0392B', none: 'FFDCCDF3', off: 'FFB9D8FB', holiday: 'FFFFE873', unpaid: 'FFF9C2BD', head: 'FF5F1520', total: 'FFECECEF' };
+  const line = { style: 'thin', color: { argb: 'FFBDBDC4' } }, box = { top: line, bottom: line, left: line, right: line }, fill = c => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: c } });
+  const v = n => n / 1440, sheet = n => wb.addWorksheet(n, { views: [{ rightToLeft: true, state: 'frozen', ySplit: 3, showGridLines: false }], pageSetup: { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1 } });
+  const paint = (row, n) => { for (let i = 1; i <= n; i++) { const c = row.getCell(i); c.border = box; c.alignment = { horizontal: 'center', vertical: 'middle' }; c.font = { name: 'Arial', size: 11 }; } };
+  const top = (ws, text, heads, widths) => {
+    ws.columns = widths.map(width => ({ width })); ws.mergeCells(1, 1, 1, heads.length); const c = ws.getCell(1, 1); c.value = text; c.font = { name: 'Arial', size: 16, bold: true, color: { argb: C.head } }; c.alignment = { horizontal: 'right', vertical: 'middle' }; ws.getRow(1).height = 28;
+    const h = ws.getRow(3); heads.forEach((t, i) => { h.getCell(i + 1).value = t; }); paint(h, heads.length); h.height = 24; h.eachCell(x => { x.fill = fill(C.head); x.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FFFFFFFF' } }; });
+  };
+  const used = new Set(['סיכום', 'history']), tab = n => { const base = n.replace(/[\[\]:*?\/\\]/g, ' ').slice(0, 27).replace(/^[' ]+|[' ]+$/g, '') || 'עובד'; let t = base, i = 2; while (used.has(t.toLowerCase())) t = base + ' ' + i++; used.add(t.toLowerCase()); return t; };
+  const sum = sheet('סיכום'), SH = ['עובד', 'ימי עבודה', 'חופש', 'חג', '100%', '125%', '150%', 'לתשלום', 'לא שולם', 'הערות'];
+  top(sum, `שעות עובדים, ${title}${branch ? ', ' + branch : ''}`, SH, [20, 11, 9, 9, 11, 11, 11, 13, 11, 26]);
+  const first = 4;
+  names.forEach((w, k) => {
+    const s = HOURS.month(d.list, w, month), name = tab(w), ws = sheet(name), all = d.list.filter(e => e.w === w), start = all.map(e => e.date).sort()[0] || '9';
+    top(ws, `${w}, ${title}`, ['תאריך', 'יום', 'כניסה', 'יציאה', 'הפסקה', 'שעות', '100%', '125%', '150%', 'הערה'], [12, 9, 13, 13, 10, 10, 10, 10, 10, 22]);
+    const last = new Date(y, m, 0).getDate(); let missing = 0;
+    for (let i = 1; i <= last; i++) {
+      const date = month + '-' + p2(i), es = all.filter(e => e.date === date).sort((a, b) => (a.in || '').localeCompare(b.in || '')), work = es.filter(e => e.kind === 'work'), free = !work.length && es.length;
+      const mm = free ? HOURS.PAID_DAY : work.reduce((a, e) => a + HOURS.worked(e), 0), r = HOURS.rates(mm), rest = work.reduce((a, e) => a + (e.out ? HOURS.brk(e) : 0), 0), open = work.some(e => !e.out), row = ws.getRow(3 + i);
+      const st = work.some(e => e.unpaid) ? 'unpaid' : work.length ? '' : free ? es[0].kind : date < today && date >= start ? 'none' : ''; if (open) missing++;
+      const note = [{ unpaid: 'לא שולם', off: 'חופש, 8 שעות בתשלום', holiday: 'חג, 8 שעות בתשלום', none: 'לא עבד' }[st], open && 'חסרה יציאה'].filter(Boolean).join(', ');
+      row.values = [new Date(Date.UTC(y, m - 1, i)), WD[new Date(y, m - 1, i).getDay()], work.map(e => e.in).join(' / '), work.map(e => e.out || '?').join(' / '), rest ? v(rest) : null, mm ? v(mm) : null, r.r100 ? v(r.r100) : null, r.r125 ? v(r.r125) : null, r.r150 ? v(r.r150) : null, note];
+      paint(row, 10); row.getCell(1).numFmt = 'dd/mm/yyyy'; for (let c = 5; c <= 9; c++) row.getCell(c).numFmt = T;
+      if (st) [1, 2, 3, 4, 5, 6, 10].forEach(c => { row.getCell(c).fill = fill(C[st]); });
+      if (r.r125) row.getCell(8).fill = fill(C.r125);
+      if (r.r150) { row.getCell(9).fill = fill(C.r150); row.getCell(9).font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FFFFFFFF' } }; }
+    }
+    const end = 3 + last, tot = ws.getRow(end + 1); tot.getCell(1).value = 'סה״כ';
+    [['F', s.m + s.free], ['G', s.r100], ['H', s.r125], ['I', s.r150]].forEach(([c, n]) => { tot.getCell(c).value = { formula: `SUM(${c}4:${c}${end})`, result: v(n) }; });
+    const pay = ws.getRow(end + 2); pay.getCell(1).value = 'לתשלום, אחרי התוספות'; pay.getCell(6).value = { formula: `G${end + 1}+H${end + 1}*1.25+I${end + 1}*1.5`, result: v(s.pay) };
+    [tot, pay].forEach(x => { paint(x, 10); x.height = 22; for (let c = 1; c <= 10; c++) { x.getCell(c).fill = fill(C.total); x.getCell(c).font = { name: 'Arial', size: 12, bold: true }; if (c > 4 && c < 10) x.getCell(c).numFmt = T; } ws.mergeCells(x.number, 1, x.number, 5); });
+    const ref = `'${name.replace(/'/g, "''")}'!`, sr = sum.getRow(first + k);
+    sr.values = [w, s.days, s.off, s.holiday, { formula: `${ref}G${end + 1}`, result: v(s.r100) }, { formula: `${ref}H${end + 1}`, result: v(s.r125) }, { formula: `${ref}I${end + 1}`, result: v(s.r150) }, { formula: `${ref}F${end + 2}`, result: v(s.pay) }, s.unpaid ? v(s.unpaid) : null, missing ? missing === 1 ? 'חסרה יציאה ביום אחד' : `חסרה יציאה ב־${missing} ימים` : ''];
+    paint(sr, 10); sr.height = 21; for (let c = 5; c <= 9; c++) sr.getCell(c).numFmt = T; sr.getCell(1).alignment = { horizontal: 'right', vertical: 'middle' }; sr.getCell(1).font = sr.getCell(8).font = { name: 'Arial', size: 12, bold: true };
+    if (s.r125) sr.getCell(6).fill = fill(C.r125); if (s.r150) { sr.getCell(7).fill = fill(C.r150); sr.getCell(7).font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FFFFFFFF' } }; } if (s.unpaid) sr.getCell(9).fill = fill(C.unpaid);
+  });
+  const all = names.map(w => HOURS.month(d.list, w, month)), tr = sum.getRow(first + names.length), n = first + names.length - 1; tr.getCell(1).value = 'סה״כ';
+  [['B', 'days'], ['C', 'off'], ['D', 'holiday'], ['E', 'r100'], ['F', 'r125'], ['G', 'r150'], ['H', 'pay'], ['I', 'unpaid']].forEach(([c, k], i) => { const x = all.reduce((a, s) => a + s[k], 0); tr.getCell(c).value = { formula: `SUM(${c}${first}:${c}${n})`, result: i > 2 ? v(x) : x }; });
+  paint(tr, 10); tr.height = 23; for (let c = 1; c <= 10; c++) { tr.getCell(c).fill = fill(C.total); tr.getCell(c).font = { name: 'Arial', size: 12, bold: true }; if (c > 4 && c < 10) tr.getCell(c).numFmt = T; }
+  const nr = sum.getRow(n + 3); nr.getCell(1).value = 'השעות אחרי הפסקה. "לתשלום" כולל את התוספות ו־8 שעות לכל יום חופש וחג.'; nr.getCell(1).font = { name: 'Arial', size: 10, color: { argb: 'FF564C4F' } }; sum.mergeCells(n + 3, 1, n + 3, 10); nr.getCell(1).alignment = { horizontal: 'right' };
+  return wb;
+}
 function send(what) {
   let x;
   if (what === 'hours') { const d = data(); x = [`*שעות עובדים, ${$('title').textContent}*`, ...[...new Set(d.workers.concat(d.list.filter(e => e.date.startsWith(month)).map(e => e.w)))].map(w => { const s = HOURS.month(d.list, w, month); return `${w}: ${dur(Math.round(s.pay))} לתשלום (100%: ${dur(s.r100)}, 125%: ${dur(s.r125)}, 150%: ${dur(s.r150)})`; })]; }
