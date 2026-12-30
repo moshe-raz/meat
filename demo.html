@@ -995,6 +995,7 @@ body:not(.mgr-mode) #meatSelect, body:not(.mgr-mode) #typeSelect { display: none
 #page-weigh #addBtn { background: var(--k) !important; min-height: 62px; font-size: 20px; width: 100%; }
 .section.prep > div:first-child { background-color: #e3f4e8; color: var(--t-prep-c); } .prep .total { color: var(--t-prep-c); }
 .section.close > div:first-child { background-color: #fdeee2; color: var(--t-close-c); } .close .total { color: var(--t-close-c); }
+.t-team { --c: #1f5aa8; --s: #e6eefa; text-decoration: none; }
 .t-hours { --c: #0f6f69; --s: #e2f3f1; text-decoration: none; }
 .t-prod { --c: #8a6200; --s: #fff6dc; text-decoration: none; } .t-prod.good { --c: #1b6b34; --s: #e3f4e8; } .t-prod.bad { --c: #b3261e; --s: #fdecea; }
 .tile.t-prod.good small { color: #1b6b34; font-weight: 600; } .tile.t-prod.bad small { color: #b3261e; font-weight: 600; }
@@ -1214,6 +1215,7 @@ var demoLS = (function () {
     <button type="button" class="tile t-sp " onclick="window.scrollTo(0,0);showPage(mgrMode ? 'mgrsp' : 'sp')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h6v12H9zM2.5 13H9v8H2.5zM15 15h6.5v6H15zM12 2.5l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z"/></svg><b>מיוחדים</b><small>דירוג הסניפים</small></button>
     <button type="button" class="tile t-mine entry-only" onclick="window.scrollTo(0,0);setWeighMode(true);showPage('weigh')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5M8 11l2 2 4-4"/></svg><b>הכנתי מול נמכר</b><small>בדיקה פרטית, לא שקילה</small></button>
     <a class="tile t-hours entry-only" href="hours.html?demo=1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><b>שעון גורמה</b><small id="homeHours">כניסה ויציאה</small></a>
+    <a class="tile t-team entry-only" href="team.html?demo=1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18.500 14.500c2 .9 3 2.900 3 5.500"/></svg><b>עובדים</b><small>שעות וסידור שבועי</small></a>
     <a class="tile t-prod entry-only" id="prodTile" href="productivity.html?demo=1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 20v-9M12 20V5M17 20v-6"/></svg><b>פריון</b><small id="homeProd">שעות לטון, יעד וגרף</small></a>
     <a class="tile t-muse" href="https://muse.ai" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-4 4v-4H4zM8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></svg><b>שאל את Muse</b><small>נפתח באתר של Muse</small></a>
     <button type="button" class="tile t-set entry-only" onclick="window.scrollTo(0,0);showPage('settings')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><b>הגדרות</b><small>סניף, פחת ומחיקה</small></button>

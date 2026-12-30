@@ -10,6 +10,16 @@ const HOURS = (() => {
   const worked = e => { if (e.kind !== 'work' || !e.out) return 0; const [s, t] = span(e); return Math.max(0, t - s - brk(e)); };
   // one day's minutes by rate: 8 hours at 100%, the next 2 at 125%, the next 2 at 150%, and after 12 hours 125% again
   const rates = m => { const part = (a, b) => Math.max(0, Math.min(m, b) - a), r = { r100: part(0, 480), r125: part(480, 600) + part(720, Infinity), r150: part(600, 720) }; r.pay = r.r100 + r.r125 * 1.25 + r.r150 * 1.5; return r; };
+  // one worker's month. A day off and a holiday are paid as 8 hours; overtime is counted per day
+  const PAID_DAY = 480;
+  function month(list, w, mon) {
+    const mine = list.filter(e => e.w === w && e.date.startsWith(mon)), n = k => mine.filter(e => e.kind === k).length, by = {};
+    mine.forEach(e => { if (e.kind === 'work') by[e.date] = (by[e.date] || 0) + worked(e); });
+    const s = { m: 0, r100: 0, r125: 0, r150: 0, pay: 0, days: Object.keys(by).length, off: n('off'), holiday: n('holiday'), unpaid: mine.reduce((a, e) => a + (e.unpaid ? worked(e) : 0), 0) };
+    Object.values(by).forEach(m => { const r = rates(m); s.m += m; for (const k in r) s[k] += r[k]; });
+    s.free = (s.off + s.holiday) * PAID_DAY; s.r100 += s.free; s.pay += s.free;
+    return s;
+  }
   // an open shift counts up to this moment
   const live = (e, now) => active(e, now) ? (m => m - autoBreak(m))(Math.max(0, Math.floor(((now || Date.now()) - new Date(e.date + 'T' + e.in)) / 60000))) : worked(e);
   // sold on one day: the full sales report if that day is in it, otherwise only the "sold" weighings
@@ -55,6 +65,18 @@ const HOURS = (() => {
   const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
   const link = () => get('hoursLink', null), waiting = () => get('hoursQueue', []);
   const queue = ops => { const l = link(); if (l && l.b) set('hoursQueue', waiting().concat(ops.map(o => ({ ...o, b: l.b, o: Date.now().toString(36) + Math.random().toString(36).slice(2) })))); };
+  // ---------- the weekly schedule ----------
+  // hoursPlan = { weeks: { sunday: { worker: [7 cells] } }, by: { sunday: who } }; a cell is '07:00-15:30', 'חופש', 'חג' or ''.
+  // A week that was not written yet continues the last one before it.
+  const plans = () => { const p = get('hoursPlan', null) || {}; return { weeks: p.weeks || {}, by: p.by || {} }; };
+  function plan(week, all) {
+    const p = all || plans(), old = Object.keys(p.weeks).filter(w => w <= week).sort().reverse(), from = old[0] || '', rows = {};
+    // a day off or a holiday belongs to its own week only: later weeks go back to the usual hours of that day
+    const usual = (w, i) => { for (const k of old) { const c = (p.weeks[k][w] || [])[i] || ''; if (c !== 'חופש' && c !== 'חג') return c; } return ''; };
+    Object.keys(from ? p.weeks[from] : {}).forEach(w => { rows[w] = p.weeks[from][w].map((c, i) => from === week ? c : usual(w, i)); });
+    return { from, rows, by: p.by[from] || '' };
+  }
+  const planOps = (week, rows) => Object.keys(rows).map(w => ({ op: 'plan', week, w, d: rows[w] }));
   let run = null;
   const sync = () => run || (run = pull().catch(() => ({ ok: false, error: 'offline' })).finally(() => { run = null; }));
   async function pull() {
@@ -66,13 +88,19 @@ const HOURS = (() => {
       if (!d.ok) return d;
       const sent = new Set(ops.map(o => o.o)), left = waiting().filter(o => !sent.has(o.o)); set('hoursQueue', left);
       const now = link(); if (!now || (now.b || '') !== (l.b || '')) continue; // the branch was changed meanwhile
+      if (l.b && !d.plans) set('hoursPlanUp', false); // the sheet's script doesn't know schedules yet: they stay on this phone
+      else if (l.b && !get('hoursPlanUp', false)) { // it does now: send what was written here before
+        set('hoursPlanUp', true); const p = plans(), ops = Object.keys(p.weeks).filter(w => !d.plans[w]).flatMap(w => planOps(w, p.weeks[w]));
+        if (ops.length) { queue(ops); continue; }
+      }
       if (l.b && !left.length) {
         const old = get('hoursData', null) || {};
         const next = { workers: d.workers, list: (old.list || []).filter(e => e.date < d.since).concat(d.list), guests: d.guests };
         if (!set('hoursData', next)) return { ok: false, error: 'full' };
+        if (d.plans) set('hoursPlan', { weeks: d.plans, by: d.planBy || {} });
       }
       if (!left.length) return d;
     }
   }
-  return { span, stale, active, brk, rates, worked, live, days, week, weekStart, addDays, link, waiting, queue, sync, set };
+  return { PAID_DAY, month, plans, plan, planOps, span, stale, active, brk, rates, worked, live, days, week, weekStart, addDays, link, waiting, queue, sync, set };
 })();
