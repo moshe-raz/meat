@@ -5,6 +5,8 @@
 <script>
 // a worker who has the app and his own clock code: no manager's screens
 try { if ((JSON.parse(localStorage.getItem('hoursLink') || '{}') || {}).wk) document.documentElement.classList.add('own-clock'); } catch (e) {}
+// a worker who only weighs and counts stock: no sales and no manager's screens
+try { if ((JSON.parse(localStorage.getItem('branchInfo') || '{}') || {}).role === 'stock') document.documentElement.classList.add('stock-only'); } catch (e) {}
 // a worker's own phone (it got the clock link and was never set up as a branch or manager phone) opens only the clock
 try {
   if (localStorage.getItem('hoursLink') && !(JSON.parse(localStorage.getItem('branchInfo') || '{}') || {}).name && localStorage.getItem('appMode') !== 'manager' && !/#join=/.test(location.hash) && !/[?&]setup/.test(location.search)) location.replace('hours.html');
@@ -499,6 +501,9 @@ body:not(.mgr-mode) #mgrJoin, body.mgr-ro #mgrJoin { display: none !important; }
 #page-sales .srow .n small, .sp-sub, .sp-note, .sp-row .sub, .sp-mine .sub, .sp-h small, .sp-champ .v, .sp-champ .prod, #slSdesc, .sl-total .meta { font-size: 14px; } .sp-mine .t { font-size: 16px; }
 #page-sales button:focus-visible, .sp-seg button:focus-visible { outline: 3px solid var(--brass, #e6bd62); outline-offset: 2px; }
 
+.stock-only :is(.t-sales, .t-fish, .t-sp, .t-mine, .t-team, .t-prod, .t-muse, .join-add, .join-hint) { display: none !important; }
+.stock-only .t-hours { grid-column: 1 / -1; }
+.join-hint { font-size: 13.5px; line-height: 1.5; margin-top: 6px; color: #3d5a45; }
 .own-clock .t-team, .own-clock .t-prod { display: none !important; }
 .tile.t-order { --c: #00695c; --s: #e0f2f1; }
 .oc-l { display: block; font-size: 13.5px; font-weight: 700; margin: 10px 0 4px; text-align: right; }
@@ -1182,7 +1187,7 @@ body:not(.mgr-mode) #meatSelect, body:not(.mgr-mode) #typeSelect { display: none
   <label class="br-row">שם מנהל המחלקה<input type="text" id="brManager" autocomplete="off"></label>
   <label class="br-row">שם מנהל האזור<input type="text" id="brArea" autocomplete="off"></label>
   <label class="br-row">השם שלך<input type="text" id="brWorker" autocomplete="off" placeholder="מי רושם בטלפון הזה"></label>
-  <div id="brJoined" class="join-ok" hidden><span id="brJoinedTxt">✓ מחובר לגיליון בקישור של הסניף</span><button type="button" class="join-add" onclick="branchJoinLink()">📱 הוספת טלפון לסניף</button></div>
+  <div id="brJoined" class="join-ok" hidden><span id="brJoinedTxt">✓ מחובר לגיליון בקישור של הסניף</span><button type="button" class="join-add" onclick="branchJoinLink()">📱 הוספת טלפון לשקילות ומלאי</button><div class="join-hint" id="joinHint">לעובד שצריך רק שעון: "עובדים" ← "עובד חדש"</div></div>
   <div id="brConnRows">
   <div style="font-size:13px;color:#555;margin-top:12px">חיבור לגיליון של החברה: מדביקים את הקישור שקיבלתם ממנהל המחלקה או ממנהל האזור (אפשר להשאיר ריק ולעבוד רק בטלפון)</div>
   <label class="br-row">קישור חיבור<input type="url" id="brJoin" autocomplete="off" dir="ltr" placeholder="מדביקים כאן את הקישור שקיבלתם"></label>
@@ -1638,6 +1643,7 @@ function renderMeatTiles() {
   }).join('');
 }
 function showPage(page) {
+  if (['sales', 'fish', 'sp'].includes(page) && document.documentElement.classList.contains('stock-only')) page = 'home';
   document.body.classList.toggle('on-home', page === 'home');
   document.querySelector('h1').textContent = pageTitle(page);
   if (page === 'home') renderHome();
@@ -3171,6 +3177,11 @@ function openBranch(first, focusWorker) {
   document.getElementById('brJoin').value = '';
   document.getElementById('brJoined').hidden = !(branch.url && (branch.bkey || branch.key)); // a connected phone can add the branch's other phones
   document.getElementById('brJoinedTxt').textContent = branch.bkey ? '✓ מחובר לגיליון בקישור של הסניף' : '✓ מחובר לגיליון של החברה';
+  { // with the clock connected, everybody is added in one place, and the access of each is chosen there
+    let k = null; try { k = (JSON.parse(localStorage.getItem('hoursLink') || '{}') || {}).k; } catch (e) {}
+    const b = document.querySelector('#brJoined .join-add'); b.textContent = k ? '👥 הוספת עובד או מנהל' : '📱 הוספת טלפון לשקילות ומלאי'; b.onclick = k ? () => { location.href = 'hours.html?open=codes'; } : () => branchJoinLink();
+    document.getElementById('joinHint').hidden = !!k;
+  }
   document.getElementById('brConnRows').hidden = !!(branch.url && branch.bkey);
   document.getElementById('brName').readOnly = !!branch.bkey; // the link decides the branch
   document.getElementById('brWorker').value = worker;
@@ -3196,7 +3207,8 @@ function parseJoin(text) {
     const u = cleanUrl(o.u), k = cleanKey(o.k), n = cleanName(o.n);
     if (!/^https:\/\/script\.google\.com\//.test(u) || k.length < 12 || !n) return null;
     if (/demo\.html/.test(text) || /\/macros\/s\/demo\//.test(u) || /^demo/i.test(k)) return null; // a link made in the demo connects to nothing
-    return { url: u, bkey: k, name: n, manager: String(o.m || '').slice(0, 60), area: String(o.a || '').slice(0, 60) };
+    return { url: u, bkey: k, name: n, manager: String(o.m || '').slice(0, 60), area: String(o.a || '').slice(0, 60), role: o.r === 'stock' ? 'stock' : '', worker: cleanName(o.w).slice(0, 40),
+      clock: o.c && /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(o.c.u) && /^\w{30,}$/.test(o.c.wk || o.c.k) ? { u: o.c.u, [o.c.wk ? 'wk' : 'k']: o.c.wk || o.c.k, b: cleanName(o.c.b).slice(0, 40) } : null };
   } catch (e) { return null; }
 }
 async function checkJoinHash() {
@@ -3205,11 +3217,29 @@ async function checkJoinHash() {
   try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) { try { location.hash = ''; } catch (e2) {} } // the code is not left in the address bar
   if (!j) { alert('הקישור לא תקין · בקשו קישור חדש'); return; }
   if (mgrMode) { alert('הקישור הוא לטלפון של הסניף. כדי להשתמש בו, צאו קודם ממצב מנהל אזור.'); return; }
+  let clock = null; try { clock = JSON.parse(localStorage.getItem('hoursLink') || 'null'); } catch (e) {}
+  if (j.role && clock && clock.k) { alert('הטלפון הזה הוא של המנהל. הקישור הזה מיועד לטלפון של ' + (j.worker || 'העובד') + '.'); return; }
+  if ((j.role || j.clock) && branch.bkey === j.bkey && branch.url === j.url) { // already in the branch: only the access changes
+    if ((branch.role || '') !== j.role && !await ask({ title: 'לשנות את הגישה בטלפון הזה?', text: j.role ? 'הטלפון יהיה של ' + (j.worker || 'עובד') + ', עם שקילות, מלאי והשעון שלו בלבד.' : 'הטלפון יקבל גישה של מנהל, כולל השעות של כל העובדים.', ok: 'שינוי', cancel: 'ביטול' })) return;
+    applyAccess(j); showOk('✓ הגישה בטלפון עודכנה'); return;
+  }
   if (branch.bkey === j.bkey && branch.url === j.url) { showOk('✓ הטלפון כבר מחובר לסניף ' + j.name); return; }
   const other = branch.name && cleanName(branch.name) !== j.name;
   if (!await ask({ title: 'חיבור לסניף ' + j.name, text: other ? `הטלפון רשום עכשיו לסניף ${branch.name}. מעכשיו הוא יישלח לסניף ${j.name}.` : 'הטלפון יתחבר לגיליון של החברה ויסונכרן עם שאר הטלפונים בסניף.', ok: 'התחברות', cancel: 'ביטול' })) return;
-  applyJoin(j);
+  applyJoin(j); applyAccess(j);
   if (!worker) openBranch(false, true); // only the worker's own name is left to type
+  else if (!document.getElementById('branchPanel').hidden) { returnPage = 'home'; closeBranch(); } // the link brought everything
+}
+// what this phone may see, and its clock, as chosen by the manager who sent the link
+function applyAccess(j) {
+  branch.role = j.role; try { localStorage.setItem('branchInfo', JSON.stringify(branch)); } catch (e) { storageWarn(e); }
+  if (j.worker && (!worker || j.role)) { worker = j.worker; try { localStorage.setItem('workerName', worker); } catch (e) {} renderWorker(); }
+  if (j.clock) try {
+    const old = JSON.parse(localStorage.getItem('hoursLink') || 'null') || {}, same = j.clock.wk && old.wk === j.clock.wk && old.w === j.worker;
+    if (!same) { localStorage.setItem('hoursLink', JSON.stringify(j.clock)); ['hoursData', 'hoursQueue', 'hoursPlan', 'hoursTasks', 'hoursPlanUp', 'hoursTasksUp', 'hoursInvite', 'hoursPins', 'hoursWho'].forEach(k => localStorage.removeItem(k)); }
+  } catch (e) { storageWarn(e); }
+  document.documentElement.classList.toggle('stock-only', j.role === 'stock'); document.documentElement.classList.toggle('own-clock', !!(j.clock && j.clock.wk));
+  if (pageIs('home')) renderHome();
 }
 function applyJoin(j) {
   syncGen++; forcePull = true;

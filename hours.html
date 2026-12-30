@@ -84,6 +84,7 @@ header button { min-height: 44px; color: #fff; font-weight: 600; font-size: 15px
 .job { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); padding: 10px 2px; } .job b { overflow-wrap: anywhere; min-width: 0; } .job span small { white-space: normal; } .seg button { min-width: 0; padding-inline: 4px; } .job small { display: block; color: var(--muted); font-size: 14px; } .job span { text-align: end; font-weight: 700; white-space: nowrap; }
 .bi { display: block; font-weight: 500; font-size: .74em; line-height: 1.35; opacity: .82; } #tMsg, #tdE { white-space: pre-line; } #tWhat .bi { font-size: 16px; } #tWhat b { display: block; margin-top: 2px; } #mode .bi, .chips .bi { font-size: 12.5px; } #taskView h3, #taskView h3 [data-bi] { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; } .bi { text-align: -webkit-match-parent; text-align: match-parent; } #tRun .acts .btn { min-width: 0; padding-inline: 6px; } #tGo, #tStop { line-height: 1.2; } #tGo .bi, #tStop .bi { font-size: 18px; opacity: .95; }
 #tMsg.good { color: var(--in); font-weight: 700; font-size: 17px; }
+.lvl { display: block; width: 100%; text-align: start; border: 2px solid var(--line); border-radius: 14px; background: #fff; padding: 12px 14px; margin-bottom: 9px; font: inherit; color: inherit; } .lvl b { display: block; font-size: 18px; } .lvl span { font-size: 14.5px; color: var(--muted); } .lvl:disabled { opacity: .5; }
 .self { background: var(--soft); border-radius: 16px; padding: 16px; margin: 0 0 12px; font-size: 17px; font-weight: 600; }
 #delWho { border: 0; background: none; color: var(--bad); font: inherit; font-size: 15px; text-decoration: underline; min-height: 44px; padding: 0 4px; overflow-wrap: anywhere; }
 .pay { font-size: 17px; font-weight: 700; margin: 12px 0 4px; }
@@ -139,11 +140,16 @@ header button { min-height: 44px; color: #fff; font-weight: 600; font-size: 15px
   <div class="acts"><button class="btn main" id="fS" type="button">שמירה</button><button class="btn" value="x">ביטול</button><button class="btn del" id="fX" type="button">מחיקה</button></div>
 </form></dialog>
 <dialog id="tDlg"><form method="dialog" novalidate><h2 id="tdT"></h2><label id="tdL">כמה יצא בפועל?<input id="tdQ" inputmode="decimal" maxlength="7" autocomplete="off"></label><p class="err" id="tdE" role="alert"></p><div class="acts"><button class="btn main" id="tdS" type="button">שמירה</button><button class="btn" value="x">המשך המדידה</button><button class="btn del" id="tdX" type="button">מחיקה</button></div></form></dialog>
+<dialog id="lDlg"><form method="dialog"><h2 id="lT"></h2>
+  <button class="lvl" type="button" data-l="clock"><b>שעון בלבד</b><span>כניסה, יציאה, הסידור שלו וסטופר</span></button>
+  <button class="lvl" type="button" data-l="stock"><b>שעון, שקילות ומלאי</b><span>גם שקילת בשר, ספירת מלאי וכמה זמין. בלי מכר ובלי שעות של אחרים</span></button>
+  <button class="lvl" type="button" data-l="boss"><b>מנהל</b><span>הכול: שקילות, מלאי, מכר, שעות של כולם, סידור וקודים</span></button>
+  <p class="err" id="lE" role="alert"></p><div class="acts"><button class="btn" value="x">ביטול</button></div></form></dialog>
 <dialog id="gDlg"><form method="dialog"><h2>אורח ליום אחד</h2><p class="note">מישהו שבא לעזור רק היום. השעות שלו נכנסות לפריון, והוא לא נשאר ברשימת העובדים.</p><label>שם האורח<input id="gN" maxlength="40" autocomplete="off"></label><p class="err" id="gE" role="alert"></p><div class="acts"><button class="btn main" id="gIn" type="button">כניסה עכשיו</button><button class="btn" id="gMan" type="button">הזנת שעות</button><button class="btn" value="x">ביטול</button></div></form></dialog>
 <dialog id="wDlg"><form method="dialog"><h2>עובד חדש</h2><label>שם, בדיוק כמו באפליקציית השקילות<input id="wN" maxlength="40" autocomplete="off"></label><p class="err" id="wE" role="alert"></p><div class="acts"><button class="btn main" id="wS" type="button">הוספה</button><button class="btn" value="x">ביטול</button></div></form></dialog>
 <dialog id="bDlg"><form method="dialog"><h2>באיזה סניף עובדים?</h2><div class="names" id="bList"></div><div id="bNew"><label>שם הסניף<input id="bN" maxlength="40" autocomplete="off"></label><p class="err" id="bE" role="alert"></p></div><div class="acts"><button class="btn main" id="bS" type="button">שמירה</button><button class="btn" value="x">ביטול</button></div></form></dialog>
 <dialog id="nDlg"><form method="dialog"><h2>מה השם שלך?</h2><div class="names" id="nList"></div><div class="acts"><button class="btn" id="nNew" type="button">השם שלי לא מופיע</button><button class="btn" value="x">ביטול</button></div></form></dialog>
-<dialog id="qDlg"><form method="dialog"><h2>קישור לעובדים</h2><p class="note">העובד סורק את הקוד בטלפון שלו, בוחר סניף ושם, ורושם כניסה ויציאה. אין צורך להתחבר לגורמה.</p><div id="qr"></div><p class="note">הקישור אותו דבר לכולם, והקוד אישי. כל עובד רואה רק את השעות שלו, ורק המנהל מתקן שעות.</p><div id="pins"></div><div class="acts"><button class="btn main" id="qW" type="button">שליחה בוואטסאפ</button><button class="btn" id="qC" type="button">העתקה</button><button class="btn" value="x">סגירה</button></div></form></dialog>
+<dialog id="qDlg"><form method="dialog"><h2>קישור לעובדים</h2><p class="note">לוחצים "שליחה" ליד השם ובוחרים: שעון בלבד, גם שקילות ומלאי, או מנהל. הקוד המרובע הוא לשעון בלבד.</p><div id="qr"></div><p class="note">הקישור אותו דבר לכולם, והקוד אישי. כל עובד רואה רק את השעות שלו, ורק המנהל מתקן שעות.</p><div id="pins"></div><div class="acts"><button class="btn main" id="qW" type="button">שליחה בוואטסאפ</button><button class="btn" id="qC" type="button">העתקה</button><button class="btn" value="x">סגירה</button></div></form></dialog>
 <dialog id="pDlg"><form method="dialog" novalidate><h2 id="pT"></h2><label>קוד אישי, 4 ספרות<input id="pN" inputmode="numeric" maxlength="4" autocomplete="off"></label><p class="err" id="pE" role="alert"></p><div class="acts"><button class="btn main" id="pS" type="button">כניסה</button><button class="btn" value="x">ביטול</button></div></form></dialog>
 <script src="hours.js"></script>
 <script>
@@ -294,7 +300,7 @@ function render() {
   // on a worker's own phone only his own name is offered, once he chose it
   const locked = personal() && !!who; $('me').hidden = !locked; $('whoRow').hidden = locked || limited(); $('me').firstElementChild.textContent = who;
   $('delWho').hidden = personal() || !data.workers.includes(who); $('delWho').textContent = t('הסרת {0} מהרשימה', who);
-  $('back').hidden = personal() && !own.name; $('addGuest').hidden = $('team').hidden = personal(); $('local').hidden = isLinked(); $('invite').hidden = !isLinked() || personal();
+  $('back').hidden = personal() && !own.name; $('addGuest').hidden = $('team').hidden = personal() || !!own.role; $('local').hidden = isLinked(); $('invite').hidden = !isLinked() || personal();
   $('who').innerHTML = ((pick ? `<option value="">${t('בחירת שם')}</option>` : '') + data.workers.map(opt).join('') || (gs.length && who ? '' : `<option value="">${t('אין עדיין עובדים')}</option>`)) + (gs.length ? `<optgroup label="${t('אורחים')}">${gs.map(opt).join('')}</optgroup>` : '');
   $('missing').innerHTML = personal() ? '' : data.list.filter(e => e.w !== who && e.kind === 'work' && !e.out && stale(e)).map(e => `<div class="late">${t('חסרה יציאה ל{0}, {1}.', esc(e.w), day(e.date))}<br><button class="btn" type="button" data-id="${esc(e.id)}">${t('השלמת יציאה')}</button></div>`).join('');
   const o = who && openOf(who), old = o && stale(o), b = $('punch');
@@ -479,11 +485,29 @@ async function start() {
 }
 // the link for the workers' phones
 const inviteUrl = () => { const l = HOURS.link(); return location.origin + location.pathname + '#clock=' + encodeURIComponent(JSON.stringify({ u: l.u, wk: get('hoursInvite', '') })); };
+// ---------- what to give each one: only the clock, the clock with weighing and stock, or everything ----------
+let joinInfo = null, levelFor = '';
+async function pickLevel(w) {
+  levelFor = w; joinInfo = null; $('lT').textContent = t('איזו גישה לתת ל{0}?', w); $('lE').textContent = ''; const more = [...$('lDlg').querySelectorAll('[data-l=stock], [data-l=boss]')]; more.forEach(b => { b.disabled = true; }); $('lDlg').showModal();
+  const br = get('branchInfo', {}) || {}; if (!br.url || !(br.bkey || br.key)) { $('lE').textContent = t('השקילות בטלפון הזה לא מחוברות לגיליון, ולכן אפשר לתת רק שעון.'); return; }
+  try { // the branch's own key for the weighing app, from the company sheet
+    const r = await fetch(br.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ mode: 'branchLink', key: br.key || undefined, bkey: br.bkey || undefined, dev: raw('deviceId'), branch: { name: br.name, manager: br.manager, area: br.area } }) }), d = JSON.parse(await r.text());
+    if (!d.ok || !d.key) throw new Error(d.error || 'no key'); if (levelFor !== w) return;
+    joinInfo = { u: br.url, k: d.key, n: d.name || br.name, m: d.manager || br.manager || '', a: d.area || br.area || '' }; more.forEach(b => { b.disabled = false; });
+  } catch (e) { $('lE').textContent = t('לא הצלחתי להביא את הקישור לשקילות. בדקו את האינטרנט ונסו שוב. שעון בלבד אפשר לשלוח גם עכשיו.'); }
+}
+$('lDlg').querySelector('form').onclick = e => {
+  const b = e.target.closest('[data-l]'); if (!b || b.disabled) return; const w = levelFor, l = HOURS.link(), pin = get('hoursPins', {})[w], send = x => { $('lDlg').close(); window.open('https://wa.me/?text=' + encodeURIComponent(x), '_blank', 'noopener'); };
+  if (b.dataset.l === 'clock') { send(`שעון עבודה / นาฬิกาลงเวลาทำงาน\n${inviteUrl()}\n\nשם / ชื่อ: ${w}\nקוד / รหัส: ${pin}`); return; }
+  const boss = b.dataset.l === 'boss'; if (boss && !confirm(t('לתת ל{0} גישה של מנהל? הוא יראה ויתקן את השעות של כל העובדים.', w))) return;
+  const code = JSON.stringify({ ...joinInfo, w, ...(boss ? {} : { r: 'stock' }), c: { u: l.u, b: l.b, ...(boss ? { k: l.k } : { wk: get('hoursInvite', '') }) } }), url = new URL('./', location.href).href.split(/[?#]/)[0] + '#join=' + btoa(unescape(encodeURIComponent(code))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  send(boss ? `גורמה, גישת מנהל לסניף ${l.b}\n${url}\n\nשם: ${w}\nהקישור אישי. לא להעביר אותו הלאה.` : `גורמה, שקילות ומלאי, סניף ${l.b}\n${url}\n\nשם / ชื่อ: ${w}\nקוד לשעון / รหัสนาฬิกา: ${pin}`);
+};
 const newPin = pins => { const used = Object.values(pins); let p; do p = p2(crypto.getRandomValues(new Uint32Array(1))[0] % 100) + p2(crypto.getRandomValues(new Uint32Array(1))[0] % 100); while (used.includes(p) || /^(\d)\1{3}$/.test(p) || p === '1234'); return p; };
 const drawPins = () => { const pins = get('hoursPins', {}); $('pins').innerHTML = data.workers.map(w => `<div data-w="${esc(w)}"><b>${esc(w)}</b><bdi dir="ltr">${esc(pins[w] || '')}</bdi><button class="btn" type="button" data-a="send">${t('שליחה')}</button><button class="btn" type="button" data-a="new">${t('קוד חדש')}</button></div>`).join(''); };
 $('pins').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const w = b.parentNode.dataset.w, pins = get('hoursPins', {});
-  if (b.dataset.a === 'send') { window.open('https://wa.me/?text=' + encodeURIComponent(`שעון עבודה / นาฬิกาลงเวลาทำงาน\n${inviteUrl()}\n\nשם / ชื่อ: ${w}\nקוד / รหัส: ${pins[w]}`), '_blank', 'noopener'); return; }
+  if (b.dataset.a === 'send') { pickLevel(w); return; }
   if (!confirm(t('להחליף את הקוד של {0}? הקוד הישן יפסיק לעבוד.', w))) return;
   pins[w] = newPin(pins); HOURS.set('hoursPins', pins); HOURS.queue([{ op: 'pin', w, pin: pins[w] }]); drawPins(); sync();
 };
