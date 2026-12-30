@@ -81,7 +81,8 @@ header button { min-height: 44px; color: #fff; font-weight: 600; font-size: 15px
 .qty { display: grid; grid-template-columns: 1fr 1.3fr; gap: 10px; align-items: center; } .qty .field { margin: 0; min-height: 56px; font-size: 24px; font-weight: 700; text-align: center; } .qty .seg { margin: 0; }
 #tGo, #tStop { width: 100%; min-height: 92px; border: 0; border-radius: 20px; color: #fff; font-size: 30px; font-weight: 800; margin-top: 18px; } #tGo { background: var(--in); } #tStop { background: var(--out); }
 #tRun { text-align: center; border: 2px solid var(--ink); border-radius: 20px; padding: 16px; margin-top: 8px; } #tWhat { font-size: 19px; font-weight: 700; margin: 0; } #tTime { font-size: clamp(56px, 21vw, 92px); font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; direction: ltr; } #tPaused { margin: 0; color: var(--out); font-weight: 700; } #tRun .acts { margin-top: 12px; } #tRun .acts .btn { flex: 1; }
-.job { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); padding: 10px 2px; } .job b { overflow-wrap: anywhere; } .job small { display: block; color: var(--muted); font-size: 14px; } .job span { text-align: end; font-weight: 700; white-space: nowrap; }
+.job { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); padding: 10px 2px; } .job b { overflow-wrap: anywhere; min-width: 0; } .job span small { white-space: normal; } .seg button { min-width: 0; padding-inline: 4px; } .job small { display: block; color: var(--muted); font-size: 14px; } .job span { text-align: end; font-weight: 700; white-space: nowrap; }
+.bi { display: block; font-weight: 500; font-size: .74em; line-height: 1.35; opacity: .82; } #tMsg, #tdE { white-space: pre-line; } #tWhat .bi { font-size: 16px; } #tWhat b { display: block; margin-top: 2px; } #mode .bi, .chips .bi { font-size: 12.5px; } #taskView h3, #taskView h3 [data-bi] { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; } .bi { text-align: -webkit-match-parent; text-align: match-parent; } #tRun .acts .btn { min-width: 0; padding-inline: 6px; } #tGo, #tStop { line-height: 1.2; } #tGo .bi, #tStop .bi { font-size: 18px; opacity: .95; }
 #tMsg.good { color: var(--in); font-weight: 700; font-size: 17px; }
 .pay { font-size: 17px; font-weight: 700; margin: 12px 0 4px; }
 </style>
@@ -192,11 +193,17 @@ const TH = {
 let lang = get('hoursLang', '') || (/^th/i.test(navigator.language || '') ? 'th' : 'he');
 const t = (s, ...a) => ((lang === 'th' && TH[s]) || s).replace(/\{(\d)\}/g, (m, i) => a[i]);
 const fixed = []; // the page's own texts, remembered in Hebrew
-{ const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = walk.nextNode())) if (n.parentNode.tagName !== 'SCRIPT' && TH[n.data.trim()]) fixed.push([n, n.data.trim()]); }
+// the stopwatch shows both languages together: the chosen one first, the other smaller under it
+const two = (s, ...a) => { const fill = x => x.replace(/\{(\d)\}/g, (m, i) => a[i]), he = fill(s), th = TH[s] && fill(TH[s]); return !th ? [he] : lang === 'th' ? [th, he] : [he, th]; };
+const bi = (s, ...a) => { const [x, y] = two(s, ...a); return `<span>${esc(x)}</span>` + (y ? `<small class="bi" lang="${lang === 'th' ? 'he' : 'th'}" dir="${lang === 'th' ? 'rtl' : 'ltr'}">${esc(y)}</small>` : ''); };
+const twoText = (s, ...a) => two(s, ...a).join('\n');
+{ const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), found = []; let n; while ((n = walk.nextNode())) if (n.parentNode.closest('#taskView, #tDlg, #mode') && TH[n.data.trim()]) found.push(n);
+  found.forEach(n => { const e = document.createElement('span'); e.dataset.bi = n.data.trim(); n.replaceWith(e); }); }
+{ const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = walk.nextNode())) if (n.parentNode.tagName !== 'SCRIPT' && !n.parentNode.closest('[data-bi]') && TH[n.data.trim()]) fixed.push([n, n.data.trim()]); }
 const labels = [...document.querySelectorAll('[aria-label]')].map(e => [e, e.getAttribute('aria-label')]);
 function setLang() {
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'th' ? 'ltr' : 'rtl'; document.title = t('שעון גורמה');
-  fixed.forEach(([n, s]) => { n.data = t(s); }); labels.forEach(([e, s]) => e.setAttribute('aria-label', t(s)));
+  fixed.forEach(([n, s]) => { n.data = t(s); }); document.querySelectorAll('[data-bi]').forEach(e => { e.innerHTML = bi(e.dataset.bi); }); labels.forEach(([e, s]) => e.setAttribute('aria-label', t(s)));
   $('lang').textContent = lang === 'th' ? 'עברית' : 'ไทย'; $('lang').lang = lang === 'th' ? 'he' : 'th';
   $('prev').textContent = lang === 'th' ? '‹' : '›'; $('next').textContent = lang === 'th' ? '›' : '‹';
 }
@@ -476,25 +483,26 @@ const setRun = r => { const all = runs(); if (r) all[who] = r; else delete all[w
 const elapsed = r => (r.acc + (r.since ? Math.max(0, Date.now() - r.since) : 0)) / 1000;
 const num = v => { const n = Number(String(v).trim().replace(',', '.')); return n > 0 && n < 10000 ? Math.round(n * 100) / 100 : 0; };
 const amount = (q, u) => q + ' ' + t(u === 'kg' ? 'ק״ג' : 'ארגזים'), paceText = l => t(l[0].u === 'kg' ? '{0} ל־10 ק״ג' : '{0} לארגז', HOURS.clockText(HOURS.pace(l)));
+const jobName = e => { const p = two(e.p), a = two(e.a), y = [p[1] || p[0], a[1] || a[0]].join(', '); return `<span>${esc(p[0])}, ${esc(a[0])}</span>` + (p[1] || a[1] ? `<small class="bi" dir="auto">${esc(y)}</small>` : ''); };
 const jobs = () => (get('hoursTasks', []) || []).filter(e => e.w === who);
 function renderTask() {
   const on = mode === 'task', r = who && runOf(); $('clockView').hidden = on; $('taskView').hidden = !on;
   $('mode').querySelectorAll('button').forEach(b => { b.className = b.dataset.m === mode ? 'on' : ''; b.setAttribute('aria-pressed', b.dataset.m === mode); });
   clearInterval(tick); if (!on) return;
   const known = get('hoursTaskNames', {}) || {}, chips = (id, base, more, v, other) => {
-    const all = [...new Set(base.concat(more || []))]; $(id).innerHTML = all.map(n => `<button type="button" data-n="${esc(n)}" class="${n === v ? 'on' : ''}" aria-pressed="${n === v}">${esc(t(n))}</button>`).join('');
+    const all = [...new Set(base.concat(more || []))]; $(id).innerHTML = all.map(n => `<button type="button" data-n="${esc(n)}" class="${n === v ? 'on' : ''}" aria-pressed="${n === v}">${bi(n)}</button>`).join('');
     const x = $(other), mineOnly = v && !all.includes(v); if (document.activeElement !== x) x.value = mineOnly ? v : ''; x.classList.toggle('on', !!mineOnly);
   };
-  $('tPx').placeholder = t('מוצר אחר'); $('tAx').placeholder = t('פעולה אחרת');
+  $('tPx').placeholder = two('מוצר אחר').join(' / '); $('tAx').placeholder = two('פעולה אחרת').join(' / ');
   chips('tP', T_P, known.p, pickT.p, 'tPx'); chips('tA', T_A, known.a, pickT.a, 'tAx');
   $('tU').querySelectorAll('button').forEach(b => { b.className = b.dataset.u === pickT.u ? 'on' : ''; b.setAttribute('aria-pressed', b.dataset.u === pickT.u); });
   $('tSet').hidden = !!r; $('tRun').hidden = !r;
   if (r) {
-    $('tWhat').textContent = `${t(r.p)}, ${t(r.a)}, ${amount(r.q, r.u)}`; $('tPaused').hidden = !!r.since; $('tPause').textContent = t(r.since ? 'הפסקה' : 'המשך');
+    $('tWhat').innerHTML = `${jobName(r)}<b>${amount(r.q, r.u)}</b>`; $('tPaused').hidden = !!r.since; $('tPause').innerHTML = bi(r.since ? 'הפסקה' : 'המשך');
     const show = () => { $('tTime').textContent = HOURS.clockText(Math.floor(elapsed(r))); }; show(); if (r.since) tick = setInterval(show, 500);
   }
   const l = jobs().sort((a, z) => (z.date + z.at).localeCompare(a.date + a.at)).slice(0, 8);
-  $('tLast').innerHTML = l.length ? `<h3>${t('הזמנים האחרונים שלך')}</h3>` + l.map(e => `<div class="job"><b>${esc(t(e.p))}, ${esc(t(e.a))}<small>${Number(e.date.slice(8))}/${Number(e.date.slice(5, 7))} ${e.at}, ${amount(e.q, e.u)}</small></b><span>${HOURS.clockText(e.s)}<small>${paceText([e])}</small></span></div>`).join('') : '';
+  $('tLast').innerHTML = l.length ? `<h3>${bi('הזמנים האחרונים שלך')}</h3>` + l.map(e => `<div class="job"><b>${jobName(e)}<small>${Number(e.date.slice(8))}/${Number(e.date.slice(5, 7))} ${e.at}, ${amount(e.q, e.u)}</small></b><span>${HOURS.clockText(e.s)}<small>${paceText([e])}</small></span></div>`).join('') : '';
 }
 const say = (x, good) => { $('tMsg').textContent = x; $('tMsg').className = good ? 'good' : 'note'; };
 function setMode(m) { mode = m; say(''); renderTask(); if (m === 'task') window.scrollTo(0, 0); }
@@ -506,28 +514,30 @@ $('tP').onclick = $('tA').onclick = e => { const b = e.target.closest('button');
 $('tU').onclick = e => { const b = e.target.closest('button'); if (b) choose('u', b.dataset.u); };
 const typed = v => key(v).replace(/^[\s=+@'-]+/, ''); $('tPx').oninput = e => choose('p', typed(e.target.value)); $('tAx').oninput = e => choose('a', typed(e.target.value));
 $('tGo').onclick = () => {
-  if (!who) { say(t('קודם בוחרים שם.')); needWho(); return; }
-  const q = num($('tQ').value); if (!pickT.p || !pickT.a || !q) { say(t('בוחרים מוצר ופעולה וכותבים כמות.')); return; }
+  if (!who) { say(twoText('קודם בוחרים שם.')); needWho(); return; }
+  const q = num($('tQ').value); if (!pickT.p || !pickT.a || !q) { say(twoText('בוחרים מוצר ופעולה וכותבים כמות.')); return; }
   const now = Date.now(); if (!setRun({ p: pickT.p, a: pickT.a, u: pickT.u, q, start: now, acc: 0, since: now })) { say(t('השמירה נכשלה: אין מקום פנוי במכשיר או שהדפדפן חוסם שמירה.')); return; }
   say(''); renderTask(); window.scrollTo(0, 0);
 };
 $('tPause').onclick = () => { const r = runOf(); if (!r) return; if (r.since) { r.acc += Math.max(0, Date.now() - r.since); r.since = 0; } else r.since = Date.now(); setRun(r); renderTask(); };
-$('tCancel').onclick = () => { if (confirm(t('לבטל את המדידה? הזמן לא יישמר.'))) { setRun(null); say(''); renderTask(); } };
+$('tCancel').onclick = () => { if (confirm(twoText('לבטל את המדידה? הזמן לא יישמר.'))) { setRun(null); say(''); renderTask(); } };
 let ended = null;
 $('tStop').onclick = () => {
   const r = runOf(); if (!r) return; ended = { r, w: who, s: Math.max(1, Math.round(elapsed(r))) }; const long = ended.s > 21600;
   $('tdT').textContent = HOURS.clockText(ended.s); $('tdL').hidden = $('tdS').hidden = long; $('tdQ').value = r.q; $('tdL').lastChild.placeholder = t(r.u === 'kg' ? 'ק״ג' : 'ארגזים');
-  $('tdE').textContent = long ? t('הסטופר רץ יותר מ־6 שעות, כנראה נשכח. אי אפשר לשמור אותו.') : ''; $('tDlg').showModal();
+  $('tdE').textContent = long ? twoText('הסטופר רץ יותר מ־6 שעות, כנראה נשכח. אי אפשר לשמור אותו.') : ''; $('tDlg').showModal();
 };
-$('tdX').onclick = () => { if (confirm(t('לבטל את המדידה? הזמן לא יישמר.'))) { setRun(null); $('tDlg').close(); renderTask(); } };
+$('tdX').onclick = () => { if (confirm(twoText('לבטל את המדידה? הזמן לא יישמר.'))) { setRun(null); $('tDlg').close(); renderTask(); } };
 $('tdS').onclick = () => {
-  const { r, w, s } = ended, q = num($('tdQ').value), at = new Date(r.start); if (!q) { $('tdE').textContent = t('כותבים כמות, למשל 12.5.'); return; }
+  const { r, w, s } = ended, q = num($('tdQ').value), at = new Date(r.start); if (!q) { $('tdE').textContent = twoText('כותבים כמות, למשל 12.5.'); return; }
   const e = { id: 't' + Array.from(crypto.getRandomValues(new Uint8Array(9)), x => x.toString(16).padStart(2, '0')).join(''), w, date: ymd(at), at: hm(at), p: r.p, a: r.a, q, u: r.u, s };
   const before = jobs().filter(x => x.p === e.p && x.a === e.a && x.u === e.u), all = get('hoursTasks', []) || [];
   if (!keep('hoursTasks', all.concat(e))) { $('tdE').textContent = t('השמירה נכשלה: אין מקום פנוי במכשיר או שהדפדפן חוסם שמירה.'); return; }
   setRun(null); $('tQ').value = ''; if (isLinked()) { HOURS.queue([{ op: 'task', e }]); sync(); }
   const d = before.length ? Math.round((1 - HOURS.pace([e]) / HOURS.pace(before)) * 100) : 0;
-  $('tDlg').close(); renderTask(); say(t('נשמר: {0}', HOURS.clockText(s) + ' (' + paceText([e]) + ')') + ' ' + (d > 0 ? t('מהיר ב־{0}% מהממוצע שלך.', d) : before.length ? t('הממוצע שלך: {0}', paceText(before)) : ''), true); window.scrollTo(0, 0);
+  $('tDlg').close(); renderTask();
+  const pace = l => two(l[0].u === 'kg' ? '{0} ל־10 ק״ג' : '{0} לארגז', HOURS.clockText(HOURS.pace(l))), one = pace([e]), avg = before.length ? pace(before) : [], saved = k => two('נשמר: {0}', HOURS.clockText(s) + ' (' + one[k] + ')')[k];
+  say([0, 1].map(k => saved(k) + ' ' + (d > 0 ? two('מהיר ב־{0}% מהממוצע שלך.', d)[k] : before.length ? two('הממוצע שלך: {0}', avg[k])[k] : '')).join('\n'), true); window.scrollTo(0, 0);
 };
 $('tDlg').querySelector('form').onsubmit = e => { if (!e.submitter || e.submitter.value !== 'x') { e.preventDefault(); if (!$('tdS').hidden) $('tdS').click(); } };
 addEventListener('storage', e => { if (/hoursLang|splash/.test(e.key || '')) return; if (e.key === P + 'hoursData') { data = get('hoursData', data); data.guests = data.guests || {}; } render(); });
