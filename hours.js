@@ -79,6 +79,15 @@ const HOURS = (() => {
     return { from, rows, by: p.by[from] || '' };
   }
   const planOps = (week, rows) => Object.keys(rows).map(w => ({ op: 'plan', week, w, d: rows[w] }));
+  // ---------- the stopwatch: { id, w, date, at, p: product, a: action, q: quantity, u: kg | box, s: seconds } ----------
+  const clockText = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), z = n => String(n).padStart(2, '0'); return (h ? h + ':' + z(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ':' + z(s % 60); };
+  // seconds for 10 kg, or for one box
+  const pace = l => l.length ? l.reduce((a, e) => a + e.s, 0) / l.reduce((a, e) => a + e.q, 0) * (l[0].u === 'kg' ? 10 : 1) : 0;
+  // the last 14 days against the 14 before them; below 0 is faster. null: fewer than 2 times on one of the sides
+  function trend(l, today) {
+    const a = addDays(today, -13), b = addDays(today, -27), now = l.filter(e => e.date >= a), was = l.filter(e => e.date >= b && e.date < a);
+    return { now: pace(now), was: pace(was), n: now.length, change: now.length > 1 && was.length > 1 ? Math.round((pace(now) / pace(was) - 1) * 100) : null };
+  }
   let run = null;
   const sync = () => run || (run = pull().catch(() => ({ ok: false, error: 'offline' })).finally(() => { run = null; }));
   async function pull() {
@@ -97,15 +106,21 @@ const HOURS = (() => {
         set('hoursPlanUp', true); const p = plans(), ops = Object.keys(p.weeks).filter(w => !d.plans[w]).flatMap(w => planOps(w, p.weeks[w]));
         if (ops.length) { queue(ops); continue; }
       }
+      if (l.b && !d.tasks) set('hoursTasksUp', false); // the same for the stopwatch
+      else if (l.b && !get('hoursTasksUp', false)) {
+        set('hoursTasksUp', true); const has = new Set(d.tasks.map(e => e.id)), ops = (get('hoursTasks', null) || []).filter(e => !has.has(e.id)).map(e => ({ op: 'task', e }));
+        if (ops.length) { queue(ops); continue; }
+      }
       if (l.b && !left.length) {
         const old = get('hoursData', null) || {};
         const next = { workers: d.workers, list: (old.list || []).filter(e => e.date < d.since).concat(d.list), guests: d.guests };
         if (!set('hoursData', next)) return { ok: false, error: 'full' };
         if (d.wk) { set('hoursInvite', d.wk); set('hoursPins', d.pins || {}); }
+        if (d.tasks) { set('hoursTasks', d.tasks); set('hoursTaskNames', d.taskNames || {}); }
         if (d.plans) set('hoursPlan', { weeks: d.plans, by: d.planBy || {} });
       }
       if (!left.length) return d;
     }
   }
-  return { QUOTA, NO_LIMIT, PAID_DAY, month, plans, plan, planOps, span, stale, active, brk, rates, worked, live, days, week, weekStart, addDays, link, waiting, queue, sync, set };
+  return { clockText, pace, trend, QUOTA, NO_LIMIT, PAID_DAY, month, plans, plan, planOps, span, stale, active, brk, rates, worked, live, days, week, weekStart, addDays, link, waiting, queue, sync, set };
 })();

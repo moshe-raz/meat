@@ -14,7 +14,7 @@ header { background: var(--wine); color: #fff; border-bottom: 3px solid var(--br
 header h1 { font-size: 22px; margin: 0; flex: 1; } header a { color: #fff; font-weight: 600; padding: 10px 14px; border-radius: 12px; background: rgba(255,255,255,.12); text-decoration: none; }
 main { max-width: 760px; margin: 0 auto; padding: 14px 10px; }
 button, input, select { font: inherit; color: inherit; } button { cursor: pointer; } :focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
-.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--soft); border-radius: 14px; padding: 5px; margin-bottom: 16px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; background: var(--soft); border-radius: 14px; padding: 5px; margin-bottom: 16px; }
 .seg button { min-height: 46px; border: 0; border-radius: 10px; background: transparent; font-weight: 700; } .seg .on { background: var(--ink); color: #fff; }
 .nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; } .nav h2 { flex: 1; margin: 0; font-size: 19px; text-align: center; } .nav button { width: 48px; padding: 0; font-size: 20px; }
 .btn { min-height: 48px; border: 2px solid var(--line); border-radius: 12px; background: #fff; font-weight: 600; padding: 8px 14px; } .btn.main { background: var(--ink); border-color: var(--ink); color: #fff; } .btn:disabled { opacity: .4; }
@@ -32,6 +32,10 @@ thead th { background: var(--ink); color: #fff; font-size: 13px; padding: 7px 1p
 .quota .l { background: #e3f4e8; color: #14532a; } .quota .l.over { background: #fbdcd9; color: #8f1d16; } .quota .l.free { background: #e6eefa; color: #174a8c; }
 .bar { height: 10px; border-radius: 5px; background: #dcdce0; overflow: hidden; margin-bottom: 14px; } .bar i { display: block; height: 100%; background: #1b6b34; } .bar.over i { background: var(--bad); }
 .after { background: var(--soft); border-radius: 12px; padding: 9px 12px; font-size: 15px; margin: 0 0 4px; } .after.over { background: #fbdcd9; color: #8f1d16; font-weight: 700; }
+.pick { display: grid; gap: 0 10px; } .chart { width: 100%; height: auto; display: block; touch-action: manipulation; } .chart text { font: 500 11px var(--font); fill: #564c4f; } .chart .val { font-weight: 700; font-size: 12.5px; fill: #161213; } .chart .hit { cursor: pointer; }
+.tip { min-height: 24px; margin: 2px 0 14px; font-size: 15px; font-weight: 600; } #jb { font-size: 14.5px; margin-bottom: 18px; } #jb th, #jb td { padding: 9px 4px; } #jb tbody th { text-align: start; overflow-wrap: anywhere; } .up { color: #14532a; font-weight: 700; } .down { color: var(--bad); font-weight: 700; }
+.job { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line); padding: 7px 0; } .job b { flex: 1; overflow-wrap: anywhere; } .job small { display: block; color: var(--muted); font-weight: 400; font-size: 14px; } .job .btn { min-height: 44px; padding: 4px 10px; font-size: 14px; }
+#tasks h3 { margin: 18px 0 8px; font-size: 18px; }
 .note { font-size: 14px; color: var(--muted); margin: 10px 0; } .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; } .acts .main { flex: 1; }
 .warn { background: #fff4dc; border-radius: 12px; padding: 10px 12px; font-size: 14.5px; margin: 0 0 12px; }
 dialog { border: 0; border-radius: 18px; padding: 18px; width: min(94vw, 440px); color: var(--ink); } dialog::backdrop { background: rgba(22,18,19,.55); } dialog h2 { margin: 0 0 12px; font-size: 20px; }
@@ -44,9 +48,10 @@ label { display: block; font-size: 15px; font-weight: 600; margin-bottom: 10px; 
 <body>
 <header><h1>עובדים</h1><a id="back" href="index.html">לגורמה</a></header>
 <main>
-  <div class="seg" id="seg"><button type="button" data-v="hours">שעות החודש</button><button type="button" data-v="plan">סידור שבועי</button></div>
+  <div class="seg" id="seg"><button type="button" data-v="hours">שעות החודש</button><button type="button" data-v="plan">סידור שבועי</button><button type="button" data-v="task">זמני עבודה</button></div>
+  <div id="tasks" hidden></div>
   <div id="warn" class="warn" hidden></div>
-  <div class="nav"><button class="btn" id="prev" type="button" aria-label="הקודם">›</button><h2 id="title"></h2><button class="btn" id="next" type="button" aria-label="הבא">‹</button></div>
+  <div class="nav" id="nav"><button class="btn" id="prev" type="button" aria-label="הקודם">›</button><h2 id="title"></h2><button class="btn" id="next" type="button" aria-label="הבא">‹</button></div>
   <div id="box"></div>
 </main>
 <dialog id="dlg"><form method="dialog" novalidate>
@@ -86,8 +91,10 @@ function render() {
   $('seg').querySelectorAll('button').forEach(b => { b.className = b.dataset.v === view ? 'on' : ''; b.setAttribute('aria-pressed', b.dataset.v === view); });
   const w = DEMO ? '' : !linked() ? 'הטלפון הזה עוד לא מחובר לשעון של הסניף, ולכן רואים רק שעות שנרשמו בו.' : /^✓/.test(state) || !state ? '' : state;
   const old = linked() && view === 'plan' && !get('hoursPlanUp', false) ? 'הסידור נשמר כרגע רק בטלפון הזה. כדי שיגיע לעובדים צריך לעדכן את החיבור לגיליון.' : '';
-  $('warn').hidden = !(w || old); $('warn').textContent = [w, old].filter(Boolean).join(' ');
-  if (view === 'hours') renderHours(); else renderPlan();
+  const late = linked() && view === 'task' && !get('hoursTasksUp', false) ? 'הזמנים מהטלפונים של העובדים עוד לא מגיעים לכאן. צריך לעדכן את החיבור לגיליון.' : '';
+  $('warn').hidden = !(w || old || late); $('warn').textContent = [w, old, late].filter(Boolean).join(' ');
+  $('nav').hidden = $('box').hidden = view === 'task'; $('tasks').hidden = view !== 'task';
+  if (view === 'hours') renderHours(); else if (view === 'plan') renderPlan(); else renderTasks();
 }
 function renderHours() {
   const d = data(), [y, m] = month.split('-').map(Number);
@@ -233,6 +240,42 @@ function send(what) {
   else { const { rows } = planRows(); x = [`*סידור עבודה ${$('title').textContent}*`, ...Object.keys(rows).filter(w => rows[w].some(Boolean)).flatMap(w => ['', `*${w}*`, ...rows[w].map((c, i) => c && `${WD[i]} ${dm(HOURS.addDays(week, i))}: ${c.replace('-', ' עד ')}`).filter(Boolean)])]; }
   window.open('https://wa.me/?text=' + encodeURIComponent(x.join('\n')), '_blank', 'noopener');
 }
+// ---------- how long the jobs take, from the stopwatch in the clock ----------
+let combo = '', whom = '', dot = -1;
+const paceOf = (s, u) => HOURS.clockText(s) + (u === 'kg' ? ' ל־10 ק״ג' : ' לארגז'), signed = c => c == null ? '–' : c < 0 ? `<span class="up">מהיר ב־${-c}%</span>` : c > 0 ? `<span class="down">איטי ב־${c}%</span>` : 'אותו דבר';
+function renderTasks() {
+  const all = (get('hoursTasks', []) || []).filter(e => e.q > 0 && e.s > 0), today = ymd(new Date()), el = $('tasks');
+  if (!all.length) { el.innerHTML = '<p class="note">עוד לא נמדדו זמנים. העובד פותח את השעון, בוחר "סטופר", מוצר, פעולה וכמות, ולוחץ "התחלה".</p>'; return; }
+  const id = e => [e.p, e.a, e.u].join('|'), count = {}; all.forEach(e => { count[id(e)] = (count[id(e)] || 0) + 1; });
+  const ids = Object.keys(count).sort((a, b) => count[b] - count[a]); if (!count[combo]) combo = ids[0];
+  const job = all.filter(e => id(e) === combo), people = [...new Set(job.map(e => e.w))].sort(); if (whom && !people.includes(whom)) whom = '';
+  const list = job.filter(e => !whom || e.w === whom), u = list[0].u, tr = HOURS.trend(list, today);
+  el.innerHTML = `<div class="pick"><label>עבודה<select id="kJ">${ids.map(k => { const [p, a, x] = k.split('|'); return `<option value="${esc(k)}"${k === combo ? ' selected' : ''}>${esc(p)}, ${esc(a)} (${x === 'kg' ? 'ק״ג' : 'ארגזים'}, ${count[k]})</option>`; }).join('')}</select></label><label>עובד<select id="kW"><option value="">כולם</option>${people.map(w => `<option${w === whom ? ' selected' : ''}>${esc(w)}</option>`).join('')}</select></label></div>
+    <div class="quota"><div class="l free"><small>זמן ממוצע, 14 ימים אחרונים</small><b>${tr.n ? HOURS.clockText(tr.now) : '–'}</b><small>דקות ${u === 'kg' ? 'ל־10 ק״ג' : 'לארגז'}</small></div>
+    <div class="l${tr.change > 0 ? ' over' : tr.change == null ? ' free' : ''}"><small>מול 14 הימים שלפני</small><b${tr.change == null ? ' class="t"' : ''}>${tr.change == null ? 'אין עדיין מספיק מדידות' : tr.change < 0 ? `מהיר ב־${-tr.change}%` : tr.change > 0 ? `איטי ב־${tr.change}%` : 'אותו דבר'}</b><small>${tr.was ? 'היה ' + HOURS.clockText(tr.was) : ''}</small></div></div>
+    <h3>הזמן ${u === 'kg' ? 'ל־10 ק״ג' : 'לארגז'}, לפי יום</h3>${chart(list)}<div class="tip" id="tip" role="status"></div>
+    <table id="jb"><thead><tr><th scope="col">עובד</th><th scope="col">מדידות</th><th scope="col">ממוצע</th><th scope="col">שינוי</th></tr></thead><tbody>${people.map(w => { const l = job.filter(e => e.w === w); return `<tr><th scope="row">${esc(w)}</th><td>${l.length}</td><td>${HOURS.clockText(HOURS.pace(l))}</td><td>${signed(HOURS.trend(l, today).change)}</td></tr>`; }).join('')}</tbody></table>
+    <h3>מדידות אחרונות</h3>${list.slice().sort((a, z) => (z.date + z.at).localeCompare(a.date + a.at)).slice(0, 12).map(e => `<div class="job"><b>${esc(e.w)}<small>${dm(e.date)}, ${e.at}, ${e.q} ${e.u === 'kg' ? 'ק״ג' : 'ארגזים'} ב־${HOURS.clockText(e.s)}</small></b><span>${paceOf(HOURS.pace([e]), e.u)}</span><button class="btn" type="button" data-del="${esc(e.id)}" aria-label="מחיקת המדידה של ${esc(e.w)}">מחיקה</button></div>`).join('')}
+    <p class="note">נמוך יותר = מהיר יותר. הזמן לא כולל הפסקות. מוחקים מדידה אם הסטופר נשכח.</p>`;
+  tipFor(points(list).length - 1);
+}
+// one point a day: all the time of that day over all its quantity
+function points(list) { const by = {}; list.forEach(e => { (by[e.date] = by[e.date] || []).push(e); }); return Object.keys(by).sort().slice(-45).map(d => ({ d, v: HOURS.pace(by[d]), n: by[d].length })); }
+function chart(list) {
+  const pts = points(list), W = 360, H = 200, right = 44, left = 16, top = 22, low = 26, max = Math.max(...pts.map(p => p.v)), step = [15, 30, 60, 120, 180, 300, 600, 900, 1800, 3600, 7200, 14400].find(s => max / s <= 4) || 21600, hi = Math.ceil(max / step) * step;
+  const t0 = Date.parse(pts[0].d), t1 = Date.parse(pts[pts.length - 1].d), y = v => H - low - v / hi * (H - low - top), x = d => t1 === t0 ? (W - right + left) / 2 : W - right - 14 - (Date.parse(d) - t0) / (t1 - t0) * (W - right - 14 - left);
+  let s = ''; for (let v = 0; v <= hi; v += step) s += `<line x1="${left - 8}" x2="${W - right}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? '#e4e4e8' : '#a9a9b0'}"/><text x="${W - right + 6}" y="${y(v) + 4}" direction="ltr">${HOURS.clockText(v)}</text>`;
+  s += `<polyline points="${pts.map(p => x(p.d) + ',' + y(p.v)).join(' ')}" fill="none" stroke="#1f5aa8" stroke-width="2" stroke-linejoin="round"/>`;
+  const last = pts.length - 1; pts.forEach((p, i) => { s += `<g class="hit" data-i="${i}"><circle cx="${x(p.d)}" cy="${y(p.v)}" r="16" fill="transparent"/><circle class="dot" cx="${x(p.d)}" cy="${y(p.v)}" r="4.5" fill="#1f5aa8" stroke="#fff" stroke-width="2"/></g>`; if (i === 0 || i === last) s += `<text class="val" text-anchor="middle" x="${x(p.d)}" y="${y(p.v) - 10}" direction="ltr">${HOURS.clockText(p.v)}</text><text text-anchor="middle" x="${x(p.d)}" y="${H - 8}">${dm(p.d)}</text>`; });
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="הזמן בכל יום, מ־${dm(pts[0].d)} עד ${dm(pts[last].d)}: מ־${HOURS.clockText(pts[0].v)} ל־${HOURS.clockText(pts[last].v)}">${s}</svg>`;
+}
+const shown = () => (get('hoursTasks', []) || []).filter(e => e.q > 0 && e.s > 0 && [e.p, e.a, e.u].join('|') === combo && (!whom || e.w === whom));
+function tipFor(i) { const l = shown(), p = points(l)[i]; if (!p) return; $('tip').textContent = `${dm(p.d)}: ${paceOf(p.v, l[0].u)}, ${p.n === 1 ? 'מדידה אחת' : p.n + ' מדידות'}`; $('tasks').querySelectorAll('.dot').forEach((c, k) => c.setAttribute('r', k === i ? 7 : 4.5)); }
+$('tasks').onchange = e => { if (e.target.id === 'kJ') { combo = e.target.value; whom = ''; } else if (e.target.id === 'kW') whom = e.target.value; renderTasks(); };
+$('tasks').onclick = e => {
+  const g = e.target.closest('.hit'), b = e.target.closest('[data-del]'); if (g) tipFor(Number(g.dataset.i)); if (!b || !confirm('למחוק את המדידה הזאת? אי אפשר להחזיר אותה.')) return;
+  put('hoursTasks', (get('hoursTasks', []) || []).filter(x => x.id !== b.dataset.del)); if (linked()) { HOURS.queue([{ op: 'taskdel', id: b.dataset.del }]); sync(); } renderTasks();
+};
 async function sync() {
   if (!linked()) return; const d = await HOURS.sync();
   state = d.ok ? '✓' : d.error === 'bad key' ? 'הקישור לסניף הוחלף, צריך קישור חדש.' : d.error === 'offline' ? 'אין אינטרנט. מה שרואים כאן הוא מהעדכון האחרון.' : 'הגיליון לא ענה, ננסה שוב.';
