@@ -69,10 +69,12 @@ const HOURS = (() => {
   // hoursPlan = { weeks: { sunday: { worker: [7 cells] } }, by: { sunday: who } }; a cell is '07:00-15:30', 'חופש', 'חג' or ''.
   // A week that was not written yet continues the last one before it.
   const plans = () => { const p = get('hoursPlan', null) || {}; return { weeks: p.weeks || {}, by: p.by || {} }; };
+  // The row QUOTA holds the hours the department may work that week: a number, or NO_LIMIT for that week only.
+  const QUOTA = '#מכסה', NO_LIMIT = 'ללא';
   function plan(week, all) {
     const p = all || plans(), old = Object.keys(p.weeks).filter(w => w <= week).sort().reverse(), from = old[0] || '', rows = {};
     // a day off or a holiday belongs to its own week only: later weeks go back to the usual hours of that day
-    const usual = (w, i) => { for (const k of old) { const c = (p.weeks[k][w] || [])[i] || ''; if (c !== 'חופש' && c !== 'חג') return c; } return ''; };
+    const usual = (w, i) => { for (const k of old) { const c = (p.weeks[k][w] || [])[i] || ''; if (c !== 'חופש' && c !== 'חג' && c !== NO_LIMIT) return c; } return ''; };
     Object.keys(from ? p.weeks[from] : {}).forEach(w => { rows[w] = p.weeks[from][w].map((c, i) => from === week ? c : usual(w, i)); });
     return { from, rows, by: p.by[from] || '' };
   }
@@ -102,5 +104,5 @@ const HOURS = (() => {
       if (!left.length) return d;
     }
   }
-  return { PAID_DAY, month, plans, plan, planOps, span, stale, active, brk, rates, worked, live, days, week, weekStart, addDays, link, waiting, queue, sync, set };
+  return { QUOTA, NO_LIMIT, PAID_DAY, month, plans, plan, planOps, span, stale, active, brk, rates, worked, live, days, week, weekStart, addDays, link, waiting, queue, sync, set };
 })();
