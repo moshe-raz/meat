@@ -56,6 +56,21 @@ header button { min-height: 44px; color: #fff; font-weight: 600; font-size: 15px
 #place { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--soft); border: 0; border-radius: 12px; min-height: 48px; padding: 8px 14px; margin-bottom: 10px; text-align: start; } #place b { font-weight: 700; } #place span { color: var(--muted); font-size: 14px; } #place .bad { color: var(--bad); }
 .names { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; } .names button { min-height: 64px; font-size: 19px; overflow-wrap: anywhere; }
 #qr { display: grid; place-items: center; min-height: 200px; } #qr svg, #qr img { width: 220px; height: 220px; }
+/* the month as a table */
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--soft); border-radius: 14px; padding: 5px; margin: 6px 0 12px; }
+.seg button { min-height: 44px; border: 0; border-radius: 10px; background: transparent; font-weight: 700; } .seg .on { background: var(--ink); color: #fff; }
+#tbl table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+#tbl th, #tbl td { border: 1px solid #bdbdc4; padding: 0 3px; height: 40px; text-align: center; }
+#tbl thead th { background: var(--ink); color: #fff; font-size: 13px; }
+#tbl .d { padding: 0; width: 17%; } #tbl .d button { width: 100%; min-height: 40px; padding: 0 5px; border: 0; background: none; font-weight: 700; text-align: start; white-space: nowrap; }
+#tbl .t { font-size: 13px; line-height: 1.25; } #tbl .t small { display: block; font-weight: 700; font-size: 12px; } #tbl .t bdi { white-space: nowrap; }
+#tbl .r125, .key .r125 { background: #ffb74d; font-weight: 700; } #tbl .r150, .key .r150 { background: #e0392b; color: #fff; font-weight: 700; } .key .r100 { background: #fff; }
+#tbl .none > .s, .key .none { background: #dccdf3; color: #40217a; } #tbl .off > .s, .key .off { background: #b9d8fb; color: #0d3c73; } #tbl .holiday > .s, .key .holiday { background: #ffe873; color: #524200; } #tbl .unpaid > .s, .key .unpaid { background: #f9c2bd; color: #7d120b; }
+#tbl .unpaid > .d { background: #b3261e; color: #fff; }
+#tbl tfoot td, #tbl tfoot th { background: var(--soft); font-weight: 800; border-top: 2px solid var(--ink); }
+.key { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; } .key span { border: 1px solid #bdbdc4; border-radius: 8px; padding: 3px 9px; font-size: 13.5px; font-weight: 600; }
+@media (max-width: 350px) { main { padding: 14px 8px; } #tbl table { font-size: 12.5px; } #tbl .t { font-size: 12px; } #tbl .t small { font-size: 11px; } #tbl th, #tbl td { padding: 0 1px; } #tbl thead th { font-size: 11.5px; } }
+.pay { font-size: 17px; font-weight: 700; margin: 12px 0 4px; }
 </style>
 </head>
 <body>
@@ -72,7 +87,7 @@ header button { min-height: 44px; color: #fff; font-weight: 600; font-size: 15px
   <div class="month"><button class="btn" id="prev" type="button" aria-label="החודש הקודם">›</button><h2 id="mTitle"></h2><button class="btn" id="next" type="button" aria-label="החודש הבא">‹</button></div>
   <dl id="sum"></dl>
   <button class="btn" id="share" type="button" hidden>שליחת השעות שלא שולמו בוואטסאפ</button>
-  <h3>הימים בחודש</h3><div id="days"></div>
+  <h3>הימים בחודש</h3><div class="seg" id="seg"><button type="button" data-v="tbl">טבלה</button><button type="button" data-v="days">רשימה</button></div><div id="tbl"></div><div id="days"></div>
   <p class="note" id="local">השעות נשמרות רק במכשיר הזה.</p>
   <button class="btn" id="invite" type="button" hidden style="width:100%">קישור לעובדים</button>
 </main>
@@ -81,7 +96,7 @@ header button { min-height: 44px; color: #fff; font-weight: 600; font-size: 15px
   <label>סוג<select id="fK"><option value="work">יום עבודה</option><option value="off">יום חופש</option><option value="holiday">יום חג</option></select></label>
   <label>תאריך<input type="date" id="fD"></label>
   <div id="fW"><div class="two"><label>כניסה<input type="time" id="fI"></label><label>יציאה<input type="time" id="fO"></label></div>
-  <label>הפסקה (דקות)<input id="fB" inputmode="numeric"></label>
+  <label>הפסקה (דקות)<input id="fB" inputmode="numeric"></label><p class="note">ריק = יורד לבד: 30 דק׳ מ־6 שעות, ועוד 15 דק׳ מ־10 שעות.</p>
   <label class="chk"><input type="checkbox" id="fU">עבדתי ולא שולם לי</label></div>
   <p class="err" id="fE" role="alert"></p>
   <div class="acts"><button class="btn main" id="fS" type="button">שמירה</button><button class="btn" value="x">ביטול</button><button class="btn del" id="fX" type="button">מחיקה</button></div>
@@ -127,6 +142,9 @@ const TH = {
   'הכניסה נרשמה לפני פחות מדקה.': 'เพิ่งบันทึกเข้างานไม่ถึงหนึ่งนาที', 'היציאה נרשמה ב־{0}. עבדת {1} שעות.': 'บันทึกออกงานเวลา {0} ทำงาน {1} ชั่วโมง', 'הכניסה נרשמה ב־{0}.': 'บันทึกเข้างานเวลา {0}',
   'עריכת רישום': 'แก้ไขบันทึก', 'צריך לכתוב שם.': 'กรุณากรอกชื่อ', 'השם הזה כבר ברשימת העובדים. לאורח אחר עם אותו שם הוסיפו שם משפחה.': 'ชื่อนี้อยู่ในรายชื่อพนักงานแล้ว ถ้าเป็นคนอื่นให้เพิ่มนามสกุล',
   'ל{0} כבר יש כניסה פתוחה.': '{0} เข้างานอยู่แล้ว', 'שעות של {0}': 'เวลาของ {0}', 'העובד הזה כבר ברשימה.': 'พนักงานคนนี้อยู่ในรายชื่อแล้ว',
+  'טבלה': 'ตาราง', 'רשימה': 'รายการ', 'יום': 'วัน', 'כניסה ויציאה': 'เข้า–ออก', 'שעות': 'ชั่วโมง', 'סה״כ': 'รวม', 'לא עבד': 'ไม่ได้ทำงาน', 'חסרה יציאה': 'ไม่มีเวลาออก',
+  'שעות לתשלום, אחרי התוספות: {0}': 'ชั่วโมงที่ต้องจ่าย รวมค่าล่วงเวลา: {0}', 'השעות הן אחרי ההפסקה. לחיצה על יום פותחת אותו.': 'ชั่วโมงหักเวลาพักแล้ว แตะที่วันเพื่อเปิด',
+  'ריק = יורד לבד: 30 דק׳ מ־6 שעות, ועוד 15 דק׳ מ־10 שעות.': 'เว้นว่าง = หักอัตโนมัติ: 30 นาทีเมื่อครบ 6 ชั่วโมง และอีก 15 นาทีเมื่อครบ 10 ชั่วโมง',
   'סניף {0}': 'สาขา {0}', 'בחירת סניף': 'เลือกสาขา', 'החלפה': 'เปลี่ยน', 'באיזה סניף עובדים?': 'ทำงานที่สาขาไหน', 'שם הסניף': 'ชื่อสาขา', 'צריך לכתוב את שם הסניף.': 'กรุณากรอกชื่อสาขา', 'מה השם שלך?': 'คุณชื่ออะไร', 'השם שלי לא מופיע': 'ไม่มีชื่อของฉัน',
   'בחירת שם': 'เลือกชื่อ', '✓ נשמר בסניף': '✓ บันทึกที่สาขาแล้ว', 'שולח…': 'กำลังส่ง…', 'ממתין לאינטרנט': 'รออินเทอร์เน็ต', 'הקישור הוחלף, צריך קישור חדש': 'ลิงก์เปลี่ยนแล้ว ขอลิงก์ใหม่', 'הגיליון לא ענה, ינסה שוב': 'ระบบไม่ตอบ จะลองใหม่',
   'קישור לעובדים': 'ลิงก์สำหรับพนักงาน', 'הקישור לא תקין. בקשו קישור חדש.': 'ลิงก์ไม่ถูกต้อง ขอลิงก์ใหม่', 'השעות שעוד לא נשלחו צריכות אינטרנט לפני החלפת סניף.': 'ต้องมีอินเทอร์เน็ตเพื่อส่งเวลาที่ค้างอยู่ก่อนเปลี่ยนสาขา',
@@ -222,8 +240,42 @@ function render() {
   const n = k => list.filter(e => e.kind === k).length;
   $('sum').innerHTML = `<div><dt>${t('שעות עבודה')}</dt><dd>${dur(tot(list))}</dd></div><div><dt>${t('ימי עבודה')}</dt><dd>${new Set(list.filter(e => e.kind === 'work').map(e => e.date)).size}</dd></div><div><dt>${t('ימי חופש')}</dt><dd>${n('off')}</dd></div><div><dt>${t('ימי חג')}</dt><dd>${n('holiday')}</dd></div><div class="${un.length ? 'owed' : ''}"><dt>${t('שעות שלא שולמו')}</dt><dd>${dur(tot(un))}</dd></div>`;
   $('share').hidden = !un.length;
-  $('days').innerHTML = list.map(e => `<button class="day" type="button" data-id="${e.id}"><b>${day(e.date)}</b><span class="h">${e.kind === 'work' && e.out ? dur(worked(e)) : ''}</span><span class="${e.kind === 'work' ? '' : 'kind'}">${e.kind === 'work' ? t('{0} עד {1}', e.in, e.out || t('עכשיו')) + (e.brk ? t(', הפסקה {0} דק׳', e.brk) : '') : t(KIND[e.kind])}</span>${e.unpaid ? `<span class="un">${t('לא שולם')}</span>` : ''}</button>`).join('') || `<p class="note">${t('אין רישומים בחודש הזה.')}</p>`;
+  $('days').innerHTML = list.map(e => `<button class="day" type="button" data-id="${e.id}"><b>${day(e.date)}</b><span class="h">${e.kind === 'work' && e.out ? dur(worked(e)) : ''}</span><span class="${e.kind === 'work' ? '' : 'kind'}">${e.kind === 'work' ? t('{0} עד {1}', e.in, e.out || t('עכשיו')) + (HOURS.brk(e) ? t(', הפסקה {0} דק׳', HOURS.brk(e)) : '') : t(KIND[e.kind])}</span>${e.unpaid ? `<span class="un">${t('לא שולם')}</span>` : ''}</button>`).join('') || `<p class="note">${t('אין רישומים בחודש הזה.')}</p>`;
+  $('days').hidden = view !== 'days'; $('tbl').hidden = view !== 'tbl';
+  $('seg').querySelectorAll('button').forEach(b => { b.className = b.dataset.v === view ? 'on' : ''; b.setAttribute('aria-pressed', b.dataset.v === view); });
+  renderTable(list, y, m);
 }
+// ---------- the month as a table: a row for every day, the hours split by rate ----------
+let view = raw('hoursView') === 'days' ? 'days' : 'tbl';
+const WD = { he: ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'], th: ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'] };
+function renderTable(list, y, m) {
+  if (!who) { $('tbl').innerHTML = ''; return; }
+  const today = ymd(new Date()), first = mine(who).map(e => e.date).sort()[0] || '9', z = n => n ? dur(n) : '', sum = { m: 0, r100: 0, r125: 0, r150: 0, pay: 0 };
+  let rows = '';
+  for (let i = 1; i <= new Date(y, m, 0).getDate(); i++) {
+    const date = month + '-' + p2(i), es = list.filter(e => e.date === date).sort((a, b) => (a.in || '').localeCompare(b.in || '')), work = es.filter(e => e.kind === 'work');
+    const mm = work.reduce((a, e) => a + worked(e), 0), r = HOURS.rates(mm);
+    sum.m += mm; for (const k in r) sum[k] += r[k];
+    // no record: "didn't work" only for days that passed, from this worker's first record on
+    const st = work.some(e => e.unpaid) ? 'unpaid' : work.length ? '' : es.length ? es[0].kind : date < today && date >= first ? 'none' : '';
+    const text = work.map(e => `<bdi dir="ltr">${e.in}${e.out ? '–' + e.out : ''}</bdi>${e.out ? '' : `<small>${t(stale(e) ? 'חסרה יציאה' : 'עכשיו')}</small>`}`).join('<br>') + (st === 'unpaid' ? `<small>${t('לא שולם')}</small>` : st === 'none' ? t('לא עבד') : es.length && !work.length ? t(KIND[st]) : '');
+    rows += `<tr class="${st}"><th scope="row" class="d s"><button type="button" data-date="${date}" aria-label="${day(date)}">${WD[lang === 'th' ? 'th' : 'he'][new Date(y, m - 1, i).getDay()]} ${i}</button></th>` + (work.length
+      ? `<td class="t s">${text}</td><td class="s"><b>${z(mm)}</b></td><td>${z(r.r100)}</td><td class="${r.r125 ? 'r125' : ''}">${z(r.r125)}</td><td class="${r.r150 ? 'r150' : ''}">${z(r.r150)}</td>` : `<td class="t s" colspan="5">${text}</td>`) + '</tr>';
+  }
+  const kinds = [['r100', '100%'], ['r125', '125%'], ['r150', '150%'], ['none', t('לא עבד')], ['off', t('יום חופש')], ['holiday', t('יום חג')], ['unpaid', t('לא שולם')]];
+  $('tbl').innerHTML = `<div class="key">${kinds.map(k => `<span class="${k[0]}">${k[1]}</span>`).join('')}</div><table><thead><tr><th scope="col">${t('יום')}</th><th scope="col">${t('כניסה ויציאה')}</th><th scope="col">${t('שעות')}</th><th scope="col">100%</th><th scope="col">125%</th><th scope="col">150%</th></tr></thead><tbody>${rows}</tbody>
+    <tfoot><tr><th scope="row" colspan="2">${t('סה״כ')}</th><td>${dur(sum.m)}</td><td>${dur(sum.r100)}</td><td>${dur(sum.r125)}</td><td>${dur(sum.r150)}</td></tr></tfoot></table>
+    <p class="pay">${t('שעות לתשלום, אחרי התוספות: {0}', dur(Math.round(sum.pay)))}</p><p class="note">${t('השעות הן אחרי ההפסקה. לחיצה על יום פותחת אותו.')}</p>`;
+}
+const setView = v => { view = v; try { localStorage.setItem(P + 'hoursView', v); } catch (e) {} render(); };
+$('seg').onclick = e => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); };
+$('tbl').onclick = e => {
+  const tr = e.target.closest('tbody tr'); if (!tr) return;
+  const date = tr.querySelector('button').dataset.date, es = mine(who).filter(x => x.date === date);
+  if (es.length > 1) { setView('days'); const b = document.querySelector(`#days [data-id="${es[0].id}"]`); if (b) b.scrollIntoView({ block: 'center' }); }
+  else if (es.length) openForm(es[0], t('עריכת רישום'));
+  else if (date <= ymd(new Date())) openForm({ w: who, kind: 'work', date }, day(date));
+};
 
 function openForm(rec, title) {
   editing = rec; $('dT').textContent = title; $('fK').value = rec.kind; $('fD').value = rec.date; $('fI').value = rec.in || ''; $('fO').value = rec.out || ''; $('fB').value = rec.brk || ''; $('fU').checked = !!rec.unpaid;
@@ -272,7 +324,7 @@ const shift = n => { const [y, m] = month.split('-').map(Number); month = ymd(ne
 $('prev').onclick = () => shift(-1); $('next').onclick = () => shift(1);
 $('share').onclick = () => {
   const l = mine(who).filter(e => e.unpaid && worked(e) && e.date.startsWith(month)).sort((a, z) => (a.date + a.in).localeCompare(z.date + z.in));
-  const text = [`שעות שעבדתי ולא שולמו, ${new Date(month + '-01T00:00:00').toLocaleDateString('he-IL', { month: 'long', year: 'numeric' })}`, who, '', ...l.map(e => `${heDay(e.date)}: ${e.in} עד ${e.out}, ${dur(worked(e))} שעות`), '', `סה״כ ${dur(l.reduce((a, e) => a + worked(e), 0))} שעות`].join('\n');
+  const text = [`שעות שעבדתי ולא שולמו, ${new Date(month + '-01T00:00:00').toLocaleDateString('he-IL', { month: 'long', year: 'numeric' })}`, who, '', ...l.map(e => `${heDay(e.date)}: ${e.in} עד ${e.out}, ${dur(worked(e))} שעות${HOURS.brk(e) ? ` (אחרי הפסקה ${HOURS.brk(e)} דק׳)` : ''}`), '', `סה״כ ${dur(l.reduce((a, e) => a + worked(e), 0))} שעות`].join('\n');
   window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
 };
 // another tab changed the hours or the weighings

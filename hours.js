@@ -4,9 +4,14 @@ const HOURS = (() => {
   const span = e => { const s = mins(e.in); let t = mins(e.out); if (t <= s) t += 1440; return [s, t]; }; // past midnight
   const stale = (e, now) => (now || Date.now()) - new Date(e.date + 'T' + e.in) > 16 * 3600000; // forgot to clock out
   const active = (e, now) => e.kind === 'work' && !e.out && !stale(e, now);
-  const worked = e => { if (e.kind !== 'work' || !e.out) return 0; const [s, t] = span(e); return Math.max(0, t - s - (e.brk || 0)); };
+  // the break: what was typed, otherwise 30 minutes from 6 hours at work and 15 more from 10 hours
+  const autoBreak = m => m >= 600 ? 45 : m >= 360 ? 30 : 0;
+  const brk = e => { if (e.brk) return e.brk; if (e.kind !== 'work' || !e.out) return 0; const [s, t] = span(e); return autoBreak(t - s); };
+  const worked = e => { if (e.kind !== 'work' || !e.out) return 0; const [s, t] = span(e); return Math.max(0, t - s - brk(e)); };
+  // one day's minutes by rate: 8 hours at 100%, the next 2 at 125%, the next 2 at 150%, and after 12 hours 125% again
+  const rates = m => { const part = (a, b) => Math.max(0, Math.min(m, b) - a), r = { r100: part(0, 480), r125: part(480, 600) + part(720, Infinity), r150: part(600, 720) }; r.pay = r.r100 + r.r125 * 1.25 + r.r150 * 1.5; return r; };
   // an open shift counts up to this moment
-  const live = (e, now) => active(e, now) ? Math.max(0, Math.floor(((now || Date.now()) - new Date(e.date + 'T' + e.in)) / 60000)) : worked(e);
+  const live = (e, now) => active(e, now) ? (m => m - autoBreak(m))(Math.max(0, Math.floor(((now || Date.now()) - new Date(e.date + 'T' + e.in)) / 60000))) : worked(e);
   // sold on one day: the full sales report if that day is in it, otherwise only the "sold" weighings
   function sold(date, history, weeks) {
     const [y, m, d] = date.split('-').map(Number), u = new Date(Date.UTC(y, m - 1, d)), k = u.getUTCDay();
@@ -69,5 +74,5 @@ const HOURS = (() => {
       if (!left.length) return d;
     }
   }
-  return { span, stale, active, worked, live, days, week, weekStart, addDays, link, waiting, queue, sync, set };
+  return { span, stale, active, brk, rates, worked, live, days, week, weekStart, addDays, link, waiting, queue, sync, set };
 })();
