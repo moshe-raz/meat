@@ -84,13 +84,15 @@ const HOURS = (() => {
   async function pull() {
     for (;;) {
       const l = link(); if (!l) return { ok: false, error: 'no link' };
-      const ops = waiting().slice(0, 200), stop = new AbortController(), t = setTimeout(() => stop.abort(), 25000);
+      const ready = !l.wk || (l.w && l.pin); // a worker's phone sends and gets hours only with his name and code
+      const ops = ready ? waiting().slice(0, 200) : [], stop = new AbortController(), t = setTimeout(() => stop.abort(), 25000);
       let d;
-      try { d = JSON.parse(await (await fetch(l.u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ k: l.k, branch: l.b || '', ops }), signal: stop.signal })).text()); } finally { clearTimeout(t); }
-      if (!d.ok) return d;
+      try { d = JSON.parse(await (await fetch(l.u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(l.wk ? { wk: l.wk, branch: l.b || '', w: ready ? l.w : '', pin: l.pin, ops } : { k: l.k, branch: l.b || '', ops }), signal: stop.signal })).text()); } finally { clearTimeout(t); }
+      if (!d.ok || !ready) return d;
       const sent = new Set(ops.map(o => o.o)), left = waiting().filter(o => !sent.has(o.o)); set('hoursQueue', left);
-      const now = link(); if (!now || (now.b || '') !== (l.b || '')) continue; // the branch was changed meanwhile
-      if (l.b && !d.plans) set('hoursPlanUp', false); // the sheet's script doesn't know schedules yet: they stay on this phone
+      const now = link(); if (!now || (now.b || '') !== (l.b || '') || now.w !== l.w) continue; // the branch was changed meanwhile
+      if (l.wk) set('hoursPlanUp', true);
+      else if (l.b && !d.plans) set('hoursPlanUp', false); // the sheet's script doesn't know schedules yet: they stay on this phone
       else if (l.b && !get('hoursPlanUp', false)) { // it does now: send what was written here before
         set('hoursPlanUp', true); const p = plans(), ops = Object.keys(p.weeks).filter(w => !d.plans[w]).flatMap(w => planOps(w, p.weeks[w]));
         if (ops.length) { queue(ops); continue; }
@@ -99,6 +101,7 @@ const HOURS = (() => {
         const old = get('hoursData', null) || {};
         const next = { workers: d.workers, list: (old.list || []).filter(e => e.date < d.since).concat(d.list), guests: d.guests };
         if (!set('hoursData', next)) return { ok: false, error: 'full' };
+        if (d.wk) { set('hoursInvite', d.wk); set('hoursPins', d.pins || {}); }
         if (d.plans) set('hoursPlan', { weeks: d.plans, by: d.planBy || {} });
       }
       if (!left.length) return d;

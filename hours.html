@@ -74,6 +74,8 @@ header button { min-height: 44px; color: #fff; font-weight: 600; font-size: 15px
 #plan table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 6px 0 20px; table-layout: fixed; font-variant-numeric: tabular-nums; } #plan caption { text-align: start; font-weight: 700; font-size: 16px; padding-bottom: 6px; }
 #plan th, #plan td { border: 1px solid #bdbdc4; text-align: center; padding: 4px 0; height: 42px; line-height: 1.3; } #plan th { background: var(--soft); height: auto; } #plan .today { background: var(--ink); color: #fff; } #plan .off { background: #b9d8fb; } #plan .holiday { background: #ffe873; } #plan .none { color: #6b6266; }
 .me { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; } .me b { font-size: 21px; overflow-wrap: anywhere; } .me button { border: 0; background: none; color: var(--muted); font-size: 14px; text-decoration: underline; min-height: 44px; white-space: nowrap; }
+#pins div { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 6px; border-top: 1px solid var(--line); padding: 7px 0; } #pins b { overflow-wrap: anywhere; } #pins bdi { font-weight: 800; font-size: 19px; letter-spacing: 2px; margin: 0 4px; } #pins .btn { min-height: 44px; padding: 4px 9px; font-size: 14px; }
+#pN { font-size: 26px; text-align: center; letter-spacing: 8px; }
 .pay { font-size: 17px; font-weight: 700; margin: 12px 0 4px; }
 </style>
 </head>
@@ -88,7 +90,7 @@ header button { min-height: 44px; color: #fff; font-weight: 600; font-size: 15px
   <div id="missing"></div>
   <button id="punch" type="button"></button>
   <p id="msg" class="note" role="status"></p>
-  <div class="quick"><button class="btn" type="button" data-k="off">יום חופש</button><button class="btn" type="button" data-k="holiday">יום חג</button><button class="btn" type="button" data-k="work">רישום ידני</button></div>
+  <div class="quick"><button class="btn" type="button" data-k="off">יום חופש</button><button class="btn" type="button" data-k="holiday">יום חג</button><button class="btn" type="button" data-k="work" id="quickWork">רישום ידני</button></div>
   <div id="plan"></div>
   <a class="btn wide" id="team" href="team.html">מנהל מחלקה: כל העובדים וסידור שבועי</a>
   <div class="month"><button class="btn" id="prev" type="button" aria-label="החודש הקודם">›</button><h2 id="mTitle"></h2><button class="btn" id="next" type="button" aria-label="החודש הבא">‹</button></div>
@@ -105,6 +107,7 @@ header button { min-height: 44px; color: #fff; font-weight: 600; font-size: 15px
   <div id="fW"><div class="two"><label>כניסה<input type="time" id="fI"></label><label>יציאה<input type="time" id="fO"></label></div>
   <label>הפסקה (דקות)<input id="fB" inputmode="numeric"></label><p class="note">ריק = יורד לבד: 30 דק׳ מ־6 שעות, ועוד 15 דק׳ מ־10 שעות.</p>
   <label class="chk"><input type="checkbox" id="fU">עבדתי ולא שולם לי</label></div>
+  <p class="note" id="fL" hidden>רק המנהל מתקן שעות. אפשר לסמן כאן אם לא שולם.</p>
   <p class="err" id="fE" role="alert"></p>
   <div class="acts"><button class="btn main" id="fS" type="button">שמירה</button><button class="btn" value="x">ביטול</button><button class="btn del" id="fX" type="button">מחיקה</button></div>
 </form></dialog>
@@ -112,7 +115,8 @@ header button { min-height: 44px; color: #fff; font-weight: 600; font-size: 15px
 <dialog id="wDlg"><form method="dialog"><h2>עובד חדש</h2><label>שם, בדיוק כמו באפליקציית השקילות<input id="wN" maxlength="40" autocomplete="off"></label><p class="err" id="wE" role="alert"></p><div class="acts"><button class="btn main" id="wS" type="button">הוספה</button><button class="btn" value="x">ביטול</button></div></form></dialog>
 <dialog id="bDlg"><form method="dialog"><h2>באיזה סניף עובדים?</h2><div class="names" id="bList"></div><div id="bNew"><label>שם הסניף<input id="bN" maxlength="40" autocomplete="off"></label><p class="err" id="bE" role="alert"></p></div><div class="acts"><button class="btn main" id="bS" type="button">שמירה</button><button class="btn" value="x">ביטול</button></div></form></dialog>
 <dialog id="nDlg"><form method="dialog"><h2>מה השם שלך?</h2><div class="names" id="nList"></div><div class="acts"><button class="btn" id="nNew" type="button">השם שלי לא מופיע</button><button class="btn" value="x">ביטול</button></div></form></dialog>
-<dialog id="qDlg"><form method="dialog"><h2>קישור לעובדים</h2><p class="note">העובד סורק את הקוד בטלפון שלו, בוחר סניף ושם, ורושם כניסה ויציאה. אין צורך להתחבר לגורמה.</p><div id="qr"></div><p class="note">מי שיש לו את הקישור יכול לרשום שעות לכל שם. שלחו רק לעובדים.</p><div class="acts"><button class="btn main" id="qW" type="button">שליחה בוואטסאפ</button><button class="btn" id="qC" type="button">העתקה</button><button class="btn" value="x">סגירה</button></div></form></dialog>
+<dialog id="qDlg"><form method="dialog"><h2>קישור לעובדים</h2><p class="note">העובד סורק את הקוד בטלפון שלו, בוחר סניף ושם, ורושם כניסה ויציאה. אין צורך להתחבר לגורמה.</p><div id="qr"></div><p class="note">הקישור אותו דבר לכולם, והקוד אישי. כל עובד רואה רק את השעות שלו, ורק המנהל מתקן שעות.</p><div id="pins"></div><div class="acts"><button class="btn main" id="qW" type="button">שליחה בוואטסאפ</button><button class="btn" id="qC" type="button">העתקה</button><button class="btn" value="x">סגירה</button></div></form></dialog>
+<dialog id="pDlg"><form method="dialog" novalidate><h2 id="pT"></h2><label>קוד אישי, 4 ספרות<input id="pN" inputmode="numeric" maxlength="4" autocomplete="off"></label><p class="err" id="pE" role="alert"></p><div class="acts"><button class="btn main" id="pS" type="button">כניסה</button><button class="btn" value="x">ביטול</button></div></form></dialog>
 <script src="hours.js"></script>
 <script>
 const DEMO = new URLSearchParams(location.search).has('demo'), P = DEMO ? 'demo:' : '';
@@ -154,6 +158,8 @@ const TH = {
   'ריק = יורד לבד: 30 דק׳ מ־6 שעות, ועוד 15 דק׳ מ־10 שעות.': 'เว้นว่าง = หักอัตโนมัติ: 30 นาทีเมื่อครบ 6 ชั่วโมง และอีก 15 นาทีเมื่อครบ 10 ชั่วโมง',
   'הסידור שלך השבוע': 'ตารางงานของคุณสัปดาห์นี้', 'הסידור לשבוע הבא': 'ตารางงานสัปดาห์หน้า', 'חופש': 'ลา', 'חג': 'เทศกาล', 'חופש וחג בתשלום': 'วันลาและวันเทศกาลที่ได้รับเงิน', 'מנהל מחלקה: כל העובדים וסידור שבועי': 'หัวหน้าแผนก: พนักงานทุกคนและตารางงาน',
   'זה לא השם שלי': 'ไม่ใช่ชื่อของฉัน', 'להחליף שם? בוחרים רק את השם שלך.': 'เปลี่ยนชื่อหรือไม่ เลือกเฉพาะชื่อของคุณเอง',
+  'הקוד האישי של {0}': 'รหัสส่วนตัวของ {0}', 'קוד אישי, 4 ספרות': 'รหัสส่วนตัว 4 หลัก', 'הקוד הוא 4 ספרות.': 'รหัสต้องเป็นตัวเลข 4 หลัก', 'הקוד לא נכון.': 'รหัสไม่ถูกต้อง', 'עוד אין לך קוד. בקשו מהמנהל.': 'คุณยังไม่มีรหัส กรุณาขอจากหัวหน้า', 'יותר מדי ניסיונות. נסו שוב בעוד 15 דקות.': 'ลองผิดหลายครั้งเกินไป ลองใหม่ในอีก 15 นาที', 'צריך קוד אישי': 'ต้องใส่รหัสส่วนตัว',
+  'חסרה יציאה ב{0}. בקשו מהמנהל להשלים אותה.': 'ยังไม่ได้บันทึกเวลาออก {0} กรุณาแจ้งหัวหน้าให้กรอกให้', 'רק המנהל מתקן שעות. אפשר לסמן כאן אם לא שולם.': 'หัวหน้าเท่านั้นที่แก้เวลาได้ ที่นี่ทำเครื่องหมายได้หากยังไม่ได้รับเงิน', 'השעות שעוד לא נשלחו צריכות אינטרנט לפני החלפת שם.': 'ต้องมีอินเทอร์เน็ตเพื่อส่งเวลาที่ค้างอยู่ก่อนเปลี่ยนชื่อ',
   'סניף {0}': 'สาขา {0}', 'בחירת סניף': 'เลือกสาขา', 'החלפה': 'เปลี่ยน', 'באיזה סניף עובדים?': 'ทำงานที่สาขาไหน', 'שם הסניף': 'ชื่อสาขา', 'צריך לכתוב את שם הסניף.': 'กรุณากรอกชื่อสาขา', 'מה השם שלך?': 'คุณชื่ออะไร', 'השם שלי לא מופיע': 'ไม่มีชื่อของฉัน',
   'בחירת שם': 'เลือกชื่อ', '✓ נשמר בסניף': '✓ บันทึกที่สาขาแล้ว', 'שולח…': 'กำลังส่ง…', 'ממתין לאינטרנט': 'รออินเทอร์เน็ต', 'הקישור הוחלף, צריך קישור חדש': 'ลิงก์เปลี่ยนแล้ว ขอลิงก์ใหม่', 'הגיליון לא ענה, ינסה שוב': 'ระบบไม่ตอบ จะลองใหม่',
   'קישור לעובדים': 'ลิงก์สำหรับพนักงาน', 'הקישור לא תקין. בקשו קישור חדש.': 'ลิงก์ไม่ถูกต้อง ขอลิงก์ใหม่', 'השעות שעוד לא נשלחו צריכות אינטרנט לפני החלפת סניף.': 'ต้องมีอินเทอร์เน็ตเพื่อส่งเวลาที่ค้างอยู่ก่อนเปลี่ยนสาขา',
@@ -186,15 +192,21 @@ const own = get('branchInfo', {}) || {}, isLinked = () => !DEMO && !!HOURS.link(
 if (!DEMO && /^#clock=/.test(location.hash)) {
   let l = null; try { l = JSON.parse(decodeURIComponent(location.hash.slice(7))); } catch (e) {}
   window.history.replaceState(null, '', location.pathname + location.search); // the key does not stay in the address bar
-  if (l && /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(l.u) && /^\w{30,}$/.test(l.k)) { const old = HOURS.link(); HOURS.set('hoursLink', { u: l.u, k: l.k, b: old && old.u === l.u ? old.b : '' }); }
+  if (l && /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(l.u) && /^\w{30,}$/.test(l.wk || l.k)) {
+    const old = HOURS.link();
+    if (l.wk && own.name) setTimeout(() => { $('msg').textContent = t('זה קישור לטלפונים של העובדים. הטלפון הזה שייך לסניף ולא שונה.'); });
+    else if (l.wk) { if (!old || old.wk !== l.wk) { HOURS.set('hoursLink', { u: l.u, wk: l.wk, b: old && old.u === l.u ? old.b : '' }); HOURS.set('hoursData', { workers: [], list: [], guests: {} }); HOURS.set('hoursQueue', []); data = { workers: [], list: [], guests: {} }; } }
+    else HOURS.set('hoursLink', { u: l.u, k: l.k, b: old && old.u === l.u ? old.b : '' });
+  }
   else setTimeout(() => { $('msg').textContent = t('הקישור לא תקין. בקשו קישור חדש.'); });
 }
 // a worker's own phone: it has the link but was never set up as a branch phone
 const personal = () => isLinked() && !own.name;
+const limited = () => isLinked() && !!HOURS.link().wk; // name and code: clocking in and out only, the manager corrects
 const branchName = () => isLinked() ? HOURS.link().b : key(raw('hoursBranch')) || key(own.name);
 let branches = [], state = '';
 const me = key(raw('workerName'));
-if (me && !data.workers.includes(me)) { data.workers.unshift(me); delete data.guests[me]; }
+if (me && !limited() && !data.workers.includes(me)) { data.workers.unshift(me); delete data.guests[me]; }
 let month = ymd(new Date()).slice(0, 7), editing = null;
 { const q = new URLSearchParams(location.search).get('month'); if (/^\d{4}-(0[1-9]|1[0-2])$/.test(q || '') && q < month) month = q; } // opened from the manager's screen
 // a guest is offered on the day he came, while his shift is open, and in months he has records in
@@ -208,7 +220,7 @@ function save() {
 }
 const { span, stale, worked } = HOURS;
 const mine = w => data.list.filter(e => e.w === w);
-const openOf = w => mine(w).find(e => e.kind === 'work' && !e.out);
+const openOf = w => mine(w).find(e => e.kind === 'work' && !e.out && !(limited() && stale(e)));
 
 // why this record cannot be saved, or ''
 function problem(r) {
@@ -232,7 +244,7 @@ function problem(r) {
 function render() {
   const gs = guestsShown(), opt = w => `<option${w === who ? ' selected' : ''}>${esc(w)}</option>`;
   if (who && !data.workers.includes(who) && !gs.includes(who)) who = firstWho();
-  const br = branchName(), pick = !who && data.workers.length > 0;
+  const br = branchName(), pick = !who && (limited() || data.workers.length > 0);
   $('pName').textContent = br ? t('סניף {0}', br) : t('בחירת סניף');
   $('pState').textContent = isLinked() && state && (br || !/^✓/.test(state)) ? state : t('החלפה'); $('pState').className = isLinked() && /הקישור|ลิงก์/.test(state) ? 'bad' : '';
   // on a worker's own phone only his own name is offered, once he chose it
@@ -243,7 +255,8 @@ function render() {
   const o = who && openOf(who), old = o && stale(o), b = $('punch');
   b.disabled = false; b.className = o ? 'out' : '';
   b.innerHTML = !who ? `${t(pick ? 'בחירת שם' : 'הוספת עובד')}<small>${t('כדי להתחיל לרשום שעות')}</small>` : old ? `${t('השלמת יציאה')}<small>${t('שעת היציאה חסרה')}</small>` : o ? `${t('יציאה')}<small>${t('בעבודה מ־{0}', o.in)}</small>` : `${t('כניסה')}<small>${esc(who)}</small>`;
-  $('late').hidden = !old; if (old) $('late').textContent = t('הכניסה מ{0} בשעה {1} עדיין פתוחה. משלימים את שעת היציאה לפני כניסה חדשה.', day(o.date), o.in);
+  const lost = limited() && who && mine(who).find(e => e.kind === 'work' && !e.out && stale(e)); $('quickWork').hidden = limited();
+  $('late').hidden = !old && !lost; if (lost) $('late').textContent = t('חסרה יציאה ב{0}. בקשו מהמנהל להשלים אותה.', day(lost.date)); else if (old) $('late').textContent = t('הכניסה מ{0} בשעה {1} עדיין פתוחה. משלימים את שעת היציאה לפני כניסה חדשה.', day(o.date), o.in);
   const [y, m] = month.split('-').map(Number);
   $('mTitle').textContent = new Date(y, m - 1, 1).toLocaleDateString(lang === 'th' ? 'th-TH-u-ca-gregory' : 'he-IL', { month: 'long', year: 'numeric' });
   $('next').disabled = month >= ymd(new Date()).slice(0, 7);
@@ -294,24 +307,26 @@ $('tbl').onclick = e => {
   const date = tr.querySelector('button').dataset.date, es = mine(who).filter(x => x.date === date);
   if (es.length > 1) { setView('days'); const b = document.querySelector(`#days [data-id="${es[0].id}"]`); if (b) b.scrollIntoView({ block: 'center' }); }
   else if (es.length) openForm(es[0], t('עריכת רישום'));
-  else if (date <= ymd(new Date())) openForm({ w: who, kind: 'work', date }, day(date));
+  else if (date <= ymd(new Date())) openForm({ w: who, kind: limited() ? 'off' : 'work', date }, day(date));
 };
 
 function openForm(rec, title) {
   editing = rec; $('dT').textContent = title; $('fK').value = rec.kind; $('fD').value = rec.date; $('fI').value = rec.in || ''; $('fO').value = rec.out || ''; $('fB').value = rec.brk || ''; $('fU').checked = !!rec.unpaid;
-  $('fE').textContent = ''; $('fX').hidden = !rec.id; $('fW').hidden = rec.kind !== 'work'; $('dlg').showModal();
+  const lim = limited(); $('fK').querySelector('[value=work]').disabled = lim && !rec.id; $('fK').disabled = $('fD').disabled = lim && !!rec.id; $('fI').disabled = $('fO').disabled = $('fB').disabled = lim; $('fL').hidden = !lim || rec.kind !== 'work'; $('fS').hidden = lim && !!rec.id && rec.kind !== 'work';
+  $('fE').textContent = ''; $('fX').hidden = !rec.id || (lim && rec.kind === 'work'); $('fW').hidden = rec.kind !== 'work'; $('dlg').showModal();
 }
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 function put(r) { if (isLinked()) HOURS.queue([{ op: 'put', e: r }]); const i = data.list.findIndex(e => e.id === r.id); if (i < 0) data.list.push(r); else data.list[i] = r; }
 $('fK').onchange = () => { $('fW').hidden = $('fK').value !== 'work'; };
 $('fS').onclick = () => {
+  if (limited() && editing.id) { put({ ...editing, unpaid: $('fU').checked }); if (save()) $('msg').textContent = t('הרישום נשמר.'); $('dlg').close(); render(); return; }
   const k = $('fK').value, b = $('fB').value.trim(), r = { id: editing.id, w: editing.w, kind: k, date: $('fD').value };
   if (k === 'work') { if (b && !/^\d{1,3}$/.test(b)) { $('fE').textContent = t('הפסקה כותבים בדקות, במספר שלם.'); return; } Object.assign(r, { in: $('fI').value, out: $('fO').value, brk: Number(b) || 0, unpaid: $('fU').checked }); }
   const bad = problem(r); if (bad) { $('fE').textContent = bad; return; }
   if (!r.id) r.id = newId(); put(r); month = r.date.slice(0, 7); if (save()) $('msg').textContent = t('הרישום נשמר.'); $('dlg').close(); render();
 };
 $('fX').onclick = () => { if (!confirm(t('למחוק את הרישום הזה?'))) return; if (isLinked()) HOURS.queue([{ op: 'del', id: editing.id }]); data.list = data.list.filter(e => e.id !== editing.id); if (save()) $('msg').textContent = t('הרישום נמחק.'); $('dlg').close(); render(); };
-const needWho = () => data.workers.length ? pickName() : $('addWho').click();
+const needWho = () => limited() || data.workers.length ? pickName() : $('addWho').click();
 $('punch').onclick = () => {
   if (isLinked() && !branchName()) { pickBranch(); return; }
   if (!who) { needWho(); return; }
@@ -349,8 +364,16 @@ $('share').onclick = () => {
 };
 // another tab changed the hours or the weighings
 // ---------- branch, name, sync ----------
-function pickName() { $('nList').innerHTML = data.workers.map(w => `<button class="btn" type="button">${esc(w)}</button>`).join(''); if (!$('nDlg').open) $('nDlg').showModal(); }
-$('nList').onclick = e => { const b = e.target.closest('button'); if (!b) return; who = b.textContent; save(); $('nDlg').close(); render(); };
+function pickName() { $('nNew').hidden = limited(); $('nList').innerHTML = (limited() ? names : data.workers).map(w => `<button class="btn" type="button">${esc(w)}</button>`).join(''); if (!$('nDlg').open) $('nDlg').showModal(); }
+$('nList').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (limited()) { $('nDlg').close(); askPin(b.textContent); return; } who = b.textContent; save(); $('nDlg').close(); render(); };
+let names = [];
+function askPin(w, why) { $('pT').textContent = t('הקוד האישי של {0}', w); $('pT').dataset.w = w; $('pN').value = ''; $('pE').textContent = why || ''; if (!$('pDlg').open) $('pDlg').showModal(); }
+$('pS').onclick = async () => {
+  const w = $('pT').dataset.w, pin = $('pN').value.trim(), l = HOURS.link(); if (!/^\d{4}$/.test(pin)) { $('pE').textContent = t('הקוד הוא 4 ספרות.'); return; }
+  $('pS').disabled = true; if (l.w !== w) { data = { workers: [], list: [], guests: {} }; HOURS.set('hoursData', data); HOURS.set('hoursPlan', { weeks: {}, by: {} }); }
+  HOURS.set('hoursLink', { ...l, w, pin }); who = w; const d = await sync(); $('pS').disabled = false; if (d && d.ok) $('pDlg').close();
+};
+$('pN').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('pS').click(); } };
 $('nNew').onclick = () => { $('nDlg').close(); $('addWho').click(); };
 function pickBranch() {
   $('bList').innerHTML = branches.map(b => `<button class="btn" type="button">${esc(b)}</button>`).join('');
@@ -364,16 +387,21 @@ async function setBranch(b) {
     if (HOURS.waiting().length) await HOURS.sync();
     if (HOURS.waiting().length) { $('bE').textContent = t('השעות שעוד לא נשלחו צריכות אינטרנט לפני החלפת סניף.'); $('bNew').hidden = false; return; }
     data = { workers: [], list: [], guests: {} }; who = '';
-    HOURS.set('hoursPlan', { weeks: {}, by: {} }); HOURS.set('hoursPlanUp', false);
+    HOURS.set('hoursPlan', { weeks: {}, by: {} }); HOURS.set('hoursPlanUp', false); delete l.w; delete l.pin;
     HOURS.set('hoursData', data); HOURS.set('hoursLink', { ...l, b });
   } else { // first time: the hours already on this phone join the branch
     HOURS.set('hoursLink', { ...l, b });
     HOURS.queue(data.workers.map(w => ({ op: 'who', w })).concat(Object.keys(data.guests).map(w => ({ op: 'who', w, guest: data.guests[w] })), data.list.map(e => ({ op: 'put', e }))));
   }
-  save(); $('bDlg').close(); render(); await sync(); if (!who && data.workers.length) pickName();
+  save(); $('bDlg').close(); render(); await sync(); if (!who && (limited() ? names : data.workers).length) pickName();
 }
 $('place').onclick = pickBranch;
-$('notMe').onclick = () => { if (confirm(t('להחליף שם? בוחרים רק את השם שלך.'))) pickName(); };
+$('notMe').onclick = () => { if (confirm(t('להחליף שם? בוחרים רק את השם שלך.'))) return changeName(); };
+async function changeName() {
+  if (!limited()) { pickName(); return; }
+  if (HOURS.waiting().length) await sync(); if (HOURS.waiting().length) { $('msg').textContent = t('השעות שעוד לא נשלחו צריכות אינטרנט לפני החלפת שם.'); return; }
+  const { w, pin, ...l } = HOURS.link(); HOURS.set('hoursLink', l); data = { workers: [], list: [], guests: {} }; HOURS.set('hoursData', data); HOURS.set('hoursPlan', { weeks: {}, by: {} }); who = ''; render(); await sync(); pickName();
+}
 $('bList').onclick = e => { const b = e.target.closest('button'); if (b) setBranch(b.textContent); };
 $('bS').onclick = () => { const b = key($('bN').value); if (!b) { $('bE').textContent = t('צריך לכתוב את שם הסניף.'); return; } setBranch(b); };
 $('bN').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('bS').click(); } };
@@ -381,21 +409,36 @@ async function sync() {
   if (!isLinked()) return;
   if (HOURS.waiting().length) { state = t('שולח…'); render(); }
   const d = await HOURS.sync();
+  if (d.names) names = d.names;
   if (d.ok) { branches = d.branches || []; data = get('hoursData', data); data.guests = data.guests || {}; state = t('✓ נשמר בסניף'); }
   else state = t(d.error === 'bad key' ? 'הקישור הוחלף, צריך קישור חדש' : d.error === 'offline' ? 'ממתין לאינטרנט' : 'הגיליון לא ענה, ינסה שוב');
+  const l = HOURS.link(), why = { 'bad pin': 'הקוד לא נכון.', 'no pin': 'עוד אין לך קוד. בקשו מהמנהל.', locked: 'יותר מדי ניסיונות. נסו שוב בעוד 15 דקות.' }[d.error];
+  if (l && l.wk && why) { const { pin, ...rest } = l; HOURS.set('hoursLink', rest); state = t('צריך קוד אישי'); askPin(l.w, t(why)); } else if (l && l.wk && d.ok && !(l.w && l.pin)) state = t('צריך קוד אישי'); else if ($('pDlg').open && !d.ok) $('pE').textContent = state;
   render();
   return d;
 }
 async function start() {
   const d = await sync(); if (!d || !d.ok) return;
   if (!branchName()) { if (personal() && branches.length === 1) await setBranch(branches[0]); else pickBranch(); }
-  else if (!who && data.workers.length) pickName();
+  else if (limited() && who && !HOURS.link().pin) askPin(who);
+  else if (!who && (limited() ? names : data.workers).length) pickName();
 }
 if (isLinked()) { start(); setInterval(() => { if (!document.hidden) sync(); }, 60000); addEventListener('online', sync); }
 // the link for the workers' phones
-const inviteUrl = () => { const l = HOURS.link(); return location.origin + location.pathname + '#clock=' + encodeURIComponent(JSON.stringify({ u: l.u, k: l.k })); };
+const inviteUrl = () => { const l = HOURS.link(); return location.origin + location.pathname + '#clock=' + encodeURIComponent(JSON.stringify({ u: l.u, wk: get('hoursInvite', '') })); };
+const newPin = pins => { const used = Object.values(pins); let p; do p = p2(crypto.getRandomValues(new Uint32Array(1))[0] % 100) + p2(crypto.getRandomValues(new Uint32Array(1))[0] % 100); while (used.includes(p) || /^(\d)\1{3}$/.test(p) || p === '1234'); return p; };
+const drawPins = () => { const pins = get('hoursPins', {}); $('pins').innerHTML = data.workers.map(w => `<div data-w="${esc(w)}"><b>${esc(w)}</b><bdi dir="ltr">${esc(pins[w] || '')}</bdi><button class="btn" type="button" data-a="send">${t('שליחה')}</button><button class="btn" type="button" data-a="new">${t('קוד חדש')}</button></div>`).join(''); };
+$('pins').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; const w = b.parentNode.dataset.w, pins = get('hoursPins', {});
+  if (b.dataset.a === 'send') { window.open('https://wa.me/?text=' + encodeURIComponent(`שעון עבודה / นาฬิกาลงเวลาทำงาน\n${inviteUrl()}\n\nשם / ชื่อ: ${w}\nקוד / รหัส: ${pins[w]}`), '_blank', 'noopener'); return; }
+  if (!confirm(t('להחליף את הקוד של {0}? הקוד הישן יפסיק לעבוד.', w))) return;
+  pins[w] = newPin(pins); HOURS.set('hoursPins', pins); HOURS.queue([{ op: 'pin', w, pin: pins[w] }]); drawPins(); sync();
+};
 $('invite').onclick = () => {
-  $('qr').textContent = ''; $('qDlg').showModal();
+  if (!get('hoursInvite', '')) { alert(t('כדי לתת קישור עם קוד אישי צריך קודם לעדכן את החיבור לגיליון.')); return; }
+  const pins = get('hoursPins', {}), fresh = data.workers.filter(w => !pins[w]); fresh.forEach(w => { pins[w] = newPin(pins); });
+  if (fresh.length) { HOURS.set('hoursPins', pins); HOURS.queue(fresh.map(w => ({ op: 'pin', w, pin: pins[w] }))); sync(); }
+  drawPins(); $('qr').textContent = ''; $('qDlg').showModal();
   const draw = () => { const q = qrcode(0, 'M'); q.addData(inviteUrl()); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 8, scalable: true }); };
   if (window.qrcode) { draw(); return; }
   const x = document.createElement('script'); x.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'; x.onload = draw; x.onerror = () => { $('qr').textContent = t('אין אינטרנט להצגת הקוד. אפשר לשלוח את הקישור.'); }; document.head.append(x);
