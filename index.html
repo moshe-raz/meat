@@ -504,9 +504,13 @@ body:not(.mgr-mode) #mgrJoin, body.mgr-ro #mgrJoin { display: none !important; }
 .oc-head { font-weight: 800; font-size: 13px; color: #6b5d55; margin: 14px 4px 6px; text-align: right; }
 .oc-item { background: #fff; border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; text-align: right; box-shadow: 0 2px 6px rgba(0,0,0,0.07); }
 .oc-item > b { font-size: 15.5px; }
-.oc-in { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 6px; }
-.oc-in label { font-size: 12px; color: #6b5d55; min-width: 0; }
-.oc-in input { width: 100%; margin: 2px 0 0; text-align: center; font-size: 17px; min-width: 0; }
+.oc-in { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 6px; }
+.oc-f { font-size: 12px; color: #6b5d55; min-width: 0; }
+.oc-box { display: flex; gap: 4px; align-items: stretch; margin-top: 2px; }
+.oc-plus { flex: 0 0 48px; border: 1px solid #b2dfdb; background: #e0f2f1; color: #00695c; border-radius: 10px; font-size: 22px; font-weight: 700; cursor: pointer; padding: 0; }
+.oc-eq { display: block; color: #00695c; font-weight: 700; margin-top: 2px; }
+.oc-eq:empty { display: none; }
+.oc-in input { flex: 1; width: 100%; margin: 0; text-align: center; font-size: 17px; min-width: 0; }
 .oc-res { font-size: 13.5px; line-height: 1.5; margin-top: 6px; color: #555; }
 .oc-res:empty { display: none; }
 .oc-res b.go { color: #b3261e; font-size: 15.5px; }
@@ -5009,7 +5013,10 @@ let ocCat = 'בקר', ocWhen = null, ocUntil = null, ocModel = null, ocItems = {
 try { ocAdv = localStorage.getItem('orderCheckAdv') === '1'; } catch (e) {}
 function ocToggle() { ocAdv = !ocAdv; try { localStorage.setItem('orderCheckAdv', ocAdv ? '1' : ''); } catch (e) {} ocRender(); }
 const ocKg = n => String(Math.round(n * 10) / 10);
-const ocNum = s => { const t = String(s == null ? '' : s).trim().replace(',', '.'); if (!t) return null; const n = Number(t); return isFinite(n) && n >= 0 ? n : null; };
+// one weight, or several with + or a space between them ("5.2 + 4.8 6,1"), added up
+const ocParts = s => String(s == null ? '' : s).split(/[+\s]+/).filter(Boolean).map(t => Number(t.replace(',', '.')));
+const ocNum = s => { const p = ocParts(s); return p.length && p.every(n => isFinite(n) && n >= 0) ? Math.round(p.reduce((a, n) => a + n, 0) * 1000) / 1000 : null; };
+function ocEq(v) { const p = ocParts(v); if (!p.length) return ''; const n = ocNum(v); return n == null ? 'לא מובן' : p.length > 1 ? `${p.length} משקלים = ${ocKg(n)}` : ''; }
 function ocLoad() {
   const today = ymd(new Date()); let d = null;
   try { d = JSON.parse(localStorage.getItem('orderCheck') || 'null'); } catch (e) {}
@@ -5117,7 +5124,7 @@ function ocRender() {
     const c = ocCalc(x);
     if (x.g !== head) { head = x.g; html += `<div class="oc-head">${esc(head)}</div>`; }
     const val = (k, a) => c.saved[k] !== undefined ? c.saved[k] : a != null ? ocKg(a) : '';
-    const inp = (k, label, v, ph) => `<label>${label}<input type="text" inputmode="decimal" data-k="${k}" value="${esc(v)}" placeholder="${ph}" aria-label="${label} ${esc(x.n)}"></label>`;
+    const inp = (k, label, v, ph) => `<div class="oc-f"><span>${label}</span><span class="oc-box"><input type="text" inputmode="decimal" data-k="${k}" value="${esc(v)}" placeholder="${ph}" aria-label="${label} ${esc(x.n)}" autocomplete="off"><button type="button" class="oc-plus" aria-label="עוד משקל ל${label} ${esc(x.n)}">+</button></span><small class="oc-eq">${ocEq(v)}</small></div>`;
     html += `<div class="oc-item" data-n="${esc(x.n)}"><b>${esc(x.n)}</b><div class="oc-in">${inp('l', 'נשאר', val('l', c.auto.l), 'ק״ג')}${inp('c', 'הגיע', val('c', c.auto.c), 'ק״ג')}${ocAdv ? inp('n', 'צריך', val('n', null), c.exp > 0 ? ocKg(c.exp) : 'ק״ג') : ''}</div><div class="oc-res">${ocResult(x, c)}</div></div>`;
   });
   document.getElementById('ocList').innerHTML = html || '<div class="oc-item">לא נמצא מוצר כזה</div>';
@@ -5129,10 +5136,18 @@ document.getElementById('page-order').addEventListener('click', e => {
   if (id === 'ocWhen') { ocWhen = v; ocUntil = null; } else if (id === 'ocUntil') ocUntil = v; else { ocCat = v; document.getElementById('ocSearch').value = ''; }
   ocRender();
 });
+document.getElementById('ocList').addEventListener('pointerdown', e => { if (e.target.closest('.oc-plus')) e.preventDefault(); }); // keeps the number pad open
+document.getElementById('ocList').addEventListener('click', e => {
+  const b = e.target.closest('.oc-plus'); if (!b) return;
+  const inp = b.parentNode.querySelector('input'), v = inp.value.replace(/[+\s]+$/, '');
+  if (v) { inp.value = v + ' + '; inp.dispatchEvent(new Event('input', { bubbles: true })); }
+  inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length);
+});
 document.getElementById('ocList').addEventListener('input', e => {
   const inp = e.target.closest('input[data-k]'); if (!inp) return;
   const item = inp.closest('.oc-item'), name = item.dataset.n;
   ocSet(name, inp.dataset.k, inp.value);
+  inp.closest('.oc-f').querySelector('.oc-eq').textContent = ocEq(inp.value);
   item.querySelector('.oc-res').innerHTML = ocResult(ocItems[name], ocCalc(ocItems[name]));
   ocSummary();
 });
