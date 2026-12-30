@@ -107,7 +107,7 @@ function renderHours() {
     + rows.filter(r => r.s.off || r.s.holiday || r.s.unpaid).map(({ w, s }) => `<p class="more"><b>${esc(w)}:</b> ${[s.off && `חופש ${s.off}`, s.holiday && `חג ${s.holiday}`].filter(Boolean).join(', ')}${s.unpaid ? ` <span class="owed">לא שולם ${dur(s.unpaid)}</span>` : ''}</p>`).join('')
     + '<p class="note">"לתשלום" הוא אחרי הפסקות ותוספות, וכולל 8 שעות לכל יום חופש וחג. לחיצה על שם פותחת את החודש המלא של העובד.</p><div class="acts"><button class="btn main" type="button" data-act="hours">שליחה בוואטסאפ</button><button class="btn" type="button" data-act="excel">הורדת אקסל</button></div>';
 }
-function planRows() { const d = data(), p = HOURS.plan(week, plans()), out = {}; d.workers.concat(Object.keys(p.rows).filter(w => w !== HOURS.QUOTA && !d.workers.includes(w) && p.rows[w].some(Boolean))).forEach(w => { out[w] = (p.rows[w] || []).slice(0, 7); while (out[w].length < 7) out[w].push(''); }); return { rows: out, from: p.from, by: p.by, quota: (p.rows[HOURS.QUOTA] || [])[0] || '' }; }
+function planRows() { const d = data(), p = HOURS.plan(week, plans()), out = {}; d.workers.concat(Object.keys(p.rows).filter(w => w !== HOURS.QUOTA && !d.workers.includes(w) && (week < HOURS.weekStart() || d.guests[w] !== HOURS.GONE) && p.rows[w].some(Boolean))).forEach(w => { out[w] = (p.rows[w] || []).slice(0, 7); while (out[w].length < 7) out[w].push(''); }); return { rows: out, from: p.from, by: p.by, quota: (p.rows[HOURS.QUOTA] || [])[0] || '' }; }
 const planned = rows => Object.values(rows).reduce((a, r) => a + r.reduce((b, c) => b + cellMins(c), 0), 0);
 // writes one row; the first change in a week writes the whole week, so nothing that continued from before is lost
 function saveRow(w, row) {

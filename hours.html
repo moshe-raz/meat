@@ -84,6 +84,7 @@ header button { min-height: 44px; color: #fff; font-weight: 600; font-size: 15px
 .job { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); padding: 10px 2px; } .job b { overflow-wrap: anywhere; min-width: 0; } .job span small { white-space: normal; } .seg button { min-width: 0; padding-inline: 4px; } .job small { display: block; color: var(--muted); font-size: 14px; } .job span { text-align: end; font-weight: 700; white-space: nowrap; }
 .bi { display: block; font-weight: 500; font-size: .74em; line-height: 1.35; opacity: .82; } #tMsg, #tdE { white-space: pre-line; } #tWhat .bi { font-size: 16px; } #tWhat b { display: block; margin-top: 2px; } #mode .bi, .chips .bi { font-size: 12.5px; } #taskView h3, #taskView h3 [data-bi] { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; } .bi { text-align: -webkit-match-parent; text-align: match-parent; } #tRun .acts .btn { min-width: 0; padding-inline: 6px; } #tGo, #tStop { line-height: 1.2; } #tGo .bi, #tStop .bi { font-size: 18px; opacity: .95; }
 #tMsg.good { color: var(--in); font-weight: 700; font-size: 17px; }
+#delWho { border: 0; background: none; color: var(--bad); font: inherit; font-size: 15px; text-decoration: underline; min-height: 44px; padding: 0 4px; overflow-wrap: anywhere; }
 .pay { font-size: 17px; font-weight: 700; margin: 12px 0 4px; }
 </style>
 </head>
@@ -93,6 +94,7 @@ header button { min-height: 44px; color: #fff; font-weight: 600; font-size: 15px
   <button id="place" type="button"><b id="pName"></b><span id="pState"></span></button>
   <div class="me" id="me" hidden><b></b><button type="button" id="notMe">זה לא השם שלי</button></div>
   <div class="who" id="whoRow"><select id="who" aria-label="עובד"></select><button class="btn" id="addWho" type="button">עובד חדש</button></div>
+  <button id="delWho" type="button" hidden></button>
   <button class="btn" id="addGuest" type="button">אורח ליום אחד</button>
   <div class="seg" id="mode"><button type="button" data-m="clock">שעון</button><button type="button" data-m="task">סטופר</button></div>
   <div id="taskView" hidden>
@@ -185,6 +187,8 @@ const TH = {
   'חסרה יציאה ב{0}. בקשו מהמנהל להשלים אותה.': 'ยังไม่ได้บันทึกเวลาออก {0} กรุณาแจ้งหัวหน้าให้กรอกให้', 'רק המנהל מתקן שעות. אפשר לסמן כאן אם לא שולם.': 'หัวหน้าเท่านั้นที่แก้เวลาได้ ที่นี่ทำเครื่องหมายได้หากยังไม่ได้รับเงิน', 'השעות שעוד לא נשלחו צריכות אינטרנט לפני החלפת שם.': 'ต้องมีอินเทอร์เน็ตเพื่อส่งเวลาที่ค้างอยู่ก่อนเปลี่ยนชื่อ',
   "שעון": "นาฬิกา", "סטופר": "จับเวลา", "מוצר": "สินค้า", "פעולה": "งานที่ทำ", "כמות": "จำนวน", "ק״ג": "กก.", "ארגזים": "ลัง", "מוצר אחר": "สินค้าอื่น", "פעולה אחרת": "งานอื่น", "התחלה": "เริ่ม", "סיום": "เสร็จแล้ว", "הפסקה": "พัก", "המשך": "ทำต่อ", "הזמנים נשמרים ומגיעים למנהל המחלקה.": "เวลาจะถูกบันทึกและส่งถึงหัวหน้าแผนก", "בוחרים מוצר ופעולה וכותבים כמות.": "เลือกสินค้า งาน และใส่จำนวน", "כמה יצא בפועל?": "ทำได้จริงเท่าไร", "לבטל את המדידה? הזמן לא יישמר.": "ยกเลิกการจับเวลาหรือไม่ เวลาจะไม่ถูกบันทึก", "הסטופר רץ יותר מ־6 שעות, כנראה נשכח. אי אפשר לשמור אותו.": "จับเวลานานเกิน 6 ชั่วโมง น่าจะลืมหยุด บันทึกไม่ได้", "כותבים כמות, למשל 12.5.": "ใส่จำนวน เช่น 12.5", "ביטול המדידה": "ยกเลิกการจับเวลา", "בהפסקה": "กำลังพัก", "{0} ל־10 ק״ג": "{0} ต่อ 10 กก.", "{0} לארגז": "{0} ต่อลัง", "נשמר: {0}": "บันทึกแล้ว: {0}", "מהיר ב־{0}% מהממוצע שלך.": "เร็วกว่าค่าเฉลี่ยของคุณ {0}%", "הממוצע שלך: {0}": "ค่าเฉลี่ยของคุณ: {0}", "הזמנים האחרונים שלך": "เวลาล่าสุดของคุณ", "קודם בוחרים שם.": "เลือกชื่อก่อน", "המשך המדידה": "จับเวลาต่อ", "פרגית עם עצם": "สะโพกไก่ติดกระดูก", "חזה עוף": "อกไก่", "כנפיים": "ปีกไก่", "שוקיים": "น่องไก่", "עוף שלם": "ไก่ทั้งตัว", "הודו": "ไก่งวง", "צלי כתף": "เนื้อไหล่", "אנטריקוט": "ริบอาย", "שייטל": "เนื้อสะโพก", "סינטה": "เนื้อสันนอก", "אסאדו": "ซี่โครงวัว", "כבש": "แกะ", "הורדת עור": "ลอกหนัง", "פירוק לפרגית": "เลาะเป็นเนื้อสะโพก", "פירוק מעצם": "เลาะกระดูก", "ניקוי שומן": "ตัดไขมัน", "חיתוך לפרוסות": "หั่นเป็นแผ่น", "חיתוך לקוביות": "หั่นเต๋า", "טחינה": "บด", "שיפודים": "เสียบไม้", "אריזה": "บรรจุ",
   'זה הטלפון של עובד? השעון יעבוד עם הקוד האישי שלו, וגורמה תישאר פתוחה.': 'โทรศัพท์นี้เป็นของพนักงานใช่ไหม นาฬิกาจะใช้รหัสส่วนตัว และแอปกูร์เม่ยังใช้ได้',
+  'הסרת {0} מהרשימה': 'นำ {0} ออกจากรายชื่อ', 'להסיר את {0}? הקוד שלו יפסיק לעבוד. השעות שכבר נרשמו יישארו.': 'นำ {0} ออกหรือไม่ รหัสจะใช้ไม่ได้ แต่ชั่วโมงที่บันทึกแล้วจะยังอยู่', '{0} הוסר מהרשימה.': 'นำ {0} ออกแล้ว',
+  '{0} נוסף. הקוד שלו נמצא למטה, ב"קישור לעובדים".': 'เพิ่ม {0} แล้ว รหัสอยู่ด้านล่างในลิงก์สำหรับพนักงาน', '{0} נוסף רק בטלפון הזה. כדי לתת לו קוד צריך קודם לחבר את הטלפון לסניף.': 'เพิ่ม {0} ในเครื่องนี้เท่านั้น ต้องเชื่อมโทรศัพท์กับสาขาก่อนจึงจะให้รหัสได้',
   'סניף {0}': 'สาขา {0}', 'בחירת סניף': 'เลือกสาขา', 'החלפה': 'เปลี่ยน', 'באיזה סניף עובדים?': 'ทำงานที่สาขาไหน', 'שם הסניף': 'ชื่อสาขา', 'צריך לכתוב את שם הסניף.': 'กรุณากรอกชื่อสาขา', 'מה השם שלך?': 'คุณชื่ออะไร', 'השם שלי לא מופיע': 'ไม่มีชื่อของฉัน',
   'בחירת שם': 'เลือกชื่อ', '✓ נשמר בסניף': '✓ บันทึกที่สาขาแล้ว', 'שולח…': 'กำลังส่ง…', 'ממתין לאינטרנט': 'รออินเทอร์เน็ต', 'הקישור הוחלף, צריך קישור חדש': 'ลิงก์เปลี่ยนแล้ว ขอลิงก์ใหม่', 'הגיליון לא ענה, ינסה שוב': 'ระบบไม่ตอบ จะลองใหม่',
   'קישור לעובדים': 'ลิงก์สำหรับพนักงาน', 'הקישור לא תקין. בקשו קישור חדש.': 'ลิงก์ไม่ถูกต้อง ขอลิงก์ใหม่', 'השעות שעוד לא נשלחו צריכות אינטרנט לפני החלפת סניף.': 'ต้องมีอินเทอร์เน็ตเพื่อส่งเวลาที่ค้างอยู่ก่อนเปลี่ยนสาขา',
@@ -238,7 +242,7 @@ const limited = () => isLinked() && !!HOURS.link().wk; // name and code: clockin
 const branchName = () => isLinked() ? HOURS.link().b : key(raw('hoursBranch')) || key(own.name);
 let branches = [], state = '';
 const me = key(raw('workerName'));
-if (me && !limited() && !data.workers.includes(me)) { data.workers.unshift(me); delete data.guests[me]; }
+if (me && !limited() && !data.workers.includes(me) && data.guests[me] !== HOURS.GONE) { data.workers.unshift(me); delete data.guests[me]; }
 let month = ymd(new Date()).slice(0, 7), editing = null;
 { const q = new URLSearchParams(location.search).get('month'); if (/^\d{4}-(0[1-9]|1[0-2])$/.test(q || '') && q < month) month = q; } // opened from the manager's screen
 // a guest is offered on the day he came, while his shift is open, and in months he has records in
@@ -281,6 +285,7 @@ function render() {
   $('pState').textContent = isLinked() && state && (br || !/^✓/.test(state)) ? state : t('החלפה'); $('pState').className = isLinked() && /הקישור|ลิงก์/.test(state) ? 'bad' : '';
   // on a worker's own phone only his own name is offered, once he chose it
   const locked = personal() && !!who; $('me').hidden = !locked; $('whoRow').hidden = locked || limited(); $('me').firstElementChild.textContent = who;
+  $('delWho').hidden = personal() || !data.workers.includes(who); $('delWho').textContent = t('הסרת {0} מהרשימה', who);
   $('back').hidden = personal() && !own.name; $('addGuest').hidden = $('team').hidden = personal(); $('local').hidden = isLinked(); $('invite').hidden = !isLinked() || personal();
   $('who').innerHTML = ((pick ? `<option value="">${t('בחירת שם')}</option>` : '') + data.workers.map(opt).join('') || (gs.length && who ? '' : `<option value="">${t('אין עדיין עובדים')}</option>`)) + (gs.length ? `<optgroup label="${t('אורחים')}">${gs.map(opt).join('')}</optgroup>` : '');
   $('missing').innerHTML = personal() ? '' : data.list.filter(e => e.w !== who && e.kind === 'work' && !e.out && stale(e)).map(e => `<div class="late">${t('חסרה יציאה ל{0}, {1}.', esc(e.w), day(e.date))}<br><button class="btn" type="button" data-id="${esc(e.id)}">${t('השלמת יציאה')}</button></div>`).join('');
@@ -384,7 +389,16 @@ $('gMan').onclick = () => { if (addGuest()) openForm({ w: who, kind: 'work', dat
 $('gN').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('gIn').click(); } };
 $('who').onchange = () => { who = $('who').value; $('msg').textContent = ''; save(); render(); };
 $('addWho').onclick = () => { $('wN').value = ''; $('wE').textContent = ''; $('wDlg').showModal(); };
-$('wS').onclick = () => { const n = key($('wN').value); if (!n) { $('wE').textContent = t('צריך לכתוב שם.'); return; } if (data.workers.includes(n)) { $('wE').textContent = t('העובד הזה כבר ברשימה.'); return; } data.workers.push(n); delete data.guests[n]; if (isLinked()) HOURS.queue([{ op: 'who', w: n }]); who = n; save(); $('wDlg').close(); render(); };
+$('wS').onclick = () => { const n = key($('wN').value); if (!n) { $('wE').textContent = t('צריך לכתוב שם.'); return; } if (data.workers.includes(n)) { $('wE').textContent = t('העובד הזה כבר ברשימה.'); return; } data.workers.push(n); delete data.guests[n]; if (isLinked()) HOURS.queue([{ op: 'who', w: n }]); who = n; save(); $('wDlg').close(); render();
+  // the code and the ready message for him, right away
+  if (isLinked() && get('hoursInvite', '')) $('invite').click(); else $('msg').textContent = t(isLinked() ? '{0} נוסף. הקוד שלו נמצא למטה, ב"קישור לעובדים".' : '{0} נוסף רק בטלפון הזה. כדי לתת לו קוד צריך קודם לחבר את הטלפון לסניף.', n);
+};
+$('delWho').onclick = () => {
+  const n = who; if (!confirm(t('להסיר את {0}? הקוד שלו יפסיק לעבוד. השעות שכבר נרשמו יישארו.', n))) return;
+  data.workers = data.workers.filter(w => w !== n); data.guests[n] = HOURS.GONE; who = data.workers[0] || '';
+  const pins = get('hoursPins', {}); delete pins[n]; if (!DEMO) HOURS.set('hoursPins', pins);
+  if (isLinked()) HOURS.queue([{ op: 'whodel', w: n }]); save(); render(); $('msg').textContent = t('{0} הוסר מהרשימה.', n);
+};
 $('wN').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('wS').click(); } };
 $('dlg').querySelector('form').onsubmit = e => { if (!e.submitter || e.submitter.value !== 'x') { e.preventDefault(); $('fS').click(); } };
 const shift = n => { const [y, m] = month.split('-').map(Number); month = ymd(new Date(y, m - 1 + n, 1)).slice(0, 7); render(); };
