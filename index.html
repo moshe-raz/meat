@@ -505,7 +505,9 @@ body:not(.mgr-mode) #mgrJoin, body.mgr-ro #mgrJoin { display: none !important; }
 .oc-t th, .oc-t td { border: 1px solid #cfdcda; padding: 9px 7px; text-align: center; color: #222; }
 .oc-t th:first-child { text-align: right; font-weight: 600; }
 .oc-t thead th { background: #00695c; color: #fff; font-weight: 700; font-size: 14.5px; }
-.oc-t tbody tr:nth-child(even) > * { background: #f3f8f7; }
+.oc-t tbody:nth-of-type(even) > tr > * { background: #f3f8f7; }
+.oc-t td.tot { font-size: 18px; }
+.oc-t .det td { text-align: right; font-size: 13.5px; line-height: 1.6; color: #5a4a42; border-top: 0; padding: 3px 9px 8px; }
 .oc-t td b { color: #00695c; }
 .oc-t tfoot > tr > * { background: #e0f2f1; font-weight: 800; border-top: 2px solid #00695c; }
 .oc-acts { text-align: center; }
@@ -5098,13 +5100,18 @@ function ocTables() {
 function ocText() {
   return `זמין היום · ${dm(ymd(new Date()))}\n` + ocTables().map(t => `\n*${t.name}* · סה״כ ${t.h} ק״ג\n` + t.rows.map(o => `${o.x.n}: ${ocKg(o.c.have)} ק״ג`).join('\n')).join('\n');
 }
+// the weights a product's number was added up from (only when there were several)
+function ocDetail(o) {
+  const p = k => { const l = o.c.saved[k] === undefined ? [] : ocParts(o.c.saved[k]); return l.length > 1 ? l.map(ocKg).join(' + ') : ''; };
+  return [['נשאר', p('l')], ['הגיע', p('c')]].filter(x => x[1]);
+}
 function ocRenderTable() {
   const tabs = ocTables(), bad = ocAll().filter(o => o.c.bad).map(o => o.x.n), v = n => n == null ? '–' : ocKg(n), d = new Date();
   document.getElementById('ocTable').innerHTML = (bad.length ? `<div class="oc-bad">לא נכלל, יש מספר לא תקין: ${esc(bad.join(', '))}</div>` : '')
     + (tabs.length ? tabs.map(t => `<table class="oc-t"><caption>${t.name}<small>${d.getDay() === 6 ? 'שבת' : 'יום ' + SL_DN[d.getDay()]} ${dm(ymd(d))} · ק״ג</small></caption>
-      <thead><tr><th scope="col">מוצר</th><th scope="col">נשאר</th><th scope="col">הגיע</th><th scope="col">זמין</th></tr></thead>
-      <tbody>${t.rows.map(o => `<tr><th scope="row">${esc(o.x.n)}</th><td>${v(o.c.left)}</td><td>${v(o.c.came)}</td><td><b>${v(o.c.have)}</b></td></tr>`).join('')}</tbody>
-      <tfoot><tr><th scope="row">סה״כ</th><td>${t.l}</td><td>${t.c}</td><td><b>${t.h}</b></td></tr></tfoot></table>`).join('')
+      <thead><tr><th scope="col">מוצר</th><th scope="col">נשאר</th><th scope="col">הגיע</th><th scope="col">סה״כ</th></tr></thead>
+      ${t.rows.map(o => { const det = ocDetail(o); return `<tbody><tr><th scope="row">${esc(o.x.n)}</th><td>${v(o.c.left)}</td><td>${v(o.c.came)}</td><td class="tot"><b>${v(o.c.have)}</b></td></tr>${det.length ? `<tr class="det"><td colspan="4">${det.map(d => `<div>${d[0]}: <bdi dir="ltr">${d[1]}</bdi></div>`).join('')}</td></tr>` : ''}</tbody>`; }).join('')}
+      <tfoot><tr><th scope="row">סה״כ ${t.name}</th><td>${t.l}</td><td>${t.c}</td><td><b>${t.h}</b></td></tr></tfoot></table>`).join('')
       + `<div class="oc-acts"><button type="button" class="btn" style="background:#1fa855" onclick="ocWhatsApp()">לוואטסאפ</button><button type="button" class="btn" onclick="ocExcel()">אקסל</button><button type="button" class="btn" onclick="ocCopy()">העתקה</button></div>`
       : '<div class="oc-item">עוד לא נרשם כלום היום. עוברים ל"מילוי" וכותבים כמה נשאר וכמה הגיע.</div>');
 }
@@ -5112,8 +5119,8 @@ function ocExcel() {
   if (typeof XLSX === 'undefined') { alert(navigator.onLine === false ? 'לייצוא לאקסל צריך אינטרנט. נסו שוב כשיש חיבור.' : 'טוען את האקסל… נסו שוב בעוד כמה שניות.'); return; }
   const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
   ocTables().forEach(t => {
-    const ws = XLSX.utils.aoa_to_sheet([['מוצר', 'נשאר (ק״ג)', 'הגיע (ק״ג)', 'זמין (ק״ג)']].concat(t.rows.map(o => [o.x.n, o.c.left, o.c.came, Number(ocKg(o.c.have))]), [['סה״כ', Number(t.l), Number(t.c), Number(t.h)]]));
-    ws['!cols'] = [{ wch: 22 }, { wch: 12 }, { wch: 12 }, { wch: 12 }];
+    const ws = XLSX.utils.aoa_to_sheet([['מוצר', 'נשאר (ק״ג)', 'הגיע (ק״ג)', 'סה״כ (ק״ג)', 'פירוט']].concat(t.rows.map(o => [o.x.n, o.c.left, o.c.came, Number(ocKg(o.c.have)), ocDetail(o).map(d => d[0] + ': ' + d[1]).join(' | ')]), [['סה״כ ' + t.name, Number(t.l), Number(t.c), Number(t.h)]]));
+    ws['!cols'] = [{ wch: 22 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 45 }];
     XLSX.utils.book_append_sheet(wb, ws, t.name);
   });
   XLSX.writeFile(wb, 'זמין_' + ymd(new Date()) + '.xlsx');
