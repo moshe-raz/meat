@@ -248,7 +248,7 @@ function render() {
   $('pName').textContent = br ? t('סניף {0}', br) : t('בחירת סניף');
   $('pState').textContent = isLinked() && state && (br || !/^✓/.test(state)) ? state : t('החלפה'); $('pState').className = isLinked() && /הקישור|ลิงก์/.test(state) ? 'bad' : '';
   // on a worker's own phone only his own name is offered, once he chose it
-  const locked = personal() && !!who; $('me').hidden = !locked; $('whoRow').hidden = locked; $('me').firstElementChild.textContent = who;
+  const locked = personal() && !!who; $('me').hidden = !locked; $('whoRow').hidden = locked || limited(); $('me').firstElementChild.textContent = who;
   $('back').hidden = $('addGuest').hidden = $('team').hidden = personal(); $('local').hidden = isLinked(); $('invite').hidden = !isLinked() || personal();
   $('who').innerHTML = ((pick ? `<option value="">${t('בחירת שם')}</option>` : '') + data.workers.map(opt).join('') || (gs.length && who ? '' : `<option value="">${t('אין עדיין עובדים')}</option>`)) + (gs.length ? `<optgroup label="${t('אורחים')}">${gs.map(opt).join('')}</optgroup>` : '');
   $('missing').innerHTML = personal() ? '' : data.list.filter(e => e.w !== who && e.kind === 'work' && !e.out && stale(e)).map(e => `<div class="late">${t('חסרה יציאה ל{0}, {1}.', esc(e.w), day(e.date))}<br><button class="btn" type="button" data-id="${esc(e.id)}">${t('השלמת יציאה')}</button></div>`).join('');
