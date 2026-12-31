@@ -166,7 +166,7 @@ header button { min-height: 44px; color: #fff; font-weight: 600; font-size: 15px
   <button class="lvl" type="button" data-l="boss"><b>מנהל</b><span>הכול: שקילות, מלאי, מכר, שעות של כולם, סידור וקודים</span></button>
   <p class="err" id="lE" role="alert"></p><div class="acts"><button class="btn" value="x">ביטול</button></div></form></dialog>
 <dialog id="gDlg"><form method="dialog"><h2>אורח ליום אחד</h2><p class="note">מישהו שבא לעזור רק היום. השעות שלו נכנסות לפריון, והוא לא נשאר ברשימת העובדים.</p><label>שם האורח<input id="gN" maxlength="40" autocomplete="off"></label><p class="err" id="gE" role="alert"></p><div class="acts"><button class="btn main" id="gIn" type="button">כניסה עכשיו</button><button class="btn" id="gMan" type="button">הזנת שעות</button><button class="btn" value="x">ביטול</button></div></form></dialog>
-<dialog id="wDlg"><form method="dialog"><h2>עובד חדש</h2><label>שם, בדיוק כמו באפליקציית השקילות<input id="wN" maxlength="40" autocomplete="off"></label><p class="err" id="wE" role="alert"></p><div class="acts"><button class="btn main" id="wS" type="button">הוספה</button><button class="btn" value="x">ביטול</button></div></form></dialog>
+<dialog id="wDlg"><form method="dialog"><h2>עובד חדש</h2><label>שם העובד<input id="wN" maxlength="40" autocomplete="off"></label><p class="note">אפשר כל שם. רק אם הוא גם שוקל בגורמה, כותבים את אותו שם שרשום שם.</p><p class="err" id="wE" role="alert"></p><div class="acts"><button class="btn main" id="wS" type="button">הוספה</button><button class="btn" value="x">ביטול</button></div></form></dialog>
 <dialog id="bDlg"><form method="dialog"><h2>באיזה סניף עובדים?</h2><div class="names" id="bList"></div><div id="bNew"><label>שם הסניף<input id="bN" maxlength="40" autocomplete="off"></label><p class="err" id="bE" role="alert"></p></div><div class="acts"><button class="btn main" id="bS" type="button">שמירה</button><button class="btn" value="x">ביטול</button></div></form></dialog>
 <dialog id="nDlg"><form method="dialog"><h2>מה השם שלך?</h2><div class="names" id="nList"></div><div class="acts"><button class="btn" id="nNew" type="button">השם שלי לא מופיע</button><button class="btn" value="x">ביטול</button></div></form></dialog>
 <dialog id="qDlg"><form method="dialog"><h2>קישור לעובדים</h2><p class="note">לוחצים "שליחה" ליד השם ובוחרים: שעון בלבד, גם שקילות ומלאי, או מנהל. הקוד המרובע הוא לשעון בלבד.</p><div id="qr"></div><p class="note">הקישור אותו דבר לכולם, והקוד אישי. כל עובד רואה רק את השעות שלו, ורק המנהל מתקן שעות.</p><div id="pins"></div><div class="acts"><button class="btn main" id="qW" type="button">שליחה בוואטסאפ</button><button class="btn" id="qC" type="button">העתקה</button><button class="btn" value="x">סגירה</button></div></form></dialog>
@@ -193,7 +193,7 @@ const TH = {
   'סוג': 'ประเภท', 'תאריך': 'วันที่', 'כניסה': 'เข้างาน', 'יציאה': 'ออกงาน', 'הפסקה (דקות)': 'พัก (นาที)', 'עבדתי ולא שולם לי': 'ทำงานแล้วแต่ยังไม่ได้รับเงิน',
   'שמירה': 'บันทึก', 'ביטול': 'ยกเลิก', 'מחיקה': 'ลบ', 'סגירה': 'ปิด', 'הוספה': 'เพิ่ม', 'כניסה עכשיו': 'เข้างานตอนนี้', 'הזנת שעות': 'กรอกเวลา',
   'מישהו שבא לעזור רק היום. השעות שלו נכנסות לפריון, והוא לא נשאר ברשימת העובדים.': 'คนที่มาช่วยเฉพาะวันนี้ ชั่วโมงของเขาจะถูกนับรวม แต่ชื่อจะไม่อยู่ในรายชื่อพนักงานประจำ',
-  'שם האורח': 'ชื่อผู้ช่วย', 'שם, בדיוק כמו באפליקציית השקילות': 'ชื่อ',
+  'שם האורח': 'ชื่อผู้ช่วย', 'שם העובד': 'ชื่อพนักงาน', 'אפשר כל שם. רק אם הוא גם שוקל בגורמה, כותבים את אותו שם שרשום שם.': 'ใช้ชื่ออะไรก็ได้ แต่ถ้าเขาชั่งเนื้อในแอปกูร์เม่ด้วย ให้ใช้ชื่อเดียวกัน', '{0} חזר, כי הסקריפט בגיליון ישן ולא יודע להסיר עובדים. צריך להדביק את הסקריפט החדש, לפרסם גרסה חדשה, ואז להסיר שוב.': '{0} กลับมา เพราะสคริปต์ในตารางเป็นรุ่นเก่าและยังลบพนักงานไม่ได้ ต้องวางสคริปต์ใหม่ เผยแพร่เวอร์ชันใหม่ แล้วลบอีกครั้ง',
   'יום {0}': 'วัน{0}', 'השמירה נכשלה: אין מקום פנוי במכשיר או שהדפדפן חוסם שמירה.': 'บันทึกไม่สำเร็จ: เครื่องไม่มีพื้นที่ว่างหรือเบราว์เซอร์ไม่อนุญาต',
   'צריך לבחור תאריך.': 'กรุณาเลือกวันที่', 'כבר יש רישום ביום הזה. אפשר לפתוח אותו ברשימה ולשנות.': 'วันนี้มีบันทึกแล้ว เปิดจากรายการเพื่อแก้ไขได้', 'צריך למלא שעת כניסה.': 'กรุณากรอกเวลาเข้างาน',
   'שעת הכניסה עוד לא הגיעה.': 'ยังไม่ถึงเวลาเข้างานที่กรอก', 'היום הזה כבר מסומן כחופש או חג. מוחקים את הסימון ואז רושמים שעות.': 'วันนี้บันทึกเป็นวันหยุดแล้ว ลบวันหยุดก่อน แล้วจึงกรอกเวลา',
@@ -312,6 +312,7 @@ function problem(r) {
   return same.some(e => { if (e.kind !== 'work' || !e.out) return false; const [a, b] = at(e); return a < s1 && s0 < b; }) ? t('השעות חופפות לרישום אחר.') : '';
 }
 
+let removed = ''; // to say so if the sheet's older script brings him back
 function render() {
   const gs = guestsShown(), opt = w => `<option${w === who ? ' selected' : ''}>${esc(w)}</option>`;
   if (who && !data.workers.includes(who) && !gs.includes(who)) who = firstWho();
@@ -342,6 +343,7 @@ function render() {
   $('days').hidden = view !== 'days'; $('tbl').hidden = view !== 'tbl';
   $('seg').querySelectorAll('button').forEach(b => { b.className = b.dataset.v === view ? 'on' : ''; b.setAttribute('aria-pressed', b.dataset.v === view); });
   renderTable(list, y, m); renderPlan(); renderTask(); renderPay();
+  if (removed && isLinked() && !HOURS.waiting().length && data.workers.includes(removed)) { $('msg').textContent = t('{0} חזר, כי הסקריפט בגיליון ישן ולא יודע להסיר עובדים. צריך להדביק את הסקריפט החדש, לפרסם גרסה חדשה, ואז להסיר שוב.', removed); removed = ''; }
 }
 // this worker's schedule, as the manager wrote it: this week and the next one
 function renderPlan() {
@@ -424,7 +426,7 @@ $('gMan').onclick = () => { if (addGuest()) openForm({ w: who, kind: 'work', dat
 $('gN').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('gIn').click(); } };
 $('who').onchange = () => { who = $('who').value; $('msg').textContent = ''; save(); render(); };
 $('addWho').onclick = () => { $('wN').value = ''; $('wE').textContent = ''; $('wDlg').showModal(); };
-$('wS').onclick = () => { const n = key($('wN').value); if (!n) { $('wE').textContent = t('צריך לכתוב שם.'); return; } if (data.workers.includes(n)) { $('wE').textContent = t('העובד הזה כבר ברשימה.'); return; } data.workers.push(n); delete data.guests[n]; if (isLinked()) HOURS.queue([{ op: 'who', w: n }]); who = n; save(); $('wDlg').close(); render();
+$('wS').onclick = () => { const n = key($('wN').value); if (!n) { $('wE').textContent = t('צריך לכתוב שם.'); return; } if (data.workers.includes(n)) { $('wE').textContent = t('העובד הזה כבר ברשימה.'); return; } removed = ''; data.workers.push(n); delete data.guests[n]; if (isLinked()) HOURS.queue([{ op: 'who', w: n }]); who = n; save(); $('wDlg').close(); render();
   // the code and the ready message for him, right away
   if (isLinked() && get('hoursInvite', '')) $('invite').click(); else $('msg').textContent = t(isLinked() ? '{0} נוסף. הקוד שלו נמצא למטה, ב"קישור לעובדים".' : '{0} נוסף רק בטלפון הזה. כדי לתת לו קוד צריך קודם לחבר את הטלפון לסניף.', n);
 };
@@ -432,7 +434,7 @@ $('delWho').onclick = () => {
   const n = who; if (!confirm(t('להסיר את {0}? הקוד שלו יפסיק לעבוד. השעות שכבר נרשמו יישארו.', n))) return;
   data.workers = data.workers.filter(w => w !== n); data.guests[n] = HOURS.GONE; who = data.workers[0] || '';
   const pins = get('hoursPins', {}); delete pins[n]; if (!DEMO) HOURS.set('hoursPins', pins);
-  if (isLinked()) HOURS.queue([{ op: 'whodel', w: n }]); save(); render(); $('msg').textContent = t('{0} הוסר מהרשימה.', n);
+  removed = n; if (isLinked()) HOURS.queue([{ op: 'whodel', w: n }]); save(); render(); $('msg').textContent = t('{0} הוסר מהרשימה.', n);
 };
 $('wN').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('wS').click(); } };
 $('dlg').querySelector('form').onsubmit = e => { if (!e.submitter || e.submitter.value !== 'x') { e.preventDefault(); $('fS').click(); } };
