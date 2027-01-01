@@ -31,7 +31,7 @@ label.f { display: block; font-weight: 600; margin-top: 14px; } label.f small { 
 label.f input { display: block; width: 100%; min-height: 52px; margin-top: 4px; padding: 8px 12px; font-size: 19px; font-weight: 500; border: 2px solid var(--line); border-radius: 12px; background: #fff; }
 label.f input[aria-invalid=true] { border-color: var(--bad); }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .two > * { min-width: 0; }
-h2 { font: 400 18px var(--head); margin: 22px 0 6px; } #msg { white-space: pre-wrap; overflow-wrap: anywhere; background: #e7f6e9; border-radius: 12px; padding: 12px 14px; margin: 0; }
+h2 { font: 400 18px var(--head); margin: 22px 0 6px; } #card { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); }
 #send { width: 100%; margin-top: 14px; min-height: 62px; font: 400 22px var(--head); color: #fff; background: var(--good); border-color: var(--good); }
 #send:disabled { opacity: .5; } #again { width: 100%; margin-top: 10px; }
 #say { min-height: 24px; margin: 10px 0 0; font-weight: 500; } #say.err { color: var(--bad); }
@@ -48,35 +48,58 @@ h2 { font: 400 18px var(--head); margin: 22px 0 6px; } #msg { white-space: pre-w
   <label class="f">סיבה <small>אם ריק, לא יופיע בהודעה</small><input id="why" maxlength="200" autocomplete="off"></label>
   <div class="two"><label class="f"><span id="dateL">תאריך</span><input id="date" type="date"></label><label class="f">משקל בק״ג<input id="kg" inputmode="decimal" maxlength="9" autocomplete="off"></label></div>
   <label class="f">תאריך פתקית מקורי <small>אם ריק, לא יופיע בהודעה</small><input id="label" type="date"></label>
-  <h2>כך תיראה ההודעה</h2><p id="msg"></p>
+  <h2>כך תיראה ההודעה</h2><canvas id="card" width="1080" height="600" role="img"></canvas>
   <button class="btn" id="send" type="button">שליחה בוואטסאפ</button>
   <p id="say" role="status"></p>
   <button class="btn" id="again" type="button" hidden>דיווח חדש</button>
 </main>
 <script>
-const $ = id => document.getElementById(id), MAX = 10, FIELDS = ['code', 'name', 'why', 'date', 'kg', 'label'];
+const $ = id => document.getElementById(id), MAX = 9, FIELDS = ['code', 'name', 'why', 'date', 'kg', 'label'];
 const read = (s, k, d) => { try { return JSON.parse(s.getItem(k)) ?? d; } catch (e) { return d; } }, write = (s, k, v) => { try { s.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 let kind = 'bad', pics = [], known = read(localStorage, 'reportNames', {}); // pics: { url, file } · known: product name → item code, from earlier reports
 const say = (t, err) => { $('say').textContent = t; $('say').className = err ? 'err' : ''; };
 const kgOf = () => { const s = $('kg').value.trim().replace(/\s|ק["״]?ג/g, '').replace(',', '.'); return s === '' ? null : /^\d*\.?\d+$/.test(s) && Number(s) > 0 ? Number(s) : NaN; };
 
-// only what was filled in goes into the message
-function text() {
+// only what was filled in goes into the message. full: everything as text; otherwise one line, because the details are on the card
+function text(full) {
   const v = id => $(id).value.trim().replace(/\s+/g, ' '), b = (read(localStorage, 'branchInfo', {}) || {}).name, kg = kgOf(), day = x => x.split('-').length === 3 && x.split('-').reverse().map(Number).join('.'), d = day(v('date')), l = day(v('label'));
+  const f = { kind: kind === 'bad' ? 'מוצר מקולקל' : 'מוצר פג תוקף', branch: b || '', name: v('name'), why: v('why'), small: [kind === 'bad' && v('code') && ['קוד פריט', v('code')], kg > 0 && ['משקל', `${+kg.toFixed(3)} ק״ג`], d && [kind === 'bad' ? 'תאריך' : 'תאריך תפוגה', d], l && ['תאריך פתקית מקורי', l]].filter(Boolean) };
+  if (full === 'card') return f; if (!full) return [`*${f.kind}*`, f.name, kg > 0 && `${+kg.toFixed(3)} ק״ג`].filter(Boolean).join(' · ');
   return [`*${kind === 'bad' ? 'מוצר מקולקל' : 'מוצר פג תוקף'}*`, b && 'סניף: ' + b, kind === 'bad' && v('code') && 'קוד פריט: ' + v('code'), v('name') && 'שם מוצר: ' + v('name'), v('why') && 'סיבה: ' + v('why'),
     d && (kind === 'bad' ? 'תאריך: ' : 'תאריך תפוגה: ') + d, l && 'תאריך פתקית מקורי: ' + l, kg > 0 && `משקל: ${+kg.toFixed(3)} ק״ג`].filter(Boolean).join('\n');
 }
 function draw() {
   document.querySelectorAll('#kind button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === kind));
-  $('codeL').hidden = kind !== 'bad'; $('dateL').textContent = kind === 'bad' ? 'תאריך' : 'תאריך תפוגה'; $('msg').textContent = text();
+  $('codeL').hidden = kind !== 'bad'; $('dateL').textContent = kind === 'bad' ? 'תאריך' : 'תאריך תפוגה'; drawCard();
   $('kg').setAttribute('aria-invalid', Number.isNaN(kgOf()));
 }
+// ---------- the message itself: a card drawn as a picture, because WhatsApp has no fonts of its own to choose from ----------
+const W = 1080, PAD = 56, HEAD = "'Suez One', Assistant, serif", BODY = 'Assistant, Arial, sans-serif';
+function lines(c, t, max) { // breaks a long text into lines, also inside a very long word
+  const out = ['']; t.split(' ').forEach(w => { const a = out[out.length - 1], j = a ? a + ' ' + w : w; if (c.measureText(j).width <= max) { out[out.length - 1] = j; return; } if (a) out.push(''); [...w].forEach(ch => { const k = out[out.length - 1] + ch; if (c.measureText(k).width > max) out.push(ch); else out[out.length - 1] = k; }); }); return out;
+}
+function drawCard() {
+  const cv = $('card'), c = cv.getContext('2d'), f = text('card'), set = font => { c.font = font; c.direction = 'rtl'; c.textAlign = 'right'; c.textBaseline = 'alphabetic'; }, R = W - PAD, wide = W - PAD * 2;
+  const shown = pics.filter(p => p.im).slice(0, 3), ph = shown.length ? (shown.length === 1 ? 760 : shown.length === 2 ? 620 : 460) : 0;
+  set(`400 92px ${HEAD}`); const nm = f.name ? lines(c, f.name, wide) : [], rows = Math.ceil(f.small.length / 2); set(`500 50px ${BODY}`); const wy = f.why ? lines(c, f.why, wide - 72) : [];
+  const h = 170 + ph + 40 + nm.length * 104 + (rows ? 24 + rows * 142 : 0) + (wy.length ? 40 + 92 + wy.length * 62 : 0) + 44; cv.height = h; // setting the height clears the canvas
+  c.fillStyle = '#fff'; c.fillRect(0, 0, W, h); c.fillStyle = '#5f1520'; c.fillRect(0, 0, W, 162); c.fillStyle = '#e6bd62'; c.fillRect(0, 162, W, 8);
+  c.fillStyle = '#fff'; set(`400 76px ${HEAD}`); c.fillText(f.kind, R, 108); if (f.branch) { c.fillStyle = '#f0d596'; set(`600 42px ${BODY}`); c.textAlign = 'left'; c.fillText(f.branch, PAD, 104, 330); }
+  shown.forEach((p, i) => { const n = shown.length, w = (W - (n - 1) * 8) / n, x = W - (i + 1) * w - i * 8, k = Math.max(w / p.im.naturalWidth, ph / p.im.naturalHeight), sw = w / k, sh = ph / k; c.drawImage(p.im, (p.im.naturalWidth - sw) / 2, (p.im.naturalHeight - sh) / 2, sw, sh, x, 170, w, ph); });
+  let y = 170 + ph + 40; c.fillStyle = '#161213'; set(`400 92px ${HEAD}`); nm.forEach(t => { y += 104; c.fillText(t, R, y - 26); });
+  if (rows) { y += 24; f.small.forEach(([a, b], i) => { const x = i % 2 ? W / 2 - 12 : R, t = y + Math.floor(i / 2) * 142; c.fillStyle = '#6a5f62'; set(`500 38px ${BODY}`); c.fillText(a, x, t + 42, W / 2 - PAD - 12); c.fillStyle = '#161213'; set(`700 58px ${BODY}`); c.fillText(b, x, t + 104, W / 2 - PAD - 12); }); y += rows * 142; }
+  if (wy.length) { y += 20; c.fillStyle = '#fdecea'; c.beginPath(); c.roundRect(PAD - 16, y, wide + 32, 92 + wy.length * 62, 24); c.fill(); c.fillStyle = '#b3261e'; set(`700 38px ${BODY}`); c.fillText('סיבה', R - 20, y + 56); c.fillStyle = '#161213'; set(`500 50px ${BODY}`); wy.forEach((t, i) => c.fillText(t, R - 20, y + 118 + i * 62)); }
+  cv.setAttribute('aria-label', text(true).replace(/\*/g, ''));
+}
+const load = p => new Promise(ok => { const im = new Image(); im.onload = () => { p.im = im; ok(); }; im.onerror = ok; im.src = p.url; });
+// the card needs the fonts themselves, so it is drawn again when they arrive
+const fonts = () => document.fonts ? Promise.all([`92px 'Suez One'`, '500 50px Assistant', '700 50px Assistant'].flatMap(x => [document.fonts.load(x, 'אבג'), document.fonts.load(x, '123')])).catch(() => {}) : Promise.resolve();
 function drawPics() { $('pics').innerHTML = pics.map((p, i) => `<div><img src="${p.url}" alt="תמונה ${i + 1}"><button type="button" data-i="${i}" aria-label="מחיקת תמונה ${i + 1}">✕</button></div>`).join(''); }
 // some phones close the page while the camera is open, so the draft waits for this tab to come back
 function keep() { const t = { kind }; FIELDS.forEach(k => { t[k] = $(k).value; }); write(sessionStorage, 'reportDraft', t); if (!write(sessionStorage, 'reportPics', pics.map(p => p.url))) try { sessionStorage.removeItem('reportPics'); } catch (e) {} }
 
-const toFile = (url, i) => { const b = atob(url.split(',')[1]), a = new Uint8Array(b.length); for (let j = 0; j < b.length; j++) a[j] = b.charCodeAt(j); return new File([a], `product-${i + 1}.jpg`, { type: 'image/jpeg' }); };
+const toFile = (url, i) => { const b = atob(url.split(',')[1]), a = new Uint8Array(b.length); for (let j = 0; j < b.length; j++) a[j] = b.charCodeAt(j); return new File([a], i < 0 ? 'report.jpg' : `product-${i + 1}.jpg`, { type: 'image/jpeg' }); };
 function shrink(f) { // a phone photo is several MB; 1600 pixels is enough to read a label
   return new Promise((ok, no) => {
     const u = URL.createObjectURL(f), im = new Image();
@@ -86,11 +109,11 @@ function shrink(f) { // a phone photo is several MB; 1600 pixels is enough to re
 }
 async function add(input) {
   const files = [...input.files]; input.value = ''; if (!files.length) return; let bad = 0; $('send').disabled = true; say('מכין את התמונה…');
-  const room = MAX - pics.length; for (const f of files.slice(0, room)) try { pics.push({ url: await shrink(f) }); } catch (e) { bad++; }
-  $('send').disabled = false; say(bad ? 'תמונה אחת או יותר לא נפתחה. נסו לצלם שוב.' : files.length > room ? `אפשר לצרף עד ${MAX} תמונות.` : '', bad || files.length > room); drawPics(); keep();
+  const room = MAX - pics.length; for (const f of files.slice(0, room)) try { const p = { url: await shrink(f) }; await load(p); pics.push(p); } catch (e) { bad++; }
+  $('send').disabled = false; say(bad ? 'תמונה אחת או יותר לא נפתחה. נסו לצלם שוב.' : files.length > room ? `אפשר לצרף עד ${MAX} תמונות.` : '', bad || files.length > room); drawPics(); drawCard(); keep();
 }
 $('cam').onchange = e => add(e.target); $('gal').onchange = e => add(e.target);
-$('pics').onclick = e => { const b = e.target.closest('button'); if (!b) return; pics.splice(+b.dataset.i, 1); drawPics(); keep(); };
+$('pics').onclick = e => { const b = e.target.closest('button'); if (!b) return; pics.splice(+b.dataset.i, 1); drawPics(); drawCard(); keep(); };
 $('kind').onclick = e => {
   const b = e.target.closest('button'); if (!b || b.dataset.k === kind) return; kind = b.dataset.k;
   if (kind === 'exp' && $('date').value === today()) $('date').value = ''; else if (kind === 'bad' && !$('date').value) $('date').value = today(); // spoiled: today; expired: the date on the label
@@ -101,24 +124,23 @@ FIELDS.forEach(k => { $(k).oninput = () => { if (k === 'name' && !$('code').valu
 $('send').onclick = async () => {
   if (!$('name').value.trim()) { say('צריך לכתוב את שם המוצר.', true); $('name').focus(); return; }
   if (Number.isNaN(kgOf())) { say('המשקל לא מספר תקין. למשל 2.35', true); $('kg').focus(); return; }
-  if (!pics.length && !confirm('אין תמונה. לשלוח בלי תמונה?')) return;
-  const t = text(), n = $('name').value.trim(); known[n] = kind === 'bad' && $('code').value.trim() || known[n] || ''; write(localStorage, 'reportNames', known); names();
-  if (!pics.length) { window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener'); done(''); return; }
-  const files = pics.map((p, i) => toFile(p.url, i));
+  if (!pics.length && !confirm('אין צילום של המוצר. לשלוח בלי צילום?')) return;
+  drawCard(); const t = text(), n = $('name').value.trim(); known[n] = kind === 'bad' && $('code').value.trim() || known[n] || ''; write(localStorage, 'reportNames', known); names();
+  const card = toFile($('card').toDataURL('image/jpeg', .92), -1);
+  const files = [card, ...pics.map((p, i) => toFile(p.url, i))];
   if (navigator.canShare && navigator.canShare({ files, text: t })) {
-    if (navigator.clipboard) navigator.clipboard.writeText(t).catch(() => {}); // in case WhatsApp drops the text that comes with the photos
-    try { await navigator.share({ files, text: t }); done('אם הטקסט לא הופיע ליד התמונה, הדביקו אותו: הוא כבר הועתק.'); } catch (e) { if (e && e.name !== 'AbortError') say('השיתוף לא נפתח. נסו ללחוץ שוב.', true); }
+    try { await navigator.share({ files, text: t }); done(''); } catch (e) { if (e && e.name !== 'AbortError') say('השיתוף לא נפתח. נסו ללחוץ שוב.', true); }
     return;
   }
   files.forEach(f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); });
-  window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener'); done('במכשיר הזה אי אפשר לצרף לבד. התמונות נשמרו בהורדות, וצריך לצרף אותן בוואטסאפ.');
+  window.open('https://wa.me/?text=' + encodeURIComponent(text(true)), '_blank', 'noopener'); done('במכשיר הזה אי אפשר לצרף לבד. התמונות נשמרו בהורדות, וצריך לצרף אותן בוואטסאפ.');
 };
 function done(t) { say(t); $('again').hidden = false; }
 $('again').onclick = () => { pics = []; FIELDS.forEach(k => { $(k).value = ''; }); if (kind === 'bad') $('date').value = today(); $('again').hidden = true; say(''); drawPics(); draw(); keep(); window.scrollTo(0, 0); };
 const names = () => { $('names').replaceChildren(...Object.keys(known).map(n => { const o = document.createElement('option'); o.value = n; return o; })); };
 
 { const d = read(sessionStorage, 'reportDraft', null); if (d) { kind = d.kind === 'exp' ? 'exp' : 'bad'; FIELDS.forEach(k => { $(k).value = d[k] || ''; }); pics = read(sessionStorage, 'reportPics', []).filter(u => /^data:image\/jpeg;base64,[\w+/=]+$/.test(u)).map(url => ({ url })); } else $('date').value = today(); }
-names(); drawPics(); draw();
+names(); drawPics(); draw(); Promise.all(pics.map(load)).then(drawCard); fonts().then(drawCard);
 </script>
 </body>
 </html>
