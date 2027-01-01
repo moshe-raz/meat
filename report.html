@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>פג תוקף או מקולקל</title>
+<meta name="theme-color" content="#5f1520">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root { --font:'Rubik',Arial,sans-serif; --wine:#5f1520; --brass:#e6bd62; --ink:#161213; --muted:#564c4f; --line:#cfcfd3; --good:#1b6b34; --bad:#b3261e; --soft:#f3f3f4; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font: 400 16px/1.45 var(--font); color: var(--ink); background: #fff; padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px)); }
+header { background: var(--wine); color: #fff; border-bottom: 3px solid var(--brass); padding: 14px; display: flex; align-items: center; gap: 12px; }
+header h1 { font-size: 22px; margin: 0; flex: 1; }
+header a { color: #fff; font-weight: 600; padding: 10px 14px; border-radius: 12px; background: rgba(255,255,255,.12); text-decoration: none; }
+main { max-width: 560px; margin: 0 auto; padding: 14px; }
+button, input { font: inherit; color: inherit; } button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+.kind { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--soft); border-radius: 14px; padding: 5px; }
+.kind button { border: 0; background: none; border-radius: 10px; min-height: 56px; font-size: 19px; font-weight: 700; } .kind [aria-pressed=true] { background: var(--ink); color: #fff; }
+.btn { border: 2px solid var(--line); background: #fff; border-radius: 12px; min-height: 52px; padding: 8px 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; text-align: center; cursor: pointer; }
+.btn:focus-within { outline: 3px solid var(--brass); outline-offset: 2px; } .btn input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.shots { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-top: 14px; } .shots .cam { background: var(--ink); border-color: var(--ink); color: #fff; font-size: 18px; min-height: 60px; }
+#pics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; } #pics:empty { display: none; }
+#pics div { position: relative; } #pics img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; }
+#pics button { position: absolute; top: 4px; inset-inline-start: 4px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(0,0,0,.72); color: #fff; font-size: 20px; line-height: 1; }
+label.f { display: block; font-weight: 600; margin-top: 14px; } label.f small { font-weight: 400; color: var(--muted); font-size: 14px; }
+label.f input { display: block; width: 100%; min-height: 52px; margin-top: 4px; padding: 8px 12px; font-size: 18px; border: 2px solid var(--line); border-radius: 12px; background: #fff; }
+label.f input[aria-invalid=true] { border-color: var(--bad); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .two > * { min-width: 0; }
+h2 { font-size: 16px; margin: 22px 0 6px; } #msg { white-space: pre-wrap; overflow-wrap: anywhere; background: #e7f6e9; border-radius: 12px; padding: 12px 14px; margin: 0; }
+#send { width: 100%; margin-top: 14px; min-height: 60px; font-size: 20px; font-weight: 700; color: #fff; background: var(--good); border-color: var(--good); }
+#send:disabled { opacity: .5; } #again { width: 100%; margin-top: 10px; }
+#say { min-height: 24px; margin: 10px 0 0; font-weight: 500; } #say.err { color: var(--bad); }
+</style>
+</head>
+<body>
+<header><h1>פג תוקף או מקולקל</h1><a href="index.html">לגורמה</a></header>
+<main>
+  <div class="kind" id="kind" role="group" aria-label="מה קרה למוצר"><button type="button" data-k="bad">מקולקל</button><button type="button" data-k="exp">פג תוקף</button></div>
+  <div class="shots"><label class="btn cam">צילום המוצר<input type="file" id="cam" accept="image/*" capture="environment"></label><label class="btn">מהגלריה<input type="file" id="gal" accept="image/*" multiple></label></div>
+  <div id="pics"></div>
+  <label class="f" id="codeL">קוד פריט<input id="code" inputmode="numeric" maxlength="30" autocomplete="off"></label>
+  <label class="f">שם מוצר<input id="name" maxlength="80" autocomplete="off" list="names"></label><datalist id="names"></datalist>
+  <label class="f">סיבה <small>אם ריק, לא יופיע בהודעה</small><input id="why" maxlength="200" autocomplete="off"></label>
+  <div class="two"><label class="f"><span id="dateL">תאריך</span><input id="date" type="date"></label><label class="f">משקל בק״ג<input id="kg" inputmode="decimal" maxlength="9" autocomplete="off"></label></div>
+  <h2>כך תיראה ההודעה</h2><p id="msg"></p>
+  <button class="btn" id="send" type="button">שליחה בוואטסאפ</button>
+  <p id="say" role="status"></p>
+  <button class="btn" id="again" type="button" hidden>דיווח חדש</button>
+</main>
+<script>
+const $ = id => document.getElementById(id), MAX = 10, FIELDS = ['code', 'name', 'why', 'date', 'kg'];
+const read = (s, k, d) => { try { return JSON.parse(s.getItem(k)) ?? d; } catch (e) { return d; } }, write = (s, k, v) => { try { s.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+let kind = 'bad', pics = [], known = read(localStorage, 'reportNames', {}); // pics: { url, file } · known: product name → item code, from earlier reports
+const say = (t, err) => { $('say').textContent = t; $('say').className = err ? 'err' : ''; };
+const kgOf = () => { const s = $('kg').value.trim().replace(/\s|ק["״]?ג/g, '').replace(',', '.'); return s === '' ? null : /^\d*\.?\d+$/.test(s) && Number(s) > 0 ? Number(s) : NaN; };
+
+// only what was filled in goes into the message
+function text() {
+  const v = id => $(id).value.trim().replace(/\s+/g, ' '), b = (read(localStorage, 'branchInfo', {}) || {}).name, kg = kgOf(), d = v('date').split('-');
+  return [`*${kind === 'bad' ? 'מוצר מקולקל' : 'מוצר פג תוקף'}*`, b && 'סניף: ' + b, kind === 'bad' && v('code') && 'קוד פריט: ' + v('code'), v('name') && 'שם מוצר: ' + v('name'), v('why') && 'סיבה: ' + v('why'),
+    d.length === 3 && (kind === 'bad' ? 'תאריך: ' : 'תאריך תפוגה: ') + `${+d[2]}.${+d[1]}.${d[0]}`, kg > 0 && `משקל: ${+kg.toFixed(3)} ק״ג`].filter(Boolean).join('\n');
+}
+function draw() {
+  document.querySelectorAll('#kind button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === kind));
+  $('codeL').hidden = kind !== 'bad'; $('dateL').textContent = kind === 'bad' ? 'תאריך' : 'תאריך תפוגה'; $('msg').textContent = text();
+  $('kg').setAttribute('aria-invalid', Number.isNaN(kgOf()));
+}
+function drawPics() { $('pics').innerHTML = pics.map((p, i) => `<div><img src="${p.url}" alt="תמונה ${i + 1}"><button type="button" data-i="${i}" aria-label="מחיקת תמונה ${i + 1}">✕</button></div>`).join(''); }
+// some phones close the page while the camera is open, so the draft waits for this tab to come back
+function keep() { const t = { kind }; FIELDS.forEach(k => { t[k] = $(k).value; }); write(sessionStorage, 'reportDraft', t); if (!write(sessionStorage, 'reportPics', pics.map(p => p.url))) try { sessionStorage.removeItem('reportPics'); } catch (e) {} }
+
+const toFile = (url, i) => { const b = atob(url.split(',')[1]), a = new Uint8Array(b.length); for (let j = 0; j < b.length; j++) a[j] = b.charCodeAt(j); return new File([a], `product-${i + 1}.jpg`, { type: 'image/jpeg' }); };
+function shrink(f) { // a phone photo is several MB; 1600 pixels is enough to read a label
+  return new Promise((ok, no) => {
+    const u = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', .82)); };
+    im.onerror = () => { URL.revokeObjectURL(u); no(new Error('not an image')); }; im.src = u;
+  });
+}
+async function add(input) {
+  const files = [...input.files]; input.value = ''; if (!files.length) return; let bad = 0; $('send').disabled = true; say('מכין את התמונה…');
+  const room = MAX - pics.length; for (const f of files.slice(0, room)) try { pics.push({ url: await shrink(f) }); } catch (e) { bad++; }
+  $('send').disabled = false; say(bad ? 'תמונה אחת או יותר לא נפתחה. נסו לצלם שוב.' : files.length > room ? `אפשר לצרף עד ${MAX} תמונות.` : '', bad || files.length > room); drawPics(); keep();
+}
+$('cam').onchange = e => add(e.target); $('gal').onchange = e => add(e.target);
+$('pics').onclick = e => { const b = e.target.closest('button'); if (!b) return; pics.splice(+b.dataset.i, 1); drawPics(); keep(); };
+$('kind').onclick = e => {
+  const b = e.target.closest('button'); if (!b || b.dataset.k === kind) return; kind = b.dataset.k;
+  if (kind === 'exp' && $('date').value === today()) $('date').value = ''; else if (kind === 'bad' && !$('date').value) $('date').value = today(); // spoiled: today; expired: the date on the label
+  say(''); draw(); keep();
+};
+FIELDS.forEach(k => { $(k).oninput = () => { if (k === 'name' && !$('code').value && Object.hasOwn(known, $(k).value.trim())) $('code').value = known[$(k).value.trim()]; say(''); draw(); keep(); }; });
+
+$('send').onclick = async () => {
+  if (!$('name').value.trim()) { say('צריך לכתוב את שם המוצר.', true); $('name').focus(); return; }
+  if (Number.isNaN(kgOf())) { say('המשקל לא מספר תקין. למשל 2.35', true); $('kg').focus(); return; }
+  if (!pics.length && !confirm('אין תמונה. לשלוח בלי תמונה?')) return;
+  const t = text(), n = $('name').value.trim(); known[n] = kind === 'bad' && $('code').value.trim() || known[n] || ''; write(localStorage, 'reportNames', known); names();
+  if (!pics.length) { window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener'); done(''); return; }
+  const files = pics.map((p, i) => toFile(p.url, i));
+  if (navigator.canShare && navigator.canShare({ files, text: t })) {
+    if (navigator.clipboard) navigator.clipboard.writeText(t).catch(() => {}); // in case WhatsApp drops the text that comes with the photos
+    try { await navigator.share({ files, text: t }); done('אם הטקסט לא הופיע ליד התמונה, הדביקו אותו: הוא כבר הועתק.'); } catch (e) { if (e && e.name !== 'AbortError') say('השיתוף לא נפתח. נסו ללחוץ שוב.', true); }
+    return;
+  }
+  files.forEach(f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); });
+  window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener'); done('במכשיר הזה אי אפשר לצרף לבד. התמונות נשמרו בהורדות, וצריך לצרף אותן בוואטסאפ.');
+};
+function done(t) { say(t); $('again').hidden = false; }
+$('again').onclick = () => { pics = []; FIELDS.forEach(k => { $(k).value = ''; }); if (kind === 'bad') $('date').value = today(); $('again').hidden = true; say(''); drawPics(); draw(); keep(); window.scrollTo(0, 0); };
+const names = () => { $('names').replaceChildren(...Object.keys(known).map(n => { const o = document.createElement('option'); o.value = n; return o; })); };
+
+{ const d = read(sessionStorage, 'reportDraft', null); if (d) { kind = d.kind === 'exp' ? 'exp' : 'bad'; FIELDS.forEach(k => { $(k).value = d[k] || ''; }); pics = read(sessionStorage, 'reportPics', []).filter(u => /^data:image\/jpeg;base64,[\w+/=]+$/.test(u)).map(url => ({ url })); } else $('date').value = today(); }
+names(); drawPics(); draw();
+</script>
+</body>
+</html>

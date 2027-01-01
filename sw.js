@@ -5,9 +5,10 @@
 // v5: the Excel library and the font are saved too, so Excel export works without internet.
 // v7: on a slow connection the saved copy opens after 3 seconds instead of waiting; the new one is saved for next time.
 // v8: the manager's screen (team.html) is saved too.
-const CACHE = 'weighing-v8';
+// v9: the expired/spoiled report (report.html) is saved too.
+const CACHE = 'weighing-v9';
 const WAIT = 3000;
-const FILES = ['./', './index.html', './hours.html', './hours.js', './productivity.html', './team.html', './hours.json', './hours-192.png', './hours-512.png', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const FILES = ['./', './index.html', './hours.html', './hours.js', './productivity.html', './team.html', './report.html', './hours.json', './hours-192.png', './hours-512.png', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
