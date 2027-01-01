@@ -54,8 +54,9 @@ h2 { font: 400 18px var(--head); margin: 22px 0 6px; } #card { display: block; w
   <button class="btn" id="again" type="button" hidden>דיווח חדש</button>
 </main>
 <script>
+const DEMO = new URLSearchParams(location.search).has('demo'), P = DEMO ? 'demo:' : '';
 const $ = id => document.getElementById(id), MAX = 9, FIELDS = ['code', 'name', 'why', 'date', 'kg', 'label'];
-const read = (s, k, d) => { try { return JSON.parse(s.getItem(k)) ?? d; } catch (e) { return d; } }, write = (s, k, v) => { try { s.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+const read = (s, k, d) => { try { return JSON.parse(s.getItem(P + k)) ?? d; } catch (e) { return d; } }, write = (s, k, v) => { try { s.setItem(P + k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 let kind = 'bad', pics = [], known = read(localStorage, 'reportNames', {}); // pics: { url, file } · known: product name → item code, from earlier reports
 const say = (t, err) => { $('say').textContent = t; $('say').className = err ? 'err' : ''; };
@@ -97,7 +98,7 @@ const load = p => new Promise(ok => { const im = new Image(); im.onload = () => 
 const fonts = () => document.fonts ? Promise.all([`92px 'Suez One'`, '500 50px Assistant', '700 50px Assistant'].flatMap(x => [document.fonts.load(x, 'אבג'), document.fonts.load(x, '123')])).catch(() => {}) : Promise.resolve();
 function drawPics() { $('pics').innerHTML = pics.map((p, i) => `<div><img src="${p.url}" alt="תמונה ${i + 1}"><button type="button" data-i="${i}" aria-label="מחיקת תמונה ${i + 1}">✕</button></div>`).join(''); }
 // some phones close the page while the camera is open, so the draft waits for this tab to come back
-function keep() { const t = { kind }; FIELDS.forEach(k => { t[k] = $(k).value; }); write(sessionStorage, 'reportDraft', t); if (!write(sessionStorage, 'reportPics', pics.map(p => p.url))) try { sessionStorage.removeItem('reportPics'); } catch (e) {} }
+function keep() { const t = { kind }; FIELDS.forEach(k => { t[k] = $(k).value; }); write(sessionStorage, 'reportDraft', t); if (!write(sessionStorage, 'reportPics', pics.map(p => p.url))) try { sessionStorage.removeItem(P + 'reportPics'); } catch (e) {} }
 
 const toFile = (url, i) => { const b = atob(url.split(',')[1]), a = new Uint8Array(b.length); for (let j = 0; j < b.length; j++) a[j] = b.charCodeAt(j); return new File([a], i < 0 ? 'report.jpg' : `product-${i + 1}.jpg`, { type: 'image/jpeg' }); };
 function shrink(f) { // a phone photo is several MB; 1600 pixels is enough to read a label
@@ -139,7 +140,7 @@ function done(t) { say(t); $('again').hidden = false; }
 $('again').onclick = () => { pics = []; FIELDS.forEach(k => { $(k).value = ''; }); if (kind === 'bad') $('date').value = today(); $('again').hidden = true; say(''); drawPics(); draw(); keep(); window.scrollTo(0, 0); };
 const names = () => { $('names').replaceChildren(...Object.keys(known).map(n => { const o = document.createElement('option'); o.value = n; return o; })); };
 
-{ const d = read(sessionStorage, 'reportDraft', null); if (d) { kind = d.kind === 'exp' ? 'exp' : 'bad'; FIELDS.forEach(k => { $(k).value = d[k] || ''; }); pics = read(sessionStorage, 'reportPics', []).filter(u => /^data:image\/jpeg;base64,[\w+/=]+$/.test(u)).map(url => ({ url })); } else $('date').value = today(); }
+{ const d = read(sessionStorage, 'reportDraft', null); if (d) { kind = d.kind === 'exp' ? 'exp' : 'bad'; FIELDS.forEach(k => { $(k).value = d[k] || ''; }); pics = read(sessionStorage, 'reportPics', []).filter(u => /^data:image\/jpeg;base64,[\w+/=]+$/.test(u)).map(url => ({ url })); } else { $('date').value = today(); if (DEMO) { $('code').value = '1042'; $('name').value = 'בשר טחון דל שומן'; $('why').value = 'האריזה נפתחה במקרר'; $('kg').value = '1.094'; } } if (DEMO) document.querySelector('header a').href = 'demo.html'; }
 names(); drawPics(); draw(); Promise.all(pics.map(load)).then(drawCard); fonts().then(drawCard);
 </script>
 </body>

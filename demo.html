@@ -470,6 +470,7 @@ body:not(.mgr-mode) #mgrJoin, body.mgr-ro #mgrJoin { display: none !important; }
 .shr-edit { width: 100%; min-height: 48px; margin-top: 14px; border: 2px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font: 600 16px var(--font); cursor: pointer; }
 .jd-card .sp-items + .jd-btns { margin-top: 12px; } .jd-card #spPq { width: 100%; box-sizing: border-box; min-height: 46px; font-size: 16px; margin-bottom: 8px; } .jd-card .sp-items { max-height: 46vh; text-align: right; } .jd-card .sp-item { min-height: 48px; font-size: 16px; } .jd-card .sp-item input { width: 22px; height: 22px; } .jd-card .sp-item small { font-size: 13.5px; } .jd-card .shead { position: sticky; top: 0; font-size: 15px; }
 .tile.t-fish { --c: #7a4fc0; --s: #f0eafa; }
+.tile.t-bad { --c: #b3261e; --s: #fdecea; grid-column: 1 / -1; min-height: 0; flex-direction: row; align-items: center; gap: 12px; padding: 12px 14px; text-decoration: none; } .tile.t-bad svg, .tile.t-bad b { margin: 0; }
 .tile.t-prod { grid-column: 1 / -1; min-height: 0; flex-direction: row; align-items: center; gap: 12px; padding: 12px 14px; } .tile.t-prod svg, .tile.t-prod b { margin: 0; }
 .fw { display: flex; align-items: center; gap: 8px; margin: 4px 0; } .fw h2 { flex: 1; margin: 0; font-size: 18px; text-align: center; } .fw button { width: 48px; height: 48px; border: 2px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font: 700 22px var(--font); cursor: pointer; } .fw button:disabled { opacity: .3; }
 .fh-l { display: block; font-size: 15px; font-weight: 600; margin: 10px 0 4px; } #page-fish input { width: 100%; box-sizing: border-box; min-height: 48px; font: 400 17px var(--font); margin: 0; padding: 8px 12px; border: 2px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); text-align: right; }
@@ -1157,7 +1158,7 @@ var demoLS = (function () {
   setTimeout(leave, quick ? 1000 : LEAVE);
 })();
 </script>
-<div class="preview-note"><b>🎬 הדמיה · כל הנתונים מומצאים ולא נשלחים לשום מקום</b><br>סניף רמת גן לדוגמה, עם חודש של שימוש. אפשר לשקול, לספור ולשנות הכול. <a href="#" onclick="resetDemo();return false">החזרה להתחלה</a><br>לראות את מסך מנהל האזור (13 סניפים): <a href="#" onclick="demoMgr();return false">כניסה כמנהל אזור</a><br><b>🎤 חדש לניסיון:</b> הקלדת משקל בקול. לוחצים על המיקרופון בשדה המשקל ואומרים את המספר.</div>
+<div class="preview-note"><b>🎬 הדמיה · כל הנתונים מומצאים ולא נשלחים לשום מקום</b><br>סניף רמת גן לדוגמה, עם חודשיים של שימוש. אפשר להיכנס לכל מסך, לשקול, לספור ולשנות הכול. <a href="#" onclick="resetDemo();return false">החזרה להתחלה</a><br>לראות את מסך מנהל האזור (13 סניפים): <a href="#" onclick="demoMgr();return false">כניסה כמנהל אזור</a><br><b>🎤 חדש לניסיון:</b> הקלדת משקל בקול. לוחצים על המיקרופון בשדה המשקל ואומרים את המספר.</div>
 <script>document.body.classList.add("on-home")</script>
 <div class="top-btns">
 <button type="button" class="home-btn" aria-label="מסך הבית" onclick="goHome()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v11h14V10M10 21v-6h4v6"/></svg></button>
@@ -1212,6 +1213,7 @@ var demoLS = (function () {
     <button type="button" class="tile t-sales entry-only" onclick="window.scrollTo(0,0);showPage('sales')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11h11l2-8H6.2"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg><b>מכר והזמנה</b><small>דוחות והמלצת הזמנה</small></button>
     <button type="button" class="tile t-order entry-only" onclick="window.scrollTo(0,0);showPage('order')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></svg><b>כמה זמין</b><small>נשאר + הגיע היום</small></button>
     <button type="button" class="tile t-fish entry-only" onclick="window.scrollTo(0,0);showPage('fish')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12c3-4.6 7-6 10.5-6 3 0 5 2 6.5 6-1.5 4-3.500 6-6.5 6-3.5 0-7.500-1.400-10.5-6zM19.5 12l3-3.500v7zM8 11h.01"/></svg><b>דגים</b><small id="homeFish">מכר ומלאי</small></button>
+    <a class="tile t-bad entry-only" href="report.html?demo=1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M12 10.500v3.500M12 16.500h.01"/></svg><span><b>פג תוקף או מקולקל</b><br><small>צילום ושליחה בוואטסאפ</small></span></a>
     <button type="button" class="tile t-sp " onclick="window.scrollTo(0,0);showPage(mgrMode ? 'mgrsp' : 'sp')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h6v12H9zM2.5 13H9v8H2.5zM15 15h6.5v6H15zM12 2.5l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z"/></svg><b>מיוחדים</b><small>דירוג הסניפים</small></button>
     <button type="button" class="tile t-mine entry-only" onclick="window.scrollTo(0,0);setWeighMode(true);showPage('weigh')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5M8 11l2 2 4-4"/></svg><b>הכנתי מול נמכר</b><small>בדיקה פרטית, לא שקילה</small></button>
     <a class="tile t-hours entry-only" href="hours.html?demo=1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><b>שעון גורמה</b><small id="homeHours">כניסה ויציאה</small></a>
@@ -1480,7 +1482,8 @@ function loadDemo() {
     demoLS.setItem('branchInfo', JSON.stringify({ name: 'רמת גן', manager: 'משה', area: 'דני', url: '', key: '' }));
     demoLS.setItem('deviceId', 'demo-me');
     demoLS.setItem('specials', JSON.stringify(DEMO_SP_BRANCH));
-    demoLS.setItem('demoLoaded', '10');
+    demoHours();
+    demoLS.setItem('demoLoaded', DEMO_VER);
   } catch (e) {}
 }
 // The demo has no real sheet: the area manager's answer comes from made-up data of 5 branches
@@ -1542,7 +1545,41 @@ function demoMgr() {
   mgrLogin();
 }
 function resetDemo() { try { const ls = window['local' + 'Storage']; Object.keys(ls).filter(k => k.indexOf('demo:') === 0).forEach(k => ls.removeItem(k)); } catch (e) {} loadDemo(); try { demoLS.removeItem('appMode'); demoLS.removeItem('mgrCache'); indexedDB.deleteDatabase('meatAppDemo'); } catch (e) {} setTimeout(() => location.reload(), 200); }
-try { if (demoLS.getItem('demoLoaded') !== '10') loadDemo(); } catch (e) {}
+// The made-up month always ends this week: every date moves by whole weeks, so the weekdays stay right
+const DEMO_SHIFT = (() => { const t = new Date(), a = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()); return Math.max(0, Math.floor((a - Date.UTC(2026, 9, 22)) / 6048e5) * 7); })(), DEMO_VER = '11:' + DEMO_SHIFT;
+(function () {
+  const day = d => new Date(Date.parse(d) + DEMO_SHIFT * 864e5).toISOString().slice(0, 10), last = day('2026-10-22'), mon = (Number(last.slice(0, 4)) - 2026) * 12 + Number(last.slice(5, 7)) - 10;
+  const month = m => { const n = Number(m.slice(0, 4)) * 12 + Number(m.slice(5)) - 1 + mon; return Math.floor(n / 12) + '-' + String(n % 12 + 1).padStart(2, '0'); };
+  DEMO.history.forEach(h => { h.date = day(h.date); }); DEMO.inv.forEach(e => { e.month = month(e.month); });
+  DEMO_MGR.branches.forEach(b => { (b.entries || []).forEach(e => { e.date = day(e.date); }); (b.inv || []).forEach(e => { e.month = month(e.month); }); });
+  if (DEMO_MGR.alerts) DEMO_MGR.alerts = Object.fromEntries(Object.entries(DEMO_MGR.alerts).map(([k, v]) => [k.replace(/w(\d{4}-\d\d-\d\d)/, (x, d) => 'w' + day(d)), v]));
+  // this morning's preparations, like the same weekday a week ago
+  const t = new Date(), now = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'), ago = new Date(Date.parse(now) - 7 * 864e5).toISOString().slice(0, 10);
+  if (last < now && !DEMO.history.some(h => h.date === now)) DEMO.history.unshift(...DEMO.history.filter(h => h.date === ago && h.type === 'הכנות').map(h => Object.assign({}, h, { date: now, id: h.id + 't' })));
+})();
+// demo: ten weeks of made-up hours, this week's schedule and the next, cutting times and pay
+function demoHours() {
+  const put = (k, v) => demoLS.setItem(k, JSON.stringify(v)), p2 = n => String(n).padStart(2, '0'), iso = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()), rnd = n => { const x = Math.sin(n * 12.9898 + 7) * 43758.5453; return x - Math.floor(x); };
+  const W = ['משה', 'יוסי', 'אבי', 'סומצ׳אי'], list = [], tasks = [], t = new Date(), today = iso(t), hm = m => p2(Math.floor(m / 60)) + ':' + p2(m % 60), at = n => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - n); return d; };
+  const JOBS = [['פרגיות', 'ניקוי', 540, 20], ['אנטריקוט', 'פריסה', 400, 15], ['כתף בקר', 'פירוק', 760, 25]];
+  for (let n = 70; n >= 0; n--) {
+    const d = at(n), k = d.getDay(), date = iso(d); if (k === 6) continue;
+    W.forEach((w, i) => {
+      const x = rnd(n * 7 + i); if (k !== 5 && (n + i * 2) % 9 === 0) return; // a day off in turn
+      const id = 'demo' + date.replace(/-/g, '') + 'w' + i; if (n && x > .975) { list.push({ id, w, kind: 'off', date }); return; }
+      const a = (k === 5 ? 360 : 405) + i * 15 + Math.round(x * 14), b = a + (k === 5 ? 390 : 500) + Math.round(rnd(n * 3 + i * 11) * (i === 3 ? 130 : 80)); if (!n && a > t.getHours() * 60 + t.getMinutes()) return;
+      list.push({ id, w, kind: 'work', date, in: hm(a), out: n ? hm(b) : '', brk: 0 });
+      if (n && i && x < .62) { const j = JOBS[(n + i) % 3], q = Math.round(j[3] * (.8 + x)); tasks.push({ id: 'demotask' + date.replace(/-/g, '') + i, w, date, at: hm(a + 70), p: j[0], a: j[1], q, u: 'kg', s: Math.round(q / 10 * j[2] * (.82 + n * .0035 + x * .22)) }); } // a little faster every week
+    });
+  }
+  put('hoursData', { workers: W, list, guests: {} }); demoLS.setItem('hoursWho', 'משה'); put('hoursTasks', tasks); put('hoursTarget', 24);
+  const sun = at(t.getDay()), next = new Date(sun); next.setDate(next.getDate() + 7); const D = '07:00-15:30', E = '08:00-17:00', F = '06:30-13:00';
+  const wk = { 'משה': [D, D, 'חופש', D, D, F, ''], 'יוסי': [D, '', D, D, E, F, ''], 'אבי': [E, E, E, '', E, F, ''], 'סומצ׳אי': [D, D, D, D, D, F, ''], '#מכסה': ['190', '', '', '', '', '', ''] };
+  put('hoursPlan', { weeks: { [iso(sun)]: wk, [iso(next)]: Object.assign({}, wk, { 'משה': [D, D, D, D, '', F, ''], 'אבי': [E, E, E, E, 'חופש', F, ''] }) }, by: {} });
+  const m0 = iso(at(70)).slice(0, 7), pay = (kind, rate, rent, ins) => ({ kind, sex: 'm', pts: null, pens: kind === 'il' ? 6 : 0, m: { [m0]: { type: 'hour', rate, extra: 300, rent, ins, other: 0 } }, h: {} });
+  put('hoursPay', { 'משה': pay('il', 52, 0, 0), 'סומצ׳אי': pay('fw', 38, 950, 140) });
+}
+try { if (demoLS.getItem('demoLoaded') !== DEMO_VER) { if (demoLS.getItem('demoLoaded')) demoLS.removeItem('salesWeeks'); loadDemo(); } } catch (e) {}
 </script>
 <script>
 (function(){
