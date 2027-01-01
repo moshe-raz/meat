@@ -1546,7 +1546,7 @@ function demoMgr() {
 }
 function resetDemo() { try { const ls = window['local' + 'Storage']; Object.keys(ls).filter(k => k.indexOf('demo:') === 0).forEach(k => ls.removeItem(k)); } catch (e) {} loadDemo(); try { demoLS.removeItem('appMode'); demoLS.removeItem('mgrCache'); indexedDB.deleteDatabase('meatAppDemo'); } catch (e) {} setTimeout(() => location.reload(), 200); }
 // The made-up month always ends this week: every date moves by whole weeks, so the weekdays stay right
-const DEMO_SHIFT = (() => { const t = new Date(), a = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()); return Math.max(0, Math.floor((a - Date.UTC(2026, 9, 22)) / 6048e5) * 7); })(), DEMO_VER = '12:' + DEMO_SHIFT;
+const DEMO_SHIFT = (() => { const t = new Date(), a = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()); return Math.max(0, Math.floor((a - Date.UTC(2026, 9, 22)) / 6048e5) * 7); })(), DEMO_VER = '13:' + DEMO_SHIFT;
 (function () {
   const day = d => new Date(Date.parse(d) + DEMO_SHIFT * 864e5).toISOString().slice(0, 10), last = day('2026-10-22'), mon = (Number(last.slice(0, 4)) - 2026) * 12 + Number(last.slice(5, 7)) - 10;
   const month = m => { const n = Number(m.slice(0, 4)) * 12 + Number(m.slice(5)) - 1 + mon; return Math.floor(n / 12) + '-' + String(n % 12 + 1).padStart(2, '0'); };
@@ -1562,7 +1562,7 @@ const HOURS_GOAL = '#יעד'; // as in hours.js
 function demoHours() {
   const put = (k, v) => demoLS.setItem(k, JSON.stringify(v)), p2 = n => String(n).padStart(2, '0'), iso = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()), rnd = n => { const x = Math.sin(n * 12.9898 + 7) * 43758.5453; return x - Math.floor(x); };
   const W = ['משה', 'יוסי', 'אבי', 'סומצ׳אי'], list = [], tasks = [], t = new Date(), today = iso(t), hm = m => p2(Math.floor(m / 60)) + ':' + p2(m % 60), at = n => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - n); return d; };
-  const JOBS = [['פרגיות', 'ניקוי', 540, 20], ['אנטריקוט', 'פריסה', 400, 15], ['כתף בקר', 'פירוק', 760, 25]];
+  const JOBS = [['חזה עוף', 'חיתוך לשניצל', 480, 60], ['פרגיות', 'ניקוי', 540, 20], ['אנטריקוט', 'פריסה', 400, 15], ['כתף בקר', 'פירוק', 760, 25]];
   for (let n = 70; n >= 0; n--) {
     const d = at(n), k = d.getDay(), date = iso(d); if (k === 6) continue;
     W.forEach((w, i) => {
@@ -1570,7 +1570,7 @@ function demoHours() {
       const id = 'demo' + date.replace(/-/g, '') + 'w' + i; if (n && x > .975) { list.push({ id, w, kind: 'off', date }); return; }
       const a = (k === 5 ? 360 : 405) + i * 15 + Math.round(x * 14), b = a + (k === 5 ? 390 : 500) + Math.round(rnd(n * 3 + i * 11) * (i === 3 ? 130 : 80)); if (!n && a > t.getHours() * 60 + t.getMinutes()) return;
       list.push({ id, w, kind: 'work', date, in: hm(a), out: n ? hm(b) : '', brk: 0 });
-      if (n && i && x < .62) { const j = JOBS[(n + i) % 3], q = Math.round(j[3] * (.8 + x)); tasks.push({ id: 'demotask' + date.replace(/-/g, '') + i, w, date, at: hm(a + 70), p: j[0], a: j[1], q, u: 'kg', s: Math.round(q / 10 * j[2] * (.82 + n * .0035 + x * .22)) }); } // a little faster every week
+      if (n && i && x < .62) { const j = JOBS[(n + i) % 4], q = Math.round(j[3] * (.8 + x)); tasks.push({ id: 'demotask' + date.replace(/-/g, '') + i + ((n + i) % 8 === 0 ? '_n2' : ''), w, date, at: hm(a + 70), p: j[0], a: j[1], q, u: 'kg', s: Math.round(q / 10 * j[2] * (.82 + n * .0035 + x * .22)) }); } // a little faster every week
     });
   }
   [[70, 1.04], [24, .94]].forEach(([n, k]) => JOBS.forEach((j, i) => tasks.push({ id: 'demogoal' + n + i, w: HOURS_GOAL, date: iso(at(n)), at: '06:00', p: j[0], a: j[1], q: 10, u: 'kg', s: Math.round(j[2] * k / 10) * 10 })));

@@ -58,6 +58,7 @@ header button { min-height: 44px; color: #fff; font-weight: 600; font-size: 15px
 #qr { display: grid; place-items: center; min-height: 200px; } #qr svg, #qr img { width: 220px; height: 220px; }
 /* the month as a table */
 .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--soft); border-radius: 14px; padding: 5px; margin: 6px 0 12px; }
+.seg.men { grid-template-columns: repeat(4, 1fr); }
 .seg button { min-height: 44px; border: 0; border-radius: 10px; background: transparent; font-weight: 700; } .seg .on { background: var(--ink); color: #fff; }
 #tbl table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 #tbl th, #tbl td { border: 1px solid #bdbdc4; padding: 0 3px; height: 40px; text-align: center; }
@@ -112,6 +113,7 @@ header button { min-height: 44px; color: #fff; font-weight: 600; font-size: 15px
       <h3>מוצר</h3><div class="chips" id="tP"></div><input class="field" id="tPx" maxlength="40" autocomplete="off" placeholder="מוצר אחר" aria-label="מוצר אחר">
       <h3>פעולה</h3><div class="chips" id="tA"></div><input class="field" id="tAx" maxlength="40" autocomplete="off" placeholder="פעולה אחרת" aria-label="פעולה אחרת">
       <h3>כמות</h3><div class="qty"><input class="field" id="tQ" inputmode="decimal" maxlength="7" autocomplete="off" aria-label="כמות"><div class="seg" id="tU"><button type="button" data-u="kg">ק״ג</button><button type="button" data-u="box">ארגזים</button></div></div>
+      <h3>כמה עובדים על זה ביחד</h3><div class="seg men" id="tN"><button type="button" data-c="1">1</button><button type="button" data-c="2">2</button><button type="button" data-c="3">3</button><button type="button" data-c="4">4</button></div>
       <p id="tGoal" class="goal" hidden></p>
       <button id="tGo" type="button">התחלה</button>
     </div>
@@ -226,6 +228,7 @@ const TH = {
   'בחירת גישה ושליחה': 'เลือกสิทธิ์และส่ง', 'לכל עובד בוחרים מה הוא יראה, ושולחים לו קישור עם הקוד שלו.': 'เลือกสิ่งที่พนักงานแต่ละคนจะเห็น แล้วส่งลิงก์พร้อมรหัสของเขา', 'קישור כללי לשעון בלבד': 'ลิงก์ทั่วไปสำหรับนาฬิกาเท่านั้น', 'בלי שם ובלי קוד. מתאים לקבוצה, או לעובד שסורק מהמסך. את הקוד נותנים לכל אחד בנפרד.': 'ไม่มีชื่อและไม่มีรหัส เหมาะสำหรับส่งในกลุ่มหรือให้พนักงานสแกนจากหน้าจอ ให้รหัสแต่ละคนแยกกัน',
   'אין עדיין שעות בחודש הזה.': 'เดือนนี้ยังไม่มีชั่วโมงทำงาน',
   'היעד: {0}': 'เป้าหมาย: {0}', 'מהיר ב־{0}% מהיעד.': 'เร็วกว่าเป้าหมาย {0}%', 'איטי ב־{0}% מהיעד.': 'ช้ากว่าเป้าหมาย {0}%', 'בדיוק ביעד.': 'ตรงตามเป้าหมายพอดี',
+  'חיתוך לשניצל': 'หั่นทำชนิทเซล', 'כמה עובדים על זה ביחד': 'ทำด้วยกันกี่คน', '{0} עובדים ביחד': 'ทำด้วยกัน {0} คน',
   'סידור': 'ตารางงาน', 'השבוע הזה': 'สัปดาห์นี้', 'השבוע הבא': 'สัปดาห์หน้า', 'המנהל עוד לא כתב סידור לשבוע הזה.': 'หัวหน้ายังไม่ได้เขียนตารางงานของสัปดาห์นี้', 'לא עובדים': 'ไม่ทำงาน', 'היום': 'วันนี้', 'סה״כ שעות אחרי הפסקה': 'รวมชั่วโมงหลังหักเวลาพัก',
   '{0} בעבודה עכשיו. רק הוא רושם יציאה, בטלפון שלו.': '{0} กำลังทำงานอยู่ เจ้าตัวเท่านั้นที่บันทึกเวลาออกในโทรศัพท์ของตนเอง', 'רק {0} רושם כניסה ויציאה, בטלפון שלו. אם שכח, משלימים ב"רישום ידני".': 'เฉพาะ {0} เท่านั้นที่บันทึกเข้า–ออกในโทรศัพท์ของตนเอง ถ้าลืม ให้กรอกเวลาเอง', 'רק {0} מפעיל את הסטופר, בטלפון שלו.': 'เฉพาะ {0} เท่านั้นที่จับเวลาได้ในโทรศัพท์ของตนเอง',
   'סניף {0}': 'สาขา {0}', 'בחירת סניף': 'เลือกสาขา', 'החלפה': 'เปลี่ยน', 'באיזה סניף עובדים?': 'ทำงานที่สาขาไหน', 'שם הסניף': 'ชื่อสาขา', 'צריך לכתוב את שם הסניף.': 'กรุณากรอกชื่อสาขา', 'מה השם שלך?': 'คุณชื่ออะไร', 'השם שלי לא מופיע': 'ไม่มีชื่อของฉัน',
@@ -552,7 +555,7 @@ $('invite').onclick = () => {
 $('qW').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent('שעון עבודה / นาฬิกาลงเวลาทำงาน\n' + inviteUrl()), '_blank', 'noopener');
 $('qC').onclick = () => navigator.clipboard.writeText(inviteUrl()).then(() => { $('qDlg').close(); $('msg').textContent = t('הקישור הועתק.'); }, () => {});
 // ---------- the stopwatch: product, action and quantity, start, stop ----------
-const T_P = ['פרגית עם עצם', 'חזה עוף', 'כנפיים', 'שוקיים', 'עוף שלם', 'הודו', 'צלי כתף', 'אנטריקוט', 'שייטל', 'סינטה', 'אסאדו', 'כבש'], T_A = ['הורדת עור', 'פירוק לפרגית', 'פירוק מעצם', 'ניקוי שומן', 'חיתוך לפרוסות', 'חיתוך לקוביות', 'טחינה', 'שיפודים', 'אריזה'];
+const T_P = ['פרגית עם עצם', 'חזה עוף', 'כנפיים', 'שוקיים', 'עוף שלם', 'הודו', 'צלי כתף', 'אנטריקוט', 'שייטל', 'סינטה', 'אסאדו', 'כבש'], T_A = ['הורדת עור', 'פירוק לפרגית', 'פירוק מעצם', 'ניקוי שומן', 'חיתוך לפרוסות', 'חיתוך לשניצל', 'חיתוך לקוביות', 'טחינה', 'שיפודים', 'אריזה'];
 // ---------- the worker's own pay: he writes it, it is kept only on this phone and is never sent ----------
 let payMonth = ymd(new Date()).slice(0, 7);
 const payAll = () => get('hoursPay', {}), payOf = () => payAll()[who] || null, payOk = () => !!who && maySelf(who), sh = n => (n < 0 ? '\u200e-' : '') + '₪' + Math.abs(n).toLocaleString('en-US');
@@ -616,7 +619,7 @@ $('payView').onclick = e => {
   else if (a === 'edit') payEdit(); else if (a === 'del') { if (confirm(t('למחוק את כל נתוני השכר מהטלפון הזה? השעות יישארו.'))) { paySave(null); renderPay(); } }
   else if (a === 'tax') { const p = payOf() || { kind: lang === 'th' ? 'fw' : 'il', sex: 'm', pens: 6 }; $('xK').value = p.kind; $('xS').value = p.sex; $('xP').value = p.pts ?? ''; $('xN').value = p.pens ?? ''; $('xErr').textContent = ''; taxHint(); $('xDlg').showModal(); }
 };
-let mode = 'clock', pickT = Object.assign({ p: '', a: '', u: 'kg' }, get('hoursTaskPick', {})), tick = 0;
+let mode = 'clock', pickT = Object.assign({ p: '', a: '', u: 'kg' }, get('hoursTaskPick', {}), { n: 1 }), tick = 0;
 const keep = (k, v) => { try { localStorage.setItem(P + k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 const runs = () => get('hoursRun', {}) || {}, runOf = () => runs()[who]; // one stopwatch for every worker; it goes on when the app is closed
 const setRun = r => { const all = runs(); if (r) all[who] = r; else delete all[who]; return keep('hoursRun', all); };
@@ -626,7 +629,7 @@ const amount = (q, u) => q + ' ' + t(u === 'kg' ? 'ק״ג' : 'ארגזים'), pa
 const jobName = e => { const p = two(e.p), a = two(e.a), y = [p[1] || p[0], a[1] || a[0]].join(', '); return `<span>${esc(p[0])}, ${esc(a[0])}</span>` + (p[1] || a[1] ? `<small class="bi" dir="auto">${esc(y)}</small>` : ''); };
 const jobs = () => (get('hoursTasks', []) || []).filter(e => e.w === who);
 // what the manager expects for this quantity, in both languages
-const goalSecs = e => { const v = e.p && e.a && e.q ? HOURS.goalOn(HOURS.goals(get('hoursTasks', []), e), ymd(new Date())) : 0; return v * e.q / (e.u === 'kg' ? 10 : 1); };
+const goalSecs = e => { const v = e.p && e.a && e.q ? HOURS.goalOn(HOURS.goals(get('hoursTasks', []), e), ymd(new Date())) : 0; return v * e.q / (e.n || 1) / (e.u === 'kg' ? 10 : 1); };
 function aim(id, e) { const s = goalSecs(e); $(id).hidden = !s; if (s) $(id).innerHTML = bi('היעד: {0}', HOURS.clockText(s)); }
 function renderTask() {
   const on = mode === 'task', r = who && runOf(); $('clockView').hidden = mode !== 'clock'; $('plan').hidden = mode !== 'plan'; $('taskView').hidden = !on; $('payView').hidden = mode !== 'pay';
@@ -639,15 +642,16 @@ function renderTask() {
   $('tPx').placeholder = two('מוצר אחר').join(' / '); $('tAx').placeholder = two('פעולה אחרת').join(' / ');
   chips('tP', T_P, known.p, pickT.p, 'tPx'); chips('tA', T_A, known.a, pickT.a, 'tAx');
   $('tU').querySelectorAll('button').forEach(b => { b.className = b.dataset.u === pickT.u ? 'on' : ''; b.setAttribute('aria-pressed', b.dataset.u === pickT.u); });
+  $('tN').querySelectorAll('button').forEach(b => { b.className = Number(b.dataset.c) === pickT.n ? 'on' : ''; b.setAttribute('aria-pressed', Number(b.dataset.c) === pickT.n); });
   aim('tGoal', { ...pickT, q: num($('tQ').value) });
   const self = !who || maySelf(who); $('tSet').hidden = !!r || !self; $('tRun').hidden = !r || !self; $('tSelf').hidden = self; if (!self) $('tSelf').innerHTML = bi('רק {0} מפעיל את הסטופר, בטלפון שלו.', who);
   if (r) {
     aim('tAim', r);
-    $('tWhat').innerHTML = `${jobName(r)}<b>${amount(r.q, r.u)}</b>`; $('tPaused').hidden = !!r.since; $('tPause').innerHTML = bi(r.since ? 'הפסקה' : 'המשך');
+    $('tWhat').innerHTML = `${jobName(r)}<b>${amount(r.q, r.u)}</b>${r.n > 1 ? `<small class="team">${bi('{0} עובדים ביחד', r.n)}</small>` : ''}`; $('tPaused').hidden = !!r.since; $('tPause').innerHTML = bi(r.since ? 'הפסקה' : 'המשך');
     const show = () => { $('tTime').textContent = HOURS.clockText(Math.floor(elapsed(r))); }; show(); if (r.since) tick = setInterval(show, 500);
   }
   const l = jobs().sort((a, z) => (z.date + z.at).localeCompare(a.date + a.at)).slice(0, 8);
-  $('tLast').innerHTML = l.length ? `<h3>${bi('הזמנים האחרונים שלך')}</h3>` + l.map(e => `<div class="job"><b>${jobName(e)}<small>${Number(e.date.slice(8))}/${Number(e.date.slice(5, 7))} ${e.at}, ${amount(e.q, e.u)}</small></b><span>${HOURS.clockText(e.s)}<small>${paceText([e])}</small></span></div>`).join('') : '';
+  $('tLast').innerHTML = l.length ? `<h3>${bi('הזמנים האחרונים שלך')}</h3>` + l.map(e => `<div class="job"><b>${jobName(e)}<small>${Number(e.date.slice(8))}/${Number(e.date.slice(5, 7))} ${e.at}, ${amount(HOURS.whole(e), e.u)}${HOURS.men(e) > 1 ? ', ' + t('{0} עובדים ביחד', HOURS.men(e)) : ''}</small></b><span>${HOURS.clockText(e.s)}<small>${paceText([e])}</small></span></div>`).join('') : '';
 }
 const say = (x, good) => { $('tMsg').textContent = x; $('tMsg').className = good ? 'good' : 'note'; };
 function setMode(m) { mode = m; say(''); renderTask(); renderPay(); if (m !== 'clock') window.scrollTo(0, 0); }
@@ -661,6 +665,7 @@ addEventListener('popstate', () => setMode(modeIn()));
 mode = modeIn(); // the page was reloaded there
 const choose = (k, v) => { pickT[k] = v; keep('hoursTaskPick', pickT); renderTask(); };
 $('tP').onclick = $('tA').onclick = e => { const b = e.target.closest('button'); if (b) choose(b.parentNode.id === 'tP' ? 'p' : 'a', b.dataset.n); };
+$('tN').onclick = e => { const b = e.target.closest('button'); if (b) choose('n', Number(b.dataset.c)); };
 $('tU').onclick = e => { const b = e.target.closest('button'); if (b) choose('u', b.dataset.u); };
 const typed = v => key(v).replace(/^[\s=+@'-]+/, ''); $('tPx').oninput = e => choose('p', typed(e.target.value)); $('tAx').oninput = e => choose('a', typed(e.target.value));
 $('tQ').oninput = () => aim('tGoal', { ...pickT, q: num($('tQ').value) });
@@ -668,7 +673,7 @@ $('tGo').onclick = () => {
   if (!who) { say(twoText('קודם בוחרים שם.')); needWho(); return; }
   if (!maySelf(who)) return;
   const q = num($('tQ').value); if (!pickT.p || !pickT.a || !q) { say(twoText('בוחרים מוצר ופעולה וכותבים כמות.')); return; }
-  const now = Date.now(); if (!setRun({ p: pickT.p, a: pickT.a, u: pickT.u, q, start: now, acc: 0, since: now })) { say(t('השמירה נכשלה: אין מקום פנוי במכשיר או שהדפדפן חוסם שמירה.')); return; }
+  const now = Date.now(); if (!setRun({ p: pickT.p, a: pickT.a, u: pickT.u, q, n: pickT.n, start: now, acc: 0, since: now })) { say(t('השמירה נכשלה: אין מקום פנוי במכשיר או שהדפדפן חוסם שמירה.')); return; }
   say(''); renderTask(); window.scrollTo(0, 0);
 };
 $('tPause').onclick = () => { const r = runOf(); if (!r) return; if (r.since) { r.acc += Math.max(0, Date.now() - r.since); r.since = 0; } else r.since = Date.now(); setRun(r); renderTask(); };
@@ -682,10 +687,10 @@ $('tStop').onclick = () => {
 $('tdX').onclick = () => { if (confirm(twoText('לבטל את המדידה? הזמן לא יישמר.'))) { setRun(null); $('tDlg').close(); renderTask(); } };
 $('tdS').onclick = () => {
   const { r, w, s } = ended, q = num($('tdQ').value), at = new Date(r.start); if (!q) { $('tdE').textContent = twoText('כותבים כמות, למשל 12.5.'); return; }
-  const e = { id: 't' + Array.from(crypto.getRandomValues(new Uint8Array(9)), x => x.toString(16).padStart(2, '0')).join(''), w, date: ymd(at), at: hm(at), p: r.p, a: r.a, q, u: r.u, s };
+  const e = { id: 't' + Array.from(crypto.getRandomValues(new Uint8Array(9)), x => x.toString(16).padStart(2, '0')).join('') + (r.n > 1 ? '_n' + r.n : ''), w, date: ymd(at), at: hm(at), p: r.p, a: r.a, q: Math.max(.01, Math.round(q / (r.n || 1) * 100) / 100), u: r.u, s };
   const before = jobs().filter(x => x.p === e.p && x.a === e.a && x.u === e.u), all = get('hoursTasks', []) || [];
   if (!keep('hoursTasks', all.concat(e))) { $('tdE').textContent = t('השמירה נכשלה: אין מקום פנוי במכשיר או שהדפדפן חוסם שמירה.'); return; }
-  setRun(null); $('tQ').value = ''; if (isLinked()) { HOURS.queue([{ op: 'task', e }]); sync(); }
+  setRun(null); $('tQ').value = ''; pickT.n = 1; if (isLinked()) { HOURS.queue([{ op: 'task', e }]); sync(); }
   const d = before.length ? Math.round((1 - HOURS.pace([e]) / HOURS.pace(before)) * 100) : 0;
   const want = goalSecs(e), off = want ? Math.round((1 - s / want) * 100) : 0, vs = k => !want ? '' : ' ' + (off > 0 ? two('מהיר ב־{0}% מהיעד.', off) : off < 0 ? two('איטי ב־{0}% מהיעד.', -off) : two('בדיוק ביעד.'))[k];
   $('tDlg').close(); renderTask();

@@ -102,7 +102,9 @@ const HOURS = (() => {
   // ---------- the stopwatch: { id, w, date, at, p: product, a: action, q: quantity, u: kg | box, s: seconds } ----------
   const clockText = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), z = n => String(n).padStart(2, '0'); return (h ? h + ':' + z(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ':' + z(s % 60); };
   // seconds for 10 kg, or for one box
-  const pace = l => l.length ? l.reduce((a, e) => a + e.s, 0) / l.reduce((a, e) => a + e.q, 0) * (l[0].u === 'kg' ? 10 : 1) : 0;
+  // People who worked together: the time keeps one person's share of the quantity, and its id ends with _n and how many they were. So the pace is always per person
+  const men = e => Number((/_n([2-9])$/.exec(e.id || '') || [])[1]) || 1, whole = e => Math.round(e.q * men(e) * 10) / 10;
+  const pace = l => l.length ? l.reduce((a, e) => a + e.s * men(e), 0) / l.reduce((a, e) => a + e.q * men(e), 0) * (l[0].u === 'kg' ? 10 : 1) : 0;
   // the last 14 days against the 14 before them; below 0 is faster. null: fewer than 2 times on one of the sides
   function trend(l, today) {
     const a = addDays(today, -13), b = addDays(today, -27), now = l.filter(e => e.date >= a), was = l.filter(e => e.date >= b && e.date < a);
@@ -117,7 +119,7 @@ const HOURS = (() => {
   // each time against the target of its own day. change below 0: faster than expected
   function versus(l, gs) {
     const ok = l.filter(e => goalOn(gs, e.date) > 0); if (!ok.length) return { n: 0, met: 0, change: null };
-    const want = e => goalOn(gs, e.date) * e.q / (e.u === 'kg' ? 10 : 1), a = ok.reduce((x, e) => x + e.s, 0), b = ok.reduce((x, e) => x + want(e), 0);
+    const want = e => goalOn(gs, e.date) * e.q / (e.u === 'kg' ? 10 : 1), a = ok.reduce((x, e) => x + e.s * men(e), 0), b = ok.reduce((x, e) => x + want(e) * men(e), 0);
     return { n: ok.length, met: ok.filter(e => e.s <= want(e) + .5).length, change: Math.round((a / b - 1) * 100) };
   }
   let run = null;
@@ -154,5 +156,5 @@ const HOURS = (() => {
       if (!left.length) return d;
     }
   }
-  return { GOAL, goals, goalOn, versus, salary, points, GONE: '2000-01-01', clockText, pace, trend, QUOTA, NO_LIMIT, PAID_DAY, month, plans, plan, planOps, span, stale, active, brk, rates, worked, live, days, week, weekStart, addDays, link, waiting, queue, sync, set };
+  return { men, whole, GOAL, goals, goalOn, versus, salary, points, GONE: '2000-01-01', clockText, pace, trend, QUOTA, NO_LIMIT, PAID_DAY, month, plans, plan, planOps, span, stale, active, brk, rates, worked, live, days, week, weekStart, addDays, link, waiting, queue, sync, set };
 })();
