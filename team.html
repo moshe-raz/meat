@@ -33,6 +33,8 @@ thead th { background: var(--ink); color: #fff; font-size: 13px; padding: 7px 1p
 .bar { height: 10px; border-radius: 5px; background: #dcdce0; overflow: hidden; margin-bottom: 14px; } .bar i { display: block; height: 100%; background: #1b6b34; } .bar.over i { background: var(--bad); }
 .after { background: var(--soft); border-radius: 12px; padding: 9px 12px; font-size: 15px; margin: 0 0 4px; } .after.over { background: #fbdcd9; color: #8f1d16; font-weight: 700; }
 .pick { display: grid; gap: 0 10px; } .chart { width: 100%; height: auto; display: block; touch-action: manipulation; } .chart text { font: 500 11px var(--font); fill: #564c4f; } .chart .val { font-weight: 700; font-size: 12.5px; fill: #161213; } .chart .hit { cursor: pointer; }
+.chart .goal { fill: none; stroke: #161213; stroke-width: 2; stroke-dasharray: 6 4; } .leg { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 6px; font-size: 14px; } .leg span { display: inline-flex; align-items: center; gap: 6px; } .leg i { width: 11px; height: 11px; border-radius: 50%; } .leg .in { background: #1b6b34; } .leg .out { background: var(--bad); } .leg .ln { width: 22px; height: 0; border-radius: 0; border-top: 2px dashed var(--ink); }
+.was { margin: 2px 0 0; } .job span small { display: block; } #gC { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 12px; } #gC .btn { padding: 8px 4px; font-size: 14.5px; line-height: 1.3; } #gC small { display: block; font-size: 16px; font-weight: 700; } .hist { font-size: 14.5px; margin: 0; } .hist b, .hist span { display: block; }
 .tip { min-height: 24px; margin: 2px 0 14px; font-size: 15px; font-weight: 600; } #jb { font-size: 14.5px; margin-bottom: 18px; } #jb th, #jb td { padding: 9px 4px; } #jb tbody th { text-align: start; overflow-wrap: anywhere; } .up { color: #14532a; font-weight: 700; } .down { color: var(--bad); font-weight: 700; }
 .job { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line); padding: 7px 0; } .job b { flex: 1; overflow-wrap: anywhere; } .job small { display: block; color: var(--muted); font-weight: 400; font-size: 14px; } .job .btn { min-height: 44px; padding: 4px 10px; font-size: 14px; }
 #tasks h3 { margin: 18px 0 8px; font-size: 18px; }
@@ -64,6 +66,14 @@ label { display: block; font-size: 15px; font-weight: 600; margin-bottom: 10px; 
   <p class="after" id="fA" hidden></p>
   <p class="err" id="fE" role="alert"></p>
   <div class="acts"><button class="btn main" id="fS" type="button">שמירה</button><button class="btn" value="x">ביטול</button></div>
+</form></dialog>
+<dialog id="gDlg"><form method="dialog" novalidate>
+  <h2 id="gT"></h2>
+  <label><span id="gL"></span><input id="gN" inputmode="text" maxlength="6" autocomplete="off" dir="ltr" placeholder="12:30"></label>
+  <p class="note" id="gA"></p><div class="chips" id="gC"></div>
+  <p class="note">היעד חל מהיום. בגרף, הימים הקודמים נשארים מול היעד שהיה אז.</p>
+  <p class="hist" id="gH"></p><p class="err" id="gE" role="alert"></p>
+  <div class="acts"><button class="btn main" id="gS" type="button">שמירה</button><button class="btn" id="gX" type="button">בלי יעד</button><button class="btn" value="x">ביטול</button></div>
 </form></dialog>
 <dialog id="qDlg"><form method="dialog" novalidate>
   <h2>כמה שעות המחלקה יכולה לעבוד בשבוע?</h2>
@@ -246,46 +256,78 @@ function send(what) {
 // ---------- how long the jobs take, from the stopwatch in the clock ----------
 let combo = '', whom = '', dot = -1;
 const paceOf = (s, u) => HOURS.clockText(s) + (u === 'kg' ? ' ל־10 ק״ג' : ' לארגז'), signed = c => c == null ? '–' : c < 0 ? `<span class="up">מהיר ב־${-c}%</span>` : c > 0 ? `<span class="down">איטי ב־${c}%</span>` : 'אותו דבר';
+const times = () => (get('hoursTasks', []) || []).filter(e => e.q > 0 && e.s > 0 && e.w !== HOURS.GOAL), jobOf = k => { const [p, a, u] = k.split('|'); return { p, a, u }; }, goalsOf = k => HOURS.goals(get('hoursTasks', []), jobOf(k));
 function renderTasks() {
-  const all = (get('hoursTasks', []) || []).filter(e => e.q > 0 && e.s > 0), today = ymd(new Date()), el = $('tasks');
+  const all = times(), today = ymd(new Date()), el = $('tasks');
   if (!all.length) { el.innerHTML = '<p class="note">עוד לא נמדדו זמנים. העובד פותח את השעון, בוחר "סטופר", מוצר, פעולה וכמות, ולוחץ "התחלה".</p>'; return; }
   const id = e => [e.p, e.a, e.u].join('|'), count = {}; all.forEach(e => { count[id(e)] = (count[id(e)] || 0) + 1; });
   const ids = Object.keys(count).sort((a, b) => count[b] - count[a]); if (!count[combo]) combo = ids[0];
   const job = all.filter(e => id(e) === combo), people = [...new Set(job.map(e => e.w))].sort(); if (whom && !people.includes(whom)) whom = '';
-  const list = job.filter(e => !whom || e.w === whom), u = list[0].u, tr = HOURS.trend(list, today);
+  const list = job.filter(e => !whom || e.w === whom), u = list[0].u, tr = HOURS.trend(list, today), per = u === 'kg' ? 'ל־10 ק״ג' : 'לארגז', gs = goalsOf(combo), goal = HOURS.goalOn(gs, today), ever = gs.some(g => g.v > 0);
+  const fresh = l => l.filter(e => e.date >= HOURS.addDays(today, -13)), cur = goal ? [{ date: '', v: goal }] : [], now = HOURS.versus(fresh(list), cur), c = now.change; // the averages are measured against today's target, so a change shows at once
+  const was = tr.change == null ? '' : tr.change < 0 ? `מהיר ב־${-tr.change}% מ־14 הימים שלפני (היה ${HOURS.clockText(tr.was)})` : tr.change > 0 ? `איטי ב־${tr.change}% מ־14 הימים שלפני (היה ${HOURS.clockText(tr.was)})` : 'אותו קצב כמו ב־14 הימים שלפני';
   el.innerHTML = `<div class="pick"><label>עבודה<select id="kJ">${ids.map(k => { const [p, a, x] = k.split('|'); return `<option value="${esc(k)}"${k === combo ? ' selected' : ''}>${esc(p)}, ${esc(a)} (${x === 'kg' ? 'ק״ג' : 'ארגזים'}, ${count[k]})</option>`; }).join('')}</select></label><label>עובד<select id="kW"><option value="">כולם</option>${people.map(w => `<option${w === whom ? ' selected' : ''}>${esc(w)}</option>`).join('')}</select></label></div>
-    <div class="quota"><div class="l free"><small>זמן ממוצע, 14 ימים אחרונים</small><b>${tr.n ? HOURS.clockText(tr.now) : '–'}</b><small>דקות ${u === 'kg' ? 'ל־10 ק״ג' : 'לארגז'}</small></div>
-    <div class="l${tr.change > 0 ? ' over' : tr.change == null ? ' free' : ''}"><small>מול 14 הימים שלפני</small><b${tr.change == null ? ' class="t"' : ''}>${tr.change == null ? 'אין עדיין מספיק מדידות' : tr.change < 0 ? `מהיר ב־${-tr.change}%` : tr.change > 0 ? `איטי ב־${tr.change}%` : 'אותו דבר'}</b><small>${tr.was ? 'היה ' + HOURS.clockText(tr.was) : ''}</small></div></div>
-    <h3>הזמן ${u === 'kg' ? 'ל־10 ק״ג' : 'לארגז'}, לפי יום</h3>${chart(list)}<div class="tip" id="tip" role="status"></div>
-    <table id="jb"><thead><tr><th scope="col">עובד</th><th scope="col">מדידות</th><th scope="col">ממוצע</th><th scope="col">שינוי</th></tr></thead><tbody>${people.map(w => { const l = job.filter(e => e.w === w); return `<tr><th scope="row">${esc(w)}</th><td>${l.length}</td><td>${HOURS.clockText(HOURS.pace(l))}</td><td>${signed(HOURS.trend(l, today).change)}</td></tr>`; }).join('')}</tbody></table>
-    <h3>מדידות אחרונות</h3>${list.slice().sort((a, z) => (z.date + z.at).localeCompare(a.date + a.at)).slice(0, 12).map(e => `<div class="job"><b>${esc(e.w)}<small>${dm(e.date)}, ${e.at}, ${e.q} ${e.u === 'kg' ? 'ק״ג' : 'ארגזים'} ב־${HOURS.clockText(e.s)}</small></b><span>${paceOf(HOURS.pace([e]), e.u)}</span><button class="btn" type="button" data-del="${esc(e.id)}" aria-label="מחיקת המדידה של ${esc(e.w)}">מחיקה</button></div>`).join('')}
-    <p class="note">נמוך יותר = מהיר יותר. הזמן לא כולל הפסקות. מוחקים מדידה אם הסטופר נשכח.</p>`;
+    <div class="quota"><button type="button" class="q" data-goal><small>הזמן שאני מצפה לו</small>${goal ? `<b>${HOURS.clockText(goal)}</b><small>דקות ${per}. לחיצה לשינוי</small>` : '<b class="t">קביעת יעד</b><small>כמה זמן העבודה אמורה לקחת</small>'}</button>
+    <div class="l${c == null ? ' free' : c > 0 ? ' over' : ''}"><small>הממוצע ב־14 הימים האחרונים</small><b>${tr.n ? HOURS.clockText(tr.now) : '–'}</b><small>${c == null ? `דקות ${per}` : `${c < 0 ? `מהיר ב־${-c}% מהיעד` : c > 0 ? `איטי ב־${c}% מהיעד` : 'בדיוק ביעד'}<br>${now.met} מתוך ${now.n} בתוך היעד`}</small></div></div>${was ? `<p class="note was">${was}</p>` : ''}
+    <h3>הזמן ${per}, לפי יום</h3>${ever ? '<p class="leg"><span><i class="in"></i>עמד ביעד</span><span><i class="out"></i>לקח יותר</span><span><i class="ln"></i>היעד</span></p>' : ''}${chart(list, gs)}<div class="tip" id="tip" role="status"></div>
+    ${goal ? '<h3>לפי עובד, 14 הימים האחרונים</h3>' : ''}<table id="jb"><thead><tr><th scope="col">עובד</th><th scope="col">מדידות</th><th scope="col">ממוצע</th><th scope="col">${goal ? 'מול היעד' : 'שינוי'}</th></tr></thead><tbody>${people.map(w => { const a = job.filter(e => e.w === w), l = goal ? fresh(a) : a; return `<tr><th scope="row">${esc(w)}</th><td>${l.length}</td><td>${l.length ? HOURS.clockText(HOURS.pace(l)) : '–'}</td><td>${signed(goal ? HOURS.versus(l, cur).change : HOURS.trend(l, today).change)}</td></tr>`; }).join('')}</tbody></table>
+    <h3>מדידות אחרונות</h3>${list.slice().sort((a, z) => (z.date + z.at).localeCompare(a.date + a.at)).slice(0, 12).map(e => { const v = HOURS.versus([e], gs).change; return `<div class="job"><b>${esc(e.w)}<small>${dm(e.date)}, ${e.at}, ${e.q} ${e.u === 'kg' ? 'ק״ג' : 'ארגזים'} ב־${HOURS.clockText(e.s)}</small></b><span>${paceOf(HOURS.pace([e]), e.u)}${v == null ? '' : `<small>${v ? signed(v) : 'בדיוק ביעד'}</small>`}</span><button class="btn" type="button" data-del="${esc(e.id)}" aria-label="מחיקת המדידה של ${esc(e.w)}">מחיקה</button></div>`; }).join('')}
+    <p class="note">נמוך יותר = מהיר יותר. הזמן לא כולל הפסקות. מוחקים מדידה אם הסטופר נשכח.${ever ? ' הממוצעים נבדקים מול היעד של היום. בגרף וברשימה כל מדידה נבדקת מול היעד שהיה ביום שלה, ומה שנמדד לפני היעד הראשון נבדק מולו.' : ''}</p>`;
   tipFor(points(list).length - 1);
 }
 // one point a day: all the time of that day over all its quantity
 function points(list) { const by = {}; list.forEach(e => { (by[e.date] = by[e.date] || []).push(e); }); return Object.keys(by).sort().slice(-45).map(d => ({ d, v: HOURS.pace(by[d]), n: by[d].length })); }
-function chart(list) {
-  const pts = points(list), W = 360, H = 200, right = 44, left = 16, top = 22, low = 26, max = Math.max(...pts.map(p => p.v)), step = [15, 30, 60, 120, 180, 300, 600, 900, 1800, 3600, 7200, 14400].find(s => max / s <= 4) || 21600, hi = Math.ceil(max / step) * step;
-  const t0 = Date.parse(pts[0].d), t1 = Date.parse(pts[pts.length - 1].d), y = v => H - low - v / hi * (H - low - top), x = d => t1 === t0 ? (W - right + left) / 2 : W - right - 14 - (Date.parse(d) - t0) / (t1 - t0) * (W - right - 14 - left);
-  let s = ''; for (let v = 0; v <= hi; v += step) s += `<line x1="${left - 8}" x2="${W - right}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? '#e4e4e8' : '#a9a9b0'}"/><text x="${W - right + 6}" y="${y(v) + 4}" direction="ltr">${HOURS.clockText(v)}</text>`;
-  s += `<polyline points="${pts.map(p => x(p.d) + ',' + y(p.v)).join(' ')}" fill="none" stroke="#1f5aa8" stroke-width="2" stroke-linejoin="round"/>`;
-  const last = pts.length - 1; pts.forEach((p, i) => { s += `<g class="hit" data-i="${i}"><circle cx="${x(p.d)}" cy="${y(p.v)}" r="16" fill="transparent"/><circle class="dot" cx="${x(p.d)}" cy="${y(p.v)}" r="4.5" fill="#1f5aa8" stroke="#fff" stroke-width="2"/></g>`; if (i === 0 || i === last) s += `<text class="val" text-anchor="middle" x="${x(p.d)}" y="${y(p.v) - 10}" direction="ltr">${HOURS.clockText(p.v)}</text><text text-anchor="middle" x="${x(p.d)}" y="${H - 8}">${dm(p.d)}</text>`; });
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="הזמן בכל יום, מ־${dm(pts[0].d)} עד ${dm(pts[last].d)}: מ־${HOURS.clockText(pts[0].v)} ל־${HOURS.clockText(pts[last].v)}">${s}</svg>`;
+function chart(list, gs) {
+  const pts = points(list), W = 360, H = 200, right = 44, left = 16, top = 22, low = 26, all = pts.flatMap(p => [p.v, HOURS.goalOn(gs, p.d)]).filter(Boolean), min = Math.min(...all), max = Math.max(...all);
+  // close up on the times, so a small difference from the target can be seen; the scale is written at the side
+  const span = Math.max(max - min, max * .2), step = [5, 10, 15, 30, 60, 120, 180, 300, 600, 900, 1800, 3600, 7200].find(s => span / s <= 3.5) || 14400, lo = Math.max(0, Math.floor((min - span * .15) / step) * step), hi = Math.ceil((max + span * .05) / step) * step;
+  const t0 = Date.parse(pts[0].d), t1 = Date.parse(pts[pts.length - 1].d), y = v => H - low - (v - lo) / (hi - lo) * (H - low - top), x = d => t1 === t0 ? (W - right + left) / 2 : W - right - 14 - (Date.parse(d) - t0) / (t1 - t0) * (W - right - 14 - left);
+  let s = ''; for (let v = lo; v <= hi; v += step) s += `<line x1="${left - 8}" x2="${W - right}" y1="${y(v)}" y2="${y(v)}" stroke="${v > lo ? '#e4e4e8' : '#a9a9b0'}"/><text x="${W - right + 6}" y="${y(v) + 4}" direction="ltr">${HOURS.clockText(v)}</text>`;
+  // the target as steps: each one holds from its own day until it was changed
+  const first = pts[0].d, end = pts[pts.length - 1].d, steps = [{ d: first, v: HOURS.goalOn(gs, first) }, ...gs.filter((g, i) => g.date > first && g.date <= end && i && !(gs[i + 1] && gs[i + 1].date === g.date)).map(g => ({ d: g.date, v: g.v }))];
+  steps.forEach((g, i) => { if (!g.v) return; const a = i ? x(g.d) : W - right, n = steps[i + 1], b = n ? x(n.d) : left - 8; s += `<path class="goal" d="M${a} ${y(g.v)}H${b}${n && n.v ? 'V' + y(n.v) : ''}"/>`; });
+  const any = steps.some(g => g.v), good = p => HOURS.versus(list.filter(e => e.date === p.d), gs).change;
+  s += `<polyline points="${pts.map(p => x(p.d) + ',' + y(p.v)).join(' ')}" fill="none" stroke="${any ? '#8d8d96' : '#1f5aa8'}" stroke-width="2" stroke-linejoin="round"/>`;
+  const last = pts.length - 1; pts.forEach((p, i) => { const g = good(p); s += `<g class="hit" data-i="${i}"><circle cx="${x(p.d)}" cy="${y(p.v)}" r="16" fill="transparent"/><circle class="dot" cx="${x(p.d)}" cy="${y(p.v)}" r="4.5" fill="${g == null ? '#1f5aa8' : g > 0 ? '#b3261e' : '#1b6b34'}" stroke="#fff" stroke-width="2"/></g>`; if (i === 0 || i === last) { const gv = HOURS.goalOn(gs, p.d), under = gv > p.v && y(p.v) - y(gv) < 26 && y(p.v) < H - low - 24; s += `<text class="val" text-anchor="middle" x="${x(p.d)}" y="${y(p.v) + (under ? 20 : -10)}" direction="ltr">${HOURS.clockText(p.v)}</text><text text-anchor="middle" x="${x(p.d)}" y="${H - 8}">${dm(p.d)}</text>`; } });
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="הזמן בכל יום, מ־${dm(pts[0].d)} עד ${dm(pts[last].d)}: מ־${HOURS.clockText(pts[0].v)} ל־${HOURS.clockText(pts[last].v)}${any ? '. היעד ביום האחרון: ' + (HOURS.goalOn(gs, end) ? HOURS.clockText(HOURS.goalOn(gs, end)) : 'אין') : ''}">${s}</svg>`;
 }
-const shown = () => (get('hoursTasks', []) || []).filter(e => e.q > 0 && e.s > 0 && [e.p, e.a, e.u].join('|') === combo && (!whom || e.w === whom));
-function tipFor(i) { const l = shown(), p = points(l)[i]; if (!p) return; $('tip').textContent = `${dm(p.d)}: ${paceOf(p.v, l[0].u)}, ${p.n === 1 ? 'מדידה אחת' : p.n + ' מדידות'}`; $('tasks').querySelectorAll('.dot').forEach((c, k) => c.setAttribute('r', k === i ? 7 : 4.5)); }
+const shown = () => times().filter(e => [e.p, e.a, e.u].join('|') === combo && (!whom || e.w === whom));
+function tipFor(i) {
+  const l = shown(), p = points(l)[i]; if (!p) return; const gs = goalsOf(combo), g = HOURS.goalOn(gs, p.d), c = HOURS.versus(l.filter(e => e.date === p.d), gs).change;
+  $('tip').textContent = `${dm(p.d)}: ${paceOf(p.v, l[0].u)}, ${p.n === 1 ? 'מדידה אחת' : p.n + ' מדידות'}` + (c == null ? '' : `. היעד היה ${HOURS.clockText(g)}, ${c < 0 ? `מהיר ב־${-c}%` : c > 0 ? `איטי ב־${c}%` : 'בדיוק ביעד'}`); $('tasks').querySelectorAll('.dot').forEach((c, k) => c.setAttribute('r', k === i ? 7 : 4.5));
+}
+// ---------- setting the target ----------
+let goalFor = '';
+const secs = v => { v = v.trim().replace(',', '.'); const m = /^(\d{1,3}):([0-5]\d)$/.exec(v), n = m ? m[1] * 60 + Number(m[2]) : /^\d{1,3}(\.\d+)?$/.test(v) ? Math.round(v * 60) : 0; return n >= 10 && n <= 21600 ? n : 0; };
+function openGoal() {
+  goalFor = combo; const j = jobOf(combo), today = ymd(new Date()), gs = goalsOf(combo), v = HOURS.goalOn(gs, today), l = times().filter(e => [e.p, e.a, e.u].join('|') === combo), tr = HOURS.trend(l, today), avg = tr.n ? tr.now : HOURS.pace(l), r5 = n => Math.max(10, Math.round(n / 5) * 5);
+  $('gT').textContent = `כמה זמן אמורים לקחת ${j.p}, ${j.a}?`; $('gL').textContent = j.u === 'kg' ? 'דקות ל־10 ק״ג' : 'דקות לארגז'; $('gN').value = v ? HOURS.clockText(v) : ''; $('gE').textContent = ''; $('gX').hidden = !v;
+  $('gA').textContent = `${tr.n ? 'הממוצע ב־14 הימים האחרונים' : 'הממוצע עד היום'}: ${HOURS.clockText(avg)}`; $('gC').innerHTML = [['כמו הממוצע', 1], ['מהיר ב־5%', .95], ['מהיר ב־10%', .9]].map(([t, k]) => `<button class="btn" type="button" data-s="${r5(avg * k)}"><span>${t}<small>${HOURS.clockText(r5(avg * k))}</small></span></button>`).join('');
+  $('gH').innerHTML = gs.length ? '<b>היעדים עד היום</b>' + gs.slice(-5).reverse().map(g => `<span>מ־${dm(g.date)}: ${g.v ? HOURS.clockText(g.v) : 'בלי יעד'}</span>`).join('') : ''; $('gDlg').showModal();
+}
+function saveGoal(s) {
+  const j = jobOf(goalFor), d = new Date(), date = ymd(d), all = get('hoursTasks', []) || [], old = goalsOf(goalFor).filter(g => g.date === date).map(g => g.id); // a second change on the same day replaces the first
+  const e = { id: 't' + Array.from(crypto.getRandomValues(new Uint8Array(9)), x => x.toString(16).padStart(2, '0')).join(''), w: HOURS.GOAL, date, at: p2(d.getHours()) + ':' + p2(d.getMinutes()), ...j, q: j.u === 'kg' ? 10 : 1, s };
+  if (put('hoursTasks', all.filter(x => !old.includes(x.id)).concat(e)) === false) { $('gE').textContent = 'השמירה נכשלה: אין מקום פנוי במכשיר.'; return; }
+  if (linked()) { HOURS.queue([...old.map(id => ({ op: 'taskdel', id })), { op: 'task', e }]); sync(); } $('gDlg').close(); render();
+}
+$('gS').onclick = () => { const s = secs($('gN').value); if (!s) { $('gE').textContent = 'כותבים דקות, למשל 12 או 12:30.'; $('gN').focus(); return; } saveGoal(s); };
+$('gX').onclick = () => { if (confirm('מהיום לא יהיה יעד לעבודה הזאת. מה שנמדד עד היום יישאר מול היעדים הקודמים.')) saveGoal(1); };
+$('gC').onclick = e => { const b = e.target.closest('button'); if (b) { $('gN').value = HOURS.clockText(Number(b.dataset.s)); $('gE').textContent = ''; } };
+$('gDlg').querySelector('form').onsubmit = e => { if (!e.submitter || e.submitter.value !== 'x') { e.preventDefault(); $('gS').click(); } };
 $('tasks').onchange = e => { if (e.target.id === 'kJ') { combo = e.target.value; whom = ''; } else if (e.target.id === 'kW') whom = e.target.value; renderTasks(); };
 $('tasks').onclick = e => {
+  if (e.target.closest('[data-goal]')) { openGoal(); return; }
   const g = e.target.closest('.hit'), b = e.target.closest('[data-del]'); if (g) tipFor(Number(g.dataset.i)); if (!b || !confirm('למחוק את המדידה הזאת? אי אפשר להחזיר אותה.')) return;
   put('hoursTasks', (get('hoursTasks', []) || []).filter(x => x.id !== b.dataset.del)); if (linked()) { HOURS.queue([{ op: 'taskdel', id: b.dataset.del }]); sync(); } renderTasks();
 };
 async function sync() {
   if (!linked()) return; const d = await HOURS.sync();
   state = d.ok ? '✓' : d.error === 'bad key' ? 'הקישור לסניף הוחלף, צריך קישור חדש.' : d.error === 'offline' ? 'אין אינטרנט. מה שרואים כאן הוא מהעדכון האחרון.' : 'הגיליון לא ענה, ננסה שוב.';
-  if (!$('dlg').open && !$('qDlg').open) render();
+  if (!$('dlg').open && !$('qDlg').open && !$('gDlg').open) render();
 }
 render(); sync(); setInterval(() => { if (!document.hidden) sync(); }, 60000); addEventListener('online', sync);
-addEventListener('storage', () => { if (!$('dlg').open && !$('qDlg').open) render(); });
+addEventListener('storage', () => { if (!$('dlg').open && !$('qDlg').open && !$('gDlg').open) render(); });
 addEventListener('pageshow', e => { if (e.persisted) { render(); sync(); } }); document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); sync(); } });
 </script>
 </body>

@@ -69,6 +69,7 @@ header button { min-height: 44px; color: #fff; font-weight: 600; font-size: 15px
 #tbl .unpaid > .d { background: #b3261e; color: #fff; }
 #tbl tfoot td, #tbl tfoot th { background: var(--soft); font-weight: 800; border-top: 2px solid var(--ink); }
 .key { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; } .key span { border: 1px solid #bdbdc4; border-radius: 8px; padding: 3px 9px; font-size: 13.5px; font-weight: 600; }
+.goal { margin: 12px 0 0; font-size: 18px; font-weight: 700; text-align: center; }
 #mode { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
 /* the worker's own pay */
 .net { background: var(--in); color: #fff; border-radius: 16px; padding: 18px 16px; margin: 14px 0 8px; text-align: center; } .net span { display: block; font-size: 16px; } .net b { font-size: 42px; line-height: 1.2; }
@@ -111,9 +112,10 @@ header button { min-height: 44px; color: #fff; font-weight: 600; font-size: 15px
       <h3>מוצר</h3><div class="chips" id="tP"></div><input class="field" id="tPx" maxlength="40" autocomplete="off" placeholder="מוצר אחר" aria-label="מוצר אחר">
       <h3>פעולה</h3><div class="chips" id="tA"></div><input class="field" id="tAx" maxlength="40" autocomplete="off" placeholder="פעולה אחרת" aria-label="פעולה אחרת">
       <h3>כמות</h3><div class="qty"><input class="field" id="tQ" inputmode="decimal" maxlength="7" autocomplete="off" aria-label="כמות"><div class="seg" id="tU"><button type="button" data-u="kg">ק״ג</button><button type="button" data-u="box">ארגזים</button></div></div>
+      <p id="tGoal" class="goal" hidden></p>
       <button id="tGo" type="button">התחלה</button>
     </div>
-    <div id="tRun" hidden><p id="tWhat"></p><div id="tTime" role="timer"></div><p id="tPaused">בהפסקה</p><button id="tStop" type="button">סיום</button><div class="acts"><button class="btn" id="tPause" type="button"></button><button class="btn" id="tCancel" type="button">ביטול המדידה</button></div></div>
+    <div id="tRun" hidden><p id="tWhat"></p><div id="tTime" role="timer"></div><p id="tAim" class="goal" hidden></p><p id="tPaused">בהפסקה</p><button id="tStop" type="button">סיום</button><div class="acts"><button class="btn" id="tPause" type="button"></button><button class="btn" id="tCancel" type="button">ביטול המדידה</button></div></div>
     <p id="tMsg" class="note" role="status"></p>
     <div id="tLast"></div><p class="note">הזמנים נשמרים ומגיעים למנהל המחלקה.</p>
   </div>
@@ -223,6 +225,7 @@ const TH = {
   "שכר": "เงินเดือน", "השכר שלי": "เงินเดือนของฉัน", "הפעלה": "เปิดใช้", "חישוב משוער של מה שנשאר ביד: שעות, מסים, שכירות וניכויים, לפי חודש ושנה.": "คำนวณเงินที่ได้รับจริงโดยประมาณ: ชั่วโมง ภาษี ค่าเช่า และรายการหัก แยกตามเดือนและปี", "רק אתה רואה את זה. נשמר בטלפון הזה בלבד, ולא נשלח למנהל או לגיליון.": "เห็นได้เฉพาะคุณ เก็บไว้ในโทรศัพท์เครื่องนี้เท่านั้น ไม่ส่งให้หัวหน้าหรือลงตาราง", "השכר מוצג רק למי שהטלפון שלו.": "เงินเดือนแสดงเฉพาะเจ้าของโทรศัพท์", "נשאר ביד, בערך": "เงินที่ได้รับ โดยประมาณ", "שכר רגיל": "ค่าจ้างปกติ", "שעות נוספות": "ค่าล่วงเวลา", "תוספות": "เงินเพิ่ม", "ברוטו": "รวมก่อนหัก", "מס הכנסה": "ภาษีเงินได้", "ביטוח לאומי": "ประกันสังคม", "ביטוח לאומי ובריאות": "ประกันสังคมและสุขภาพ", "פנסיה": "กองทุนบำนาญ", "שכירות": "ค่าเช่าที่พัก", "ביטוח רפואי": "ประกันสุขภาพ", "ניכויים אחרים": "รายการหักอื่น", "נשאר ביד": "เงินที่ได้รับ", "עדכון החודש": "แก้ไขเดือนนี้", "פרטי מס": "ข้อมูลภาษี", "מחיקת השכר": "ลบข้อมูลเงินเดือน", "עוד לא רשמת שכר לחודש הזה.": "ยังไม่ได้กรอกค่าจ้างของเดือนนี้", "שכר של {0}": "เงินเดือน {0}", "איך משלמים לך": "คุณได้ค่าจ้างแบบไหน", "לפי שעה": "รายชั่วโมง", "קבוע לחודש": "รายเดือนคงที่", "שקל לשעה": "เชเกลต่อชั่วโมง", "שקל לחודש, ברוטו": "เชเกลต่อเดือน ก่อนหัก", "תוספות החודש (נסיעות, בונוס)": "เงินเพิ่มเดือนนี้ (ค่าเดินทาง โบนัส)", "ניכוי שכירות": "หักค่าเช่าที่พัก", "ניכוי ביטוח רפואי": "หักประกันสุขภาพ", "ניכויים אחרים (מקדמה, אוכל)": "หักอื่น ๆ (เบิกล่วงหน้า อาหาร)", "השכר, השכירות והביטוח עוברים לבד לחודש הבא.": "ค่าจ้าง ค่าเช่า และประกันจะใช้ต่อในเดือนถัดไปโดยอัตโนมัติ", "מי אתה": "คุณคือใคร", "תושב ישראל": "ผู้พำนักในอิสราเอล", "עובד זר": "แรงงานต่างชาติ", "גבר": "ชาย", "אישה": "หญิง", "נקודות זיכוי": "คะแนนลดหย่อนภาษี", "ריק = לפי הכלל הרגיל. המספר האמיתי כתוב בתלוש.": "เว้นว่าง = ตามเกณฑ์ทั่วไป ตัวเลขจริงอยู่ในสลิปเงินเดือน", "פנסיה שיורדת, באחוזים": "หักกองทุนบำนาญ (%)", "צריך לכתוב מספר.": "กรุณากรอกตัวเลข", "צריך לכתוב את השכר.": "กรุณากรอกค่าจ้าง", "השנה הקודמת": "ปีก่อน", "השנה הבאה": "ปีถัดไป", "חודש": "เดือน", "מסים": "ภาษีและประกัน", "ניכויים": "รายการหัก", "ביד": "ได้รับ", "אין עדיין חודשים בשנה הזאת.": "ยังไม่มีข้อมูลในปีนี้", "זה חישוב משוער, לא תלוש. המס האמיתי מחושב לפי כל השנה.": "เป็นการประมาณ ไม่ใช่สลิปเงินเดือน ภาษีจริงคำนวณจากทั้งปี", "החודש עוד לא נגמר, אז זה עד עכשיו.": "เดือนยังไม่จบ ตัวเลขนี้นับถึงตอนนี้", "סכומי הביטוח הלאומי ל־2027 עוד לא עודכנו כאן. החישוב לפי 2026.": "ยังไม่ได้อัปเดตประกันสังคมปี 2027 คำนวณตามปี 2026", "השעות אחרי התוספות: {0}": "ชั่วโมงรวมค่าล่วงเวลา: {0}", "השכירות, הביטוח והניכויים האחרים הם יותר מ־25% מהשכר. לעובד זר יש תקרה כזאת בחוק. כדאי לבדוק בתלוש.": "ค่าเช่า ประกัน และรายการหักอื่นเกิน 25% ของค่าจ้าง กฎหมายกำหนดเพดานนี้สำหรับแรงงานต่างชาติ ควรตรวจสอบในสลิป", "השכירות גבוהה מהתקרה לעובד זר: 999 עד 1,257 ₪ לחודש, לפי האזור. כדאי לבדוק בתלוש.": "ค่าเช่าสูงกว่าเพดานสำหรับแรงงานต่างชาติ: 999 ถึง 1,257 ₪ ต่อเดือนตามพื้นที่ ควรตรวจสอบในสลิป", "הביטוח הרפואי גבוה מהתקרה לעובד זר: 147.11 ₪ לחודש. כדאי לבדוק בתלוש.": "ประกันสุขภาพสูงกว่าเพดานสำหรับแรงงานต่างชาติ: 147.11 ₪ ต่อเดือน ควรตรวจสอบในสลิป", "למחוק את כל נתוני השכר מהטלפון הזה? השעות יישארו.": "ลบข้อมูลเงินเดือนทั้งหมดในเครื่องนี้หรือไม่ ชั่วโมงทำงานจะยังอยู่",
   'בחירת גישה ושליחה': 'เลือกสิทธิ์และส่ง', 'לכל עובד בוחרים מה הוא יראה, ושולחים לו קישור עם הקוד שלו.': 'เลือกสิ่งที่พนักงานแต่ละคนจะเห็น แล้วส่งลิงก์พร้อมรหัสของเขา', 'קישור כללי לשעון בלבד': 'ลิงก์ทั่วไปสำหรับนาฬิกาเท่านั้น', 'בלי שם ובלי קוד. מתאים לקבוצה, או לעובד שסורק מהמסך. את הקוד נותנים לכל אחד בנפרד.': 'ไม่มีชื่อและไม่มีรหัส เหมาะสำหรับส่งในกลุ่มหรือให้พนักงานสแกนจากหน้าจอ ให้รหัสแต่ละคนแยกกัน',
   'אין עדיין שעות בחודש הזה.': 'เดือนนี้ยังไม่มีชั่วโมงทำงาน',
+  'היעד: {0}': 'เป้าหมาย: {0}', 'מהיר ב־{0}% מהיעד.': 'เร็วกว่าเป้าหมาย {0}%', 'איטי ב־{0}% מהיעד.': 'ช้ากว่าเป้าหมาย {0}%', 'בדיוק ביעד.': 'ตรงตามเป้าหมายพอดี',
   'סידור': 'ตารางงาน', 'השבוע הזה': 'สัปดาห์นี้', 'השבוע הבא': 'สัปดาห์หน้า', 'המנהל עוד לא כתב סידור לשבוע הזה.': 'หัวหน้ายังไม่ได้เขียนตารางงานของสัปดาห์นี้', 'לא עובדים': 'ไม่ทำงาน', 'היום': 'วันนี้', 'סה״כ שעות אחרי הפסקה': 'รวมชั่วโมงหลังหักเวลาพัก',
   '{0} בעבודה עכשיו. רק הוא רושם יציאה, בטלפון שלו.': '{0} กำลังทำงานอยู่ เจ้าตัวเท่านั้นที่บันทึกเวลาออกในโทรศัพท์ของตนเอง', 'רק {0} רושם כניסה ויציאה, בטלפון שלו. אם שכח, משלימים ב"רישום ידני".': 'เฉพาะ {0} เท่านั้นที่บันทึกเข้า–ออกในโทรศัพท์ของตนเอง ถ้าลืม ให้กรอกเวลาเอง', 'רק {0} מפעיל את הסטופר, בטלפון שלו.': 'เฉพาะ {0} เท่านั้นที่จับเวลาได้ในโทรศัพท์ของตนเอง',
   'סניף {0}': 'สาขา {0}', 'בחירת סניף': 'เลือกสาขา', 'החלפה': 'เปลี่ยน', 'באיזה סניף עובדים?': 'ทำงานที่สาขาไหน', 'שם הסניף': 'ชื่อสาขา', 'צריך לכתוב את שם הסניף.': 'กรุณากรอกชื่อสาขา', 'מה השם שלך?': 'คุณชื่ออะไร', 'השם שלי לא מופיע': 'ไม่มีชื่อของฉัน',
@@ -622,6 +625,9 @@ const num = v => { const n = Number(String(v).trim().replace(',', '.')); return 
 const amount = (q, u) => q + ' ' + t(u === 'kg' ? 'ק״ג' : 'ארגזים'), paceText = l => t(l[0].u === 'kg' ? '{0} ל־10 ק״ג' : '{0} לארגז', HOURS.clockText(HOURS.pace(l)));
 const jobName = e => { const p = two(e.p), a = two(e.a), y = [p[1] || p[0], a[1] || a[0]].join(', '); return `<span>${esc(p[0])}, ${esc(a[0])}</span>` + (p[1] || a[1] ? `<small class="bi" dir="auto">${esc(y)}</small>` : ''); };
 const jobs = () => (get('hoursTasks', []) || []).filter(e => e.w === who);
+// what the manager expects for this quantity, in both languages
+const goalSecs = e => { const v = e.p && e.a && e.q ? HOURS.goalOn(HOURS.goals(get('hoursTasks', []), e), ymd(new Date())) : 0; return v * e.q / (e.u === 'kg' ? 10 : 1); };
+function aim(id, e) { const s = goalSecs(e); $(id).hidden = !s; if (s) $(id).innerHTML = bi('היעד: {0}', HOURS.clockText(s)); }
 function renderTask() {
   const on = mode === 'task', r = who && runOf(); $('clockView').hidden = mode !== 'clock'; $('plan').hidden = mode !== 'plan'; $('taskView').hidden = !on; $('payView').hidden = mode !== 'pay';
   $('mode').querySelectorAll('button').forEach(b => { b.className = b.dataset.m === mode ? 'on' : ''; b.setAttribute('aria-pressed', b.dataset.m === mode); });
@@ -633,8 +639,10 @@ function renderTask() {
   $('tPx').placeholder = two('מוצר אחר').join(' / '); $('tAx').placeholder = two('פעולה אחרת').join(' / ');
   chips('tP', T_P, known.p, pickT.p, 'tPx'); chips('tA', T_A, known.a, pickT.a, 'tAx');
   $('tU').querySelectorAll('button').forEach(b => { b.className = b.dataset.u === pickT.u ? 'on' : ''; b.setAttribute('aria-pressed', b.dataset.u === pickT.u); });
+  aim('tGoal', { ...pickT, q: num($('tQ').value) });
   const self = !who || maySelf(who); $('tSet').hidden = !!r || !self; $('tRun').hidden = !r || !self; $('tSelf').hidden = self; if (!self) $('tSelf').innerHTML = bi('רק {0} מפעיל את הסטופר, בטלפון שלו.', who);
   if (r) {
+    aim('tAim', r);
     $('tWhat').innerHTML = `${jobName(r)}<b>${amount(r.q, r.u)}</b>`; $('tPaused').hidden = !!r.since; $('tPause').innerHTML = bi(r.since ? 'הפסקה' : 'המשך');
     const show = () => { $('tTime').textContent = HOURS.clockText(Math.floor(elapsed(r))); }; show(); if (r.since) tick = setInterval(show, 500);
   }
@@ -655,6 +663,7 @@ const choose = (k, v) => { pickT[k] = v; keep('hoursTaskPick', pickT); renderTas
 $('tP').onclick = $('tA').onclick = e => { const b = e.target.closest('button'); if (b) choose(b.parentNode.id === 'tP' ? 'p' : 'a', b.dataset.n); };
 $('tU').onclick = e => { const b = e.target.closest('button'); if (b) choose('u', b.dataset.u); };
 const typed = v => key(v).replace(/^[\s=+@'-]+/, ''); $('tPx').oninput = e => choose('p', typed(e.target.value)); $('tAx').oninput = e => choose('a', typed(e.target.value));
+$('tQ').oninput = () => aim('tGoal', { ...pickT, q: num($('tQ').value) });
 $('tGo').onclick = () => {
   if (!who) { say(twoText('קודם בוחרים שם.')); needWho(); return; }
   if (!maySelf(who)) return;
@@ -678,9 +687,10 @@ $('tdS').onclick = () => {
   if (!keep('hoursTasks', all.concat(e))) { $('tdE').textContent = t('השמירה נכשלה: אין מקום פנוי במכשיר או שהדפדפן חוסם שמירה.'); return; }
   setRun(null); $('tQ').value = ''; if (isLinked()) { HOURS.queue([{ op: 'task', e }]); sync(); }
   const d = before.length ? Math.round((1 - HOURS.pace([e]) / HOURS.pace(before)) * 100) : 0;
+  const want = goalSecs(e), off = want ? Math.round((1 - s / want) * 100) : 0, vs = k => !want ? '' : ' ' + (off > 0 ? two('מהיר ב־{0}% מהיעד.', off) : off < 0 ? two('איטי ב־{0}% מהיעד.', -off) : two('בדיוק ביעד.'))[k];
   $('tDlg').close(); renderTask();
   const pace = l => two(l[0].u === 'kg' ? '{0} ל־10 ק״ג' : '{0} לארגז', HOURS.clockText(HOURS.pace(l))), one = pace([e]), avg = before.length ? pace(before) : [], saved = k => two('נשמר: {0}', HOURS.clockText(s) + ' (' + one[k] + ')')[k];
-  say([0, 1].map(k => saved(k) + ' ' + (d > 0 ? two('מהיר ב־{0}% מהממוצע שלך.', d)[k] : before.length ? two('הממוצע שלך: {0}', avg[k])[k] : '')).join('\n'), true); window.scrollTo(0, 0);
+  say([0, 1].map(k => saved(k) + ' ' + (d > 0 ? two('מהיר ב־{0}% מהממוצע שלך.', d)[k] : before.length ? two('הממוצע שלך: {0}', avg[k])[k] : '') + vs(k)).join('\n'), true); window.scrollTo(0, 0);
 };
 $('tDlg').querySelector('form').onsubmit = e => { if (!e.submitter || e.submitter.value !== 'x') { e.preventDefault(); if (!$('tdS').hidden) $('tdS').click(); } };
 addEventListener('storage', e => { if (/hoursLang|splash/.test(e.key || '')) return; if (e.key === P + 'hoursData') { data = get('hoursData', data); data.guests = data.guests || {}; } render(); });

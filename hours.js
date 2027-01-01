@@ -108,6 +108,18 @@ const HOURS = (() => {
     const a = addDays(today, -13), b = addDays(today, -27), now = l.filter(e => e.date >= a), was = l.filter(e => e.date >= b && e.date < a);
     return { now: pace(now), was: pace(was), n: now.length, change: now.length > 1 && was.length > 1 ? Math.round((pace(now) / pace(was) - 1) * 100) : null };
   }
+  // ---------- the time the manager expects for a job ----------
+  // A target is kept with the stopwatch's times, under the name GOAL: s seconds for q (10 kg or one box), from its date on. One second means: no target from that date
+  const GOAL = '#יעד', sameJob = (a, b) => a.p === b.p && a.a === b.a && a.u === b.u;
+  const goals = (all, job) => (all || []).filter(e => e.w === GOAL && e.q > 0 && e.s > 0 && sameJob(e, job)).sort((a, z) => (a.date + a.at).localeCompare(z.date + z.at)).map(e => ({ id: e.id, date: e.date, v: e.s <= 1 ? 0 : pace([e]) }));
+  // the target on a day, in seconds for 10 kg or for one box (0: none). Days before the first target are measured against the first
+  const goalOn = (gs, date) => { const g = gs.filter(x => x.date <= date).pop() || gs[0]; return g ? g.v : 0; };
+  // each time against the target of its own day. change below 0: faster than expected
+  function versus(l, gs) {
+    const ok = l.filter(e => goalOn(gs, e.date) > 0); if (!ok.length) return { n: 0, met: 0, change: null };
+    const want = e => goalOn(gs, e.date) * e.q / (e.u === 'kg' ? 10 : 1), a = ok.reduce((x, e) => x + e.s, 0), b = ok.reduce((x, e) => x + want(e), 0);
+    return { n: ok.length, met: ok.filter(e => e.s <= want(e) + .5).length, change: Math.round((a / b - 1) * 100) };
+  }
   let run = null;
   const sync = () => run || (run = pull().catch(() => ({ ok: false, error: 'offline' })).finally(() => { run = null; }));
   async function pull() {
@@ -142,5 +154,5 @@ const HOURS = (() => {
       if (!left.length) return d;
     }
   }
-  return { salary, points, GONE: '2000-01-01', clockText, pace, trend, QUOTA, NO_LIMIT, PAID_DAY, month, plans, plan, planOps, span, stale, active, brk, rates, worked, live, days, week, weekStart, addDays, link, waiting, queue, sync, set };
+  return { GOAL, goals, goalOn, versus, salary, points, GONE: '2000-01-01', clockText, pace, trend, QUOTA, NO_LIMIT, PAID_DAY, month, plans, plan, planOps, span, stale, active, brk, rates, worked, live, days, week, weekStart, addDays, link, waiting, queue, sync, set };
 })();
