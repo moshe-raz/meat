@@ -110,7 +110,7 @@ header button { min-height: 44px; color: #fff; font-weight: 600; font-size: 15px
   <div id="taskView" hidden>
     <p id="tSelf" class="self" hidden></p>
     <div id="tSet">
-      <h3>מוצר</h3><div class="chips" id="tP"></div><input class="field" id="tPx" maxlength="40" autocomplete="off" placeholder="מוצר אחר" aria-label="מוצר אחר">
+      <h3>מוצר</h3><p class="note" id="tStar" hidden></p><div class="chips" id="tP"></div><input class="field" id="tPx" maxlength="40" autocomplete="off" placeholder="מוצר אחר" aria-label="מוצר אחר">
       <h3>פעולה</h3><div class="chips" id="tA"></div><input class="field" id="tAx" maxlength="40" autocomplete="off" placeholder="פעולה אחרת" aria-label="פעולה אחרת">
       <h3>כמות</h3><div class="qty"><input class="field" id="tQ" inputmode="decimal" maxlength="7" autocomplete="off" aria-label="כמות"><div class="seg" id="tU"><button type="button" data-u="kg">ק״ג</button><button type="button" data-u="box">ארגזים</button></div></div>
       <h3>כמה עובדים על זה ביחד</h3><div class="seg men" id="tN"><button type="button" data-c="1">1</button><button type="button" data-c="2">2</button><button type="button" data-c="3">3</button><button type="button" data-c="4">4</button></div>
@@ -229,6 +229,7 @@ const TH = {
   'אין עדיין שעות בחודש הזה.': 'เดือนนี้ยังไม่มีชั่วโมงทำงาน',
   'היעד: {0}': 'เป้าหมาย: {0}', 'מהיר ב־{0}% מהיעד.': 'เร็วกว่าเป้าหมาย {0}%', 'איטי ב־{0}% מהיעד.': 'ช้ากว่าเป้าหมาย {0}%', 'בדיוק ביעד.': 'ตรงตามเป้าหมายพอดี',
   'חיתוך לשניצל': 'หั่นทำชนิทเซล', 'כמה עובדים על זה ביחד': 'ทำด้วยกันกี่คน', '{0} עובדים ביחד': 'ทำด้วยกัน {0} คน',
+  'את המוצר הזה לא חייבים למדוד.': 'สินค้านี้ไม่จำเป็นต้องจับเวลา', 'מודדים את המוצרים עם ⭐.': 'จับเวลาสินค้าที่มี ⭐',
   'סידור': 'ตารางงาน', 'השבוע הזה': 'สัปดาห์นี้', 'השבוע הבא': 'สัปดาห์หน้า', 'המנהל עוד לא כתב סידור לשבוע הזה.': 'หัวหน้ายังไม่ได้เขียนตารางงานของสัปดาห์นี้', 'לא עובדים': 'ไม่ทำงาน', 'היום': 'วันนี้', 'סה״כ שעות אחרי הפסקה': 'รวมชั่วโมงหลังหักเวลาพัก',
   '{0} בעבודה עכשיו. רק הוא רושם יציאה, בטלפון שלו.': '{0} กำลังทำงานอยู่ เจ้าตัวเท่านั้นที่บันทึกเวลาออกในโทรศัพท์ของตนเอง', 'רק {0} רושם כניסה ויציאה, בטלפון שלו. אם שכח, משלימים ב"רישום ידני".': 'เฉพาะ {0} เท่านั้นที่บันทึกเข้า–ออกในโทรศัพท์ของตนเอง ถ้าลืม ให้กรอกเวลาเอง', 'רק {0} מפעיל את הסטופר, בטלפון שלו.': 'เฉพาะ {0} เท่านั้นที่จับเวลาได้ในโทรศัพท์ของตนเอง',
   'סניף {0}': 'สาขา {0}', 'בחירת סניף': 'เลือกสาขา', 'החלפה': 'เปลี่ยน', 'באיזה סניף עובדים?': 'ทำงานที่สาขาไหน', 'שם הסניף': 'ชื่อสาขา', 'צריך לכתוב את שם הסניף.': 'กรุณากรอกชื่อสาขา', 'מה השם שלך?': 'คุณชื่ออะไร', 'השם שלי לא מופיע': 'ไม่มีชื่อของฉัน',
@@ -555,7 +556,7 @@ $('invite').onclick = () => {
 $('qW').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent('שעון עבודה / นาฬิกาลงเวลาทำงาน\n' + inviteUrl()), '_blank', 'noopener');
 $('qC').onclick = () => navigator.clipboard.writeText(inviteUrl()).then(() => { $('qDlg').close(); $('msg').textContent = t('הקישור הועתק.'); }, () => {});
 // ---------- the stopwatch: product, action and quantity, start, stop ----------
-const T_P = ['פרגית עם עצם', 'חזה עוף', 'כנפיים', 'שוקיים', 'עוף שלם', 'הודו', 'צלי כתף', 'אנטריקוט', 'שייטל', 'סינטה', 'אסאדו', 'כבש'], T_A = ['הורדת עור', 'פירוק לפרגית', 'פירוק מעצם', 'ניקוי שומן', 'חיתוך לפרוסות', 'חיתוך לשניצל', 'חיתוך לקוביות', 'טחינה', 'שיפודים', 'אריזה'];
+const T_P = HOURS.PRODUCTS, T_A = ['הורדת עור', 'פירוק לפרגית', 'פירוק מעצם', 'ניקוי שומן', 'חיתוך לפרוסות', 'חיתוך לשניצל', 'חיתוך לקוביות', 'טחינה', 'שיפודים', 'אריזה'];
 // ---------- the worker's own pay: he writes it, it is kept only on this phone and is never sent ----------
 let payMonth = ymd(new Date()).slice(0, 7);
 const payAll = () => get('hoursPay', {}), payOf = () => payAll()[who] || null, payOk = () => !!who && maySelf(who), sh = n => (n < 0 ? '\u200e-' : '') + '₪' + Math.abs(n).toLocaleString('en-US');
@@ -635,12 +636,13 @@ function renderTask() {
   const on = mode === 'task', r = who && runOf(); $('clockView').hidden = mode !== 'clock'; $('plan').hidden = mode !== 'plan'; $('taskView').hidden = !on; $('payView').hidden = mode !== 'pay';
   $('mode').querySelectorAll('button').forEach(b => { b.className = b.dataset.m === mode ? 'on' : ''; b.setAttribute('aria-pressed', b.dataset.m === mode); });
   clearInterval(tick); if (!on) return;
-  const known = get('hoursTaskNames', {}) || {}, chips = (id, base, more, v, other) => {
-    const all = [...new Set(base.concat(more || []))]; $(id).innerHTML = all.map(n => `<button type="button" data-n="${esc(n)}" class="${n === v ? 'on' : ''}" aria-pressed="${n === v}">${bi(n)}</button>`).join('');
+  const star = HOURS.starred(get('hoursTasks', [])), known = get('hoursTaskNames', {}) || {}, chips = (id, base, more, v, other) => {
+    const all = [...new Set(base.concat((more || []).filter(n => n !== 'חשוב')))]; if (id === 'tP') all.sort((a, z) => star.includes(z) - star.includes(a)); $(id).innerHTML = all.map(n => `<button type="button" data-n="${esc(n)}" class="${n === v ? 'on' : ''}" aria-pressed="${n === v}">${bi((id === 'tP' && star.includes(n) ? '⭐ ' : '') + n)}</button>`).join('');
     const x = $(other), mineOnly = v && !all.includes(v); if (document.activeElement !== x) x.value = mineOnly ? v : ''; x.classList.toggle('on', !!mineOnly);
   };
   $('tPx').placeholder = two('מוצר אחר').join(' / '); $('tAx').placeholder = two('פעולה אחרת').join(' / ');
   chips('tP', T_P, known.p, pickT.p, 'tPx'); chips('tA', T_A, known.a, pickT.a, 'tAx');
+  $('tStar').hidden = !star.length; if (star.length) $('tStar').innerHTML = bi(pickT.p && !star.includes(pickT.p) ? 'את המוצר הזה לא חייבים למדוד.' : 'מודדים את המוצרים עם ⭐.');
   $('tU').querySelectorAll('button').forEach(b => { b.className = b.dataset.u === pickT.u ? 'on' : ''; b.setAttribute('aria-pressed', b.dataset.u === pickT.u); });
   $('tN').querySelectorAll('button').forEach(b => { b.className = Number(b.dataset.c) === pickT.n ? 'on' : ''; b.setAttribute('aria-pressed', Number(b.dataset.c) === pickT.n); });
   aim('tGoal', { ...pickT, q: num($('tQ').value) });

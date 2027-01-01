@@ -122,6 +122,28 @@ const HOURS = (() => {
     const want = e => goalOn(gs, e.date) * e.q / (e.u === 'kg' ? 10 : 1), a = ok.reduce((x, e) => x + e.s * men(e), 0), b = ok.reduce((x, e) => x + want(e) * men(e), 0);
     return { n: ok.length, met: ok.filter(e => e.s <= want(e) + .5).length, change: Math.round((a / b - 1) * 100) };
   }
+  // ---------- the products that matter, and how a whole day went ----------
+  // a product the manager marked is kept with the times too, under the name STAR. Every name that begins with # is not a person
+  const STAR = '#חשוב', PRODUCTS = ['פרגית עם עצם', 'חזה עוף', 'כנפיים', 'שוקיים', 'עוף שלם', 'הודו', 'צלי כתף', 'אנטריקוט', 'שייטל', 'סינטה', 'אסאדו', 'כבש'];
+  const real = all => (all || []).filter(e => e.q > 0 && e.s > 0 && !String(e.w).startsWith('#')), starred = all => [...new Set((all || []).filter(e => e.w === STAR).map(e => e.p))];
+  const jobKey = e => [e.p, e.a, e.u].join('|'), groupBy = (l, f) => { const g = {}; l.forEach(e => { (g[f(e)] = g[f(e)] || []).push(e); }); return g; };
+  // every job of one day: the working time of all the people on it, against the target of that day. Without a target: against its own average in the 60 days before
+  function daySum(all, date, only) {
+    const l = real(all).filter(e => !only || only.includes(e.p)), time = x => x.reduce((a, e) => a + e.s * men(e), 0), g = groupBy(l.filter(e => e.date === date), jobKey);
+    const jobs = Object.values(g).map(x => {
+      const e = x[0], goal = goalOn(goals(all, e), date), old = l.filter(o => jobKey(o) === jobKey(e) && o.date < date && o.date >= addDays(date, -60)), base = goal || (old.length > 1 ? pace(old) : 0), q = x.reduce((a, o) => a + o.q * men(o), 0), s = time(x);
+      return { p: e.p, a: e.a, u: e.u, n: x.length, q: Math.round(q * 10) / 10, s, v: pace(x), goal: goal > 0, want: base ? base * q / (e.u === 'kg' ? 10 : 1) : 0 };
+    }).sort((a, z) => z.s - a.s), ok = jobs.filter(j => j.want), s = time(Object.values(g).flat()), got = ok.reduce((a, j) => a + j.s, 0), want = ok.reduce((a, j) => a + j.want, 0);
+    return { jobs, s, want, got, change: want ? Math.round((got / want - 1) * 100) : null };
+  }
+  // what goes with faster work: each time against the average of its own job, so different jobs can be put together
+  function ways(all, today, only) {
+    const l = real(all).filter(e => e.date >= addDays(today, -41) && (!only || only.includes(e.p))), r = [];
+    Object.values(groupBy(l, jobKey)).forEach(x => { if (x.length < 3) return; const v = pace(x), big = x.map(e => e.q * men(e)).sort((a, b) => a - b)[Math.floor(x.length / 2)], mixed = x.some(e => e.q * men(e) < big); x.forEach(e => r.push({ k: pace([e]) / v, men: men(e) > 1, hour: Number(e.at.slice(0, 2)), big: mixed ? e.q * men(e) >= big : null })); });
+    const mean = x => x.reduce((a, e) => a + e.k, 0) / x.length;
+    const cmp = (id, parts) => { const p = parts.map(([t, x]) => ({ t, n: x.length, v: x.length ? mean(x) : 0 })).filter(x => x.n >= 4).sort((a, b) => a.v - b.v); return p.length < 2 ? { id, n: 0 } : { id, n: p.length, best: p[0], worst: p[p.length - 1], diff: Math.round((1 - p[0].v / p[p.length - 1].v) * 100) }; };
+    return [cmp('men', [['one', r.filter(e => !e.men)], ['more', r.filter(e => e.men)]]), cmp('hour', [['early', r.filter(e => e.hour < 10)], ['mid', r.filter(e => e.hour >= 10 && e.hour < 13)], ['late', r.filter(e => e.hour >= 13)]]), cmp('big', [['big', r.filter(e => e.big === true)], ['small', r.filter(e => e.big === false)]])];
+  }
   let run = null;
   const sync = () => run || (run = pull().catch(() => ({ ok: false, error: 'offline' })).finally(() => { run = null; }));
   async function pull() {
@@ -156,5 +178,5 @@ const HOURS = (() => {
       if (!left.length) return d;
     }
   }
-  return { men, whole, GOAL, goals, goalOn, versus, salary, points, GONE: '2000-01-01', clockText, pace, trend, QUOTA, NO_LIMIT, PAID_DAY, month, plans, plan, planOps, span, stale, active, brk, rates, worked, live, days, week, weekStart, addDays, link, waiting, queue, sync, set };
+  return { STAR, PRODUCTS, real, starred, daySum, ways, men, whole, GOAL, goals, goalOn, versus, salary, points, GONE: '2000-01-01', clockText, pace, trend, QUOTA, NO_LIMIT, PAID_DAY, month, plans, plan, planOps, span, stale, active, brk, rates, worked, live, days, week, weekStart, addDays, link, waiting, queue, sync, set };
 })();

@@ -1546,7 +1546,7 @@ function demoMgr() {
 }
 function resetDemo() { try { const ls = window['local' + 'Storage']; Object.keys(ls).filter(k => k.indexOf('demo:') === 0).forEach(k => ls.removeItem(k)); } catch (e) {} loadDemo(); try { demoLS.removeItem('appMode'); demoLS.removeItem('mgrCache'); indexedDB.deleteDatabase('meatAppDemo'); } catch (e) {} setTimeout(() => location.reload(), 200); }
 // The made-up month always ends this week: every date moves by whole weeks, so the weekdays stay right
-const DEMO_SHIFT = (() => { const t = new Date(), a = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()); return Math.max(0, Math.floor((a - Date.UTC(2026, 9, 22)) / 6048e5) * 7); })(), DEMO_VER = '13:' + DEMO_SHIFT;
+const DEMO_SHIFT = (() => { const t = new Date(), a = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()); return Math.max(0, Math.floor((a - Date.UTC(2026, 9, 22)) / 6048e5) * 7); })(), DEMO_VER = '14:' + DEMO_SHIFT;
 (function () {
   const day = d => new Date(Date.parse(d) + DEMO_SHIFT * 864e5).toISOString().slice(0, 10), last = day('2026-10-22'), mon = (Number(last.slice(0, 4)) - 2026) * 12 + Number(last.slice(5, 7)) - 10;
   const month = m => { const n = Number(m.slice(0, 4)) * 12 + Number(m.slice(5)) - 1 + mon; return Math.floor(n / 12) + '-' + String(n % 12 + 1).padStart(2, '0'); };
@@ -1570,10 +1570,14 @@ function demoHours() {
       const id = 'demo' + date.replace(/-/g, '') + 'w' + i; if (n && x > .975) { list.push({ id, w, kind: 'off', date }); return; }
       const a = (k === 5 ? 360 : 405) + i * 15 + Math.round(x * 14), b = a + (k === 5 ? 390 : 500) + Math.round(rnd(n * 3 + i * 11) * (i === 3 ? 130 : 80)); if (!n && a > t.getHours() * 60 + t.getMinutes()) return;
       list.push({ id, w, kind: 'work', date, in: hm(a), out: n ? hm(b) : '', brk: 0 });
-      if (n && i && x < .62) { const j = JOBS[(n + i) % 4], q = Math.round(j[3] * (.8 + x)); tasks.push({ id: 'demotask' + date.replace(/-/g, '') + i + ((n + i) % 8 === 0 ? '_n2' : ''), w, date, at: hm(a + 70), p: j[0], a: j[1], q, u: 'kg', s: Math.round(q / 10 * j[2] * (.82 + n * .0035 + x * .22)) }); } // a little faster every week
+      if (n) [70, 190, 330].forEach((from, z) => { // a little faster every week, together, and in the morning
+        const y = rnd(n * 13 + i * 5 + z * 31); if (!i && z || y > .72 || (k === 5 && z > 1)) return; const j = JOBS[(n + i + z) % 4], two = y < .16, q = Math.round(j[3] * (.7 + y)) * (two ? 2 : 1);
+        tasks.push({ id: 'demotask' + date.replace(/-/g, '') + i + z + (two ? '_n2' : ''), w, date, at: hm(a + from), p: j[0], a: j[1], q: two ? q / 2 : q, u: 'kg', s: Math.round(q / (two ? 2 : 1) / 10 * j[2] * (.8 + n * .0035 + rnd(n * 5 + z * 3 + i) * .2 + z * .035 - (two ? .05 : 0))) });
+      });
     });
   }
   [[70, 1.04], [24, .94]].forEach(([n, k]) => JOBS.forEach((j, i) => tasks.push({ id: 'demogoal' + n + i, w: HOURS_GOAL, date: iso(at(n)), at: '06:00', p: j[0], a: j[1], q: 10, u: 'kg', s: Math.round(j[2] * k / 10) * 10 })));
+  ['חזה עוף', 'אנטריקוט'].forEach((p, i) => tasks.push({ id: 'demostar' + i, w: '#חשוב', date: iso(at(40)), at: '06:00', p, a: 'חשוב', q: 1, u: 'kg', s: 2 }));
   put('hoursData', { workers: W, list, guests: {} }); demoLS.setItem('hoursWho', 'משה'); put('hoursTasks', tasks); put('hoursTarget', 24);
   const sun = at(t.getDay()), next = new Date(sun); next.setDate(next.getDate() + 7); const D = '07:00-15:30', E = '08:00-17:00', F = '06:30-13:00';
   const wk = { 'משה': [D, D, 'חופש', D, D, F, ''], 'יוסי': [D, '', D, D, E, F, ''], 'אבי': [E, E, E, '', E, F, ''], 'סומצ׳אי': [D, D, D, D, D, F, ''], '#מכסה': ['190', '', '', '', '', '', ''] };

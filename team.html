@@ -34,6 +34,9 @@ thead th { background: var(--ink); color: #fff; font-size: 13px; padding: 7px 1p
 .after { background: var(--soft); border-radius: 12px; padding: 9px 12px; font-size: 15px; margin: 0 0 4px; } .after.over { background: #fbdcd9; color: #8f1d16; font-weight: 700; }
 .pick { display: grid; gap: 0 10px; } .chart { width: 100%; height: auto; display: block; touch-action: manipulation; } .chart text { font: 500 11px var(--font); fill: #564c4f; } .chart .val { font-weight: 700; font-size: 12.5px; fill: #161213; } .chart .hit { cursor: pointer; }
 .chart .goal { fill: none; stroke: #161213; stroke-width: 2; stroke-dasharray: 6 4; } .leg { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 6px; font-size: 14px; } .leg span { display: inline-flex; align-items: center; gap: 6px; } .leg i { width: 11px; height: 11px; border-radius: 50%; } .leg .in { background: #1b6b34; } .leg .out { background: var(--bad); } .leg .ln { width: 22px; height: 0; border-radius: 0; border-top: 2px dashed var(--ink); }
+.seg.two { grid-template-columns: 1fr 1fr; } .stars { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; font-size: 15px; } .stars .btn { flex: none; min-height: 44px; }
+#tasks .nav { margin-bottom: 10px; } .find { background: #fff6e0; border-radius: 14px; padding: 12px 14px; margin: 12px 0; } .find span { display: block; } #dj { margin: 12px 0; } #dj th, #dj td { padding: 9px 5px; } #dj tbody th { text-align: start; } #dj small { display: block; font-weight: 400; font-size: 13px; } #dj button { border: 0; background: none; padding: 0; min-height: 32px; font: inherit; font-weight: 700; text-align: start; text-decoration: underline; text-underline-offset: 3px; } #tasks .wide { width: 100%; }
+.way { border-top: 1px solid var(--line); padding: 10px 2px; } .way small, .way b, .way span { display: block; } .way b { font-size: 18px; color: #14532a; } #sL { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 16px; } #sL .btn { min-height: 46px; padding: 6px 14px; } #sL [aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; } #sL [aria-pressed=true]::before { content: '⭐'; margin-inline-end: 5px; }
 .was { margin: 2px 0 0; } .calc { background: var(--soft); border-radius: 16px; padding: 12px 14px; } .calc label { margin: 0 0 10px; } .calc table { width: 100%; background: #fff; table-layout: fixed; } .calc th, .calc td { padding: 9px 2px; text-align: center; font-size: 14px; } .calc td { font-weight: 800; font-size: 15.5px; } .calc .note { margin: 8px 0 0; } .job span small { display: block; } #gC { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 12px; } #gC .btn { padding: 8px 4px; font-size: 14.5px; line-height: 1.3; } #gC small { display: block; font-size: 16px; font-weight: 700; } .hist { font-size: 14.5px; margin: 0; } .hist b, .hist span { display: block; }
 .tip { min-height: 24px; margin: 2px 0 14px; font-size: 15px; font-weight: 600; } #jb { font-size: 14.5px; margin-bottom: 18px; } #jb th, #jb td { padding: 9px 4px; } #jb tbody th { text-align: start; overflow-wrap: anywhere; } .up { color: #14532a; font-weight: 700; } .down { color: var(--bad); font-weight: 700; }
 .job { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line); padding: 7px 0; } .job b { flex: 1; overflow-wrap: anywhere; } .job small { display: block; color: var(--muted); font-weight: 400; font-size: 14px; } .job .btn { min-height: 44px; padding: 4px 10px; font-size: 14px; }
@@ -67,6 +70,7 @@ label { display: block; font-size: 15px; font-weight: 600; margin-bottom: 10px; 
   <p class="err" id="fE" role="alert"></p>
   <div class="acts"><button class="btn main" id="fS" type="button">שמירה</button><button class="btn" value="x">ביטול</button></div>
 </form></dialog>
+<dialog id="sDlg"><form method="dialog" novalidate><h2>אילו מוצרים חשוב לבדוק?</h2><div id="sL" role="group" aria-label="מוצרים חשובים"></div><p class="err" id="sE" role="alert"></p><div class="acts"><button class="btn main" id="sS" type="button">שמירה</button><button class="btn" value="x">ביטול</button></div></form></dialog>
 <dialog id="gDlg"><form method="dialog" novalidate>
   <h2 id="gT"></h2>
   <label><span id="gL"></span><input id="gN" inputmode="text" maxlength="6" autocomplete="off" dir="ltr" placeholder="12:30"></label>
@@ -256,17 +260,60 @@ function send(what) {
 // ---------- how long the jobs take, from the stopwatch in the clock ----------
 let combo = '', whom = '', dot = -1;
 const paceOf = (s, u) => HOURS.clockText(s) + (u === 'kg' ? ' ל־10 ק״ג' : ' לארגז'), signed = c => c == null ? '–' : c < 0 ? `<span class="up">מהיר ב־${-c}%</span>` : c > 0 ? `<span class="down">איטי ב־${c}%</span>` : 'אותו דבר';
-const times = () => (get('hoursTasks', []) || []).filter(e => e.q > 0 && e.s > 0 && e.w !== HOURS.GOAL), jobOf = k => { const [p, a, u] = k.split('|'); return { p, a, u }; }, goalsOf = k => HOURS.goals(get('hoursTasks', []), jobOf(k));
+const raw = () => get('hoursTasks', []) || [], times = () => HOURS.real(raw()), jobOf = k => { const [p, a, u] = k.split('|'); return { p, a, u }; }, goalsOf = k => HOURS.goals(raw(), jobOf(k)), stars = () => HOURS.starred(raw());
+// ---------- a whole day: everything that was timed, or only the products that matter ----------
+let scope = 'day', only = null, day = '';
+const hrs = s => dur(Math.round(s / 60)), diff = c => c == null ? '–' : c < 0 ? `מהיר ב־${-c}%` : c > 0 ? `איטי ב־${c}%` : 'בדיוק כצפוי', unit = u => u === 'kg' ? 'ק״ג' : 'ארגזים';
+const dayName = d => (d === ymd(new Date()) ? 'היום, ' : '') + 'יום ' + DAYS[new Date(d + 'T00:00:00').getDay()] + ' ' + dm(d);
+const PART = { one: 'לבד', more: 'ביחד', early: 'לפני 10:00', mid: 'בין 10:00 ל־13:00', late: 'אחרי 13:00', big: 'כמות גדולה בבת אחת', small: 'כמות קטנה' }, ASK = { men: 'לבד או ביחד?', hour: 'באיזו שעה?', big: 'הרבה בבת אחת או מעט?' };
+function daily() {
+  const star = stars(), use = only === null ? star.length > 0 : only, list = use ? star : null, all = times().filter(e => !list || list.includes(e.p)), today = ymd(new Date()), dates = [...new Set(all.map(e => e.date))].sort();
+  if (!day || day > today) day = dates.includes(today) ? today : dates[dates.length - 1] || today;
+  const r = HOURS.daySum(raw(), day, list), before = dates.filter(d => d < day).pop(), after = dates.find(d => d > day), loss = r.jobs.filter(j => j.want && j.s - j.want >= 300).sort((a, z) => (z.s - z.want) - (a.s - a.want))[0], won = r.jobs.filter(j => j.want && j.want - j.s >= 300).sort((a, z) => (z.want - z.s) - (a.want - a.s))[0];
+  const clock = data().list.filter(e => e.kind === 'work' && e.date === day).reduce((a, e) => a + HOURS.live(e), 0) * 60, part = clock ? Math.round(r.s / clock * 100) : 0;
+  const pick = `<div class="seg two" id="who"><button type="button" data-only="0" class="${use ? '' : 'on'}" aria-pressed="${!use}">הכול</button><button type="button" data-only="1" class="${use ? 'on' : ''}" aria-pressed="${use}">⭐ החשובים${star.length ? ` (${star.length})` : ''}</button></div>${use ? `<div class="stars"><span>${star.length ? star.map(esc).join(', ') : 'עוד לא בחרת מוצרים חשובים.'}</span><button class="btn" type="button" data-stars>בחירה</button></div>` : ''}`;
+  if (use && !star.length) return pick + '<p class="note">בוחרים את המוצרים שחשוב לבדוק. הסיכום יהיה רק עליהם, והם יסומנו בכוכב בסטופר.</p>';
+  const nav = `<div class="nav"><button class="btn" type="button" data-day="${before || ''}" aria-label="היום הקודם שנמדד"${before ? '' : ' disabled'}>›</button><h2>${dayName(day)}</h2><button class="btn" type="button" data-day="${after || ''}" aria-label="היום הבא שנמדד"${after ? '' : ' disabled'}>‹</button></div>`;
+  if (!r.jobs.length) return pick + nav + '<p class="note">ביום הזה לא נמדד זמן' + (use ? ' למוצרים החשובים.' : '.') + '</p>';
+  const c = r.change, W = HOURS.ways(raw(), today, list);
+  return pick + nav + `<div class="quota"><div class="l free"><small>זמן העבודה שנמדד</small><b>${hrs(r.s)}</b><small>שעות, של כל העובדים יחד</small></div><div class="l${c == null ? ' free' : c > 0 ? ' over' : ''}"><small>מול הצפוי</small><b class="t">${c == null ? 'אין עדיין למה להשוות' : diff(c)}</b><small>${c == null ? 'קובעים יעד ב"לפי מוצר"' : `היה צפוי ${hrs(r.want)}${r.got < r.s - 30 ? ', לקח ' + hrs(r.got) : ''}`}</small></div></div>
+    ${!use && clock && part <= 100 ? `<p class="note was">לפי השעון עבדו ${hrs(clock)} שעות${day === today ? ' עד עכשיו' : ''}. נמדדו ${part}% מהן.</p>` : ''}
+    ${loss || won ? `<p class="find">${loss ? `<span>הכי הרבה זמן מעל הצפוי: <b>${esc(loss.p)}, ${esc(loss.a)}</b>, עוד ${hrs(loss.s - loss.want)} שעות.</span>` : ''}${won ? `<span>הכי הרבה זמן נחסך: <b>${esc(won.p)}, ${esc(won.a)}</b>, ${hrs(won.want - won.s)} שעות.</span>` : ''}</p>` : ''}
+    <table id="dj"><thead><tr><th scope="col">עבודה</th><th scope="col">זמן</th><th scope="col">מול הצפוי</th></tr></thead><tbody>${r.jobs.map(j => `<tr><th scope="row"><button type="button" data-job="${esc([j.p, j.a, j.u].join('|'))}">${esc(j.p)}, ${esc(j.a)}</button><small>${j.q} ${unit(j.u)}, ${paceOf(j.v, j.u)}</small></th><td>${hrs(j.s)}</td><td>${j.want ? signed(Math.round((j.s / j.want - 1) * 100)) + `<small>${j.goal ? 'מול היעד' : 'מול הממוצע'}</small>` : '–'}</td></tr>`).join('')}</tbody><tfoot><tr><th scope="row">סה״כ</th><td>${hrs(r.s)}</td><td>${c == null ? '–' : signed(c)}</td></tr></tfoot></table>
+    <button class="btn main wide" type="button" data-send>שליחת סיכום היום בוואטסאפ</button>
+    <h3>מה עובד הכי טוב?</h3><p class="note">6 השבועות האחרונים${use ? ', במוצרים החשובים' : ', בכל המוצרים'}. כל מדידה מושווית לממוצע של אותה עבודה.</p>
+    ${W.map(x => `<div class="way"><small>${ASK[x.id]}</small>${!x.n ? '<span>צריך עוד מדידות כדי להשוות.</span>' : x.diff < 3 ? '<span>אין הבדל ברור.</span>' : `<b>${PART[x.best.t]}: מהיר ב־${x.diff}%</b><span>לעומת ${PART[x.worst.t]} (${x.best.n} מדידות מול ${x.worst.n})${x.id === 'men' ? ', לכל עובד' : ''}</span>`}</div>`).join('')}
+    <p class="note">זה רמז ולא הוכחה. כדאי לנסות שבוע בדרך המהירה ולראות אם זה נשאר.</p>`;
+}
+function daySend() {
+  const use = only === null ? stars().length > 0 : only, r = HOURS.daySum(raw(), day, use ? stars() : null);
+  const x = [`*סיכום עבודה, ${dayName(day).replace('היום, ', '')}${use ? ', המוצרים החשובים' : ''}*`, `זמן שנמדד: ${hrs(r.s)} שעות` + (r.change == null ? '' : `, ${diff(r.change)}${r.change ? ' מהצפוי' : ''}`), '', ...r.jobs.map(j => `${j.p}, ${j.a}: ${j.q} ${unit(j.u)} ב־${hrs(j.s)}` + (j.want ? ` (${diff(Math.round((j.s / j.want - 1) * 100))})` : ''))];
+  window.open('https://wa.me/?text=' + encodeURIComponent(x.join('\n')), '_blank', 'noopener');
+}
+// the products that matter: marked ones are kept in the branch like a time
+let chosen = [];
+function openStars() {
+  chosen = stars(); const names = [...new Set(chosen.concat(times().map(e => e.p), HOURS.PRODUCTS))];
+  $('sL').innerHTML = names.map(n => `<button class="btn" type="button" data-n="${esc(n)}" aria-pressed="${chosen.includes(n)}">${esc(n)}</button>`).join(''); $('sE').textContent = ''; $('sDlg').showModal();
+}
+$('sL').onclick = e => { const b = e.target.closest('button'); if (!b) return; const n = b.dataset.n, on = !chosen.includes(n); chosen = on ? chosen.concat(n) : chosen.filter(x => x !== n); b.setAttribute('aria-pressed', on); };
+$('sS').onclick = () => {
+  const d = new Date(), all = raw(), have = stars(), off = all.filter(e => e.w === HOURS.STAR && !chosen.includes(e.p)), add = chosen.filter(n => !have.includes(n)).map(n => ({ id: 't' + Array.from(crypto.getRandomValues(new Uint8Array(9)), x => x.toString(16).padStart(2, '0')).join(''), w: HOURS.STAR, date: ymd(d), at: p2(d.getHours()) + ':' + p2(d.getMinutes()), p: n, a: 'חשוב', q: 1, u: 'kg', s: 2 }));
+  if (!put('hoursTasks', all.filter(e => !off.includes(e)).concat(add))) { $('sE').textContent = 'השמירה נכשלה: אין מקום פנוי במכשיר.'; return; }
+  if (linked() && (off.length || add.length)) { HOURS.queue([...off.map(e => ({ op: 'taskdel', id: e.id })), ...add.map(e => ({ op: 'task', e }))]); sync(); } $('sDlg').close(); only = chosen.length > 0; day = ''; render();
+};
+$('sDlg').querySelector('form').onsubmit = e => { if (!e.submitter || e.submitter.value !== 'x') { e.preventDefault(); $('sS').click(); } };
 function renderTasks() {
-  const all = times(), today = ymd(new Date()), el = $('tasks');
-  if (!all.length) { el.innerHTML = '<p class="note">עוד לא נמדדו זמנים. העובד פותח את השעון, בוחר "סטופר", מוצר, פעולה וכמות, ולוחץ "התחלה".</p>'; return; }
+  const all = times(), today = ymd(new Date()), el = $('tasks'), tabs = `<div class="seg two" id="scope"><button type="button" data-s="day" class="${scope === 'day' ? 'on' : ''}" aria-pressed="${scope === 'day'}">סיכום יום</button><button type="button" data-s="job" class="${scope === 'job' ? 'on' : ''}" aria-pressed="${scope === 'job'}">לפי מוצר</button></div>`;
+  if (!all.length) { el.innerHTML = '<p class="note">עוד לא נמדדו זמנים. העובד פותח את השעון, בוחר "סטופר", מוצר, פעולה וכמות, ולוחץ "התחלה".</p><button class="btn wide" type="button" data-stars>⭐ בחירת המוצרים החשובים</button>'; return; }
+  if (scope === 'day') { el.innerHTML = tabs + daily(); return; }
   const id = e => [e.p, e.a, e.u].join('|'), count = {}; all.forEach(e => { count[id(e)] = (count[id(e)] || 0) + 1; });
-  const ids = Object.keys(count).sort((a, b) => count[b] - count[a]); if (!count[combo]) combo = ids[0];
+  const star = stars(), ids = Object.keys(count).sort((a, b) => star.includes(jobOf(b).p) - star.includes(jobOf(a).p) || count[b] - count[a]); if (!count[combo]) combo = ids[0];
   const job = all.filter(e => id(e) === combo), people = [...new Set(job.map(e => e.w))].sort(); if (whom && !people.includes(whom)) whom = '';
   const list = job.filter(e => !whom || e.w === whom), u = list[0].u, tr = HOURS.trend(list, today), per = u === 'kg' ? 'ל־10 ק״ג' : 'לארגז', gs = goalsOf(combo), goal = HOURS.goalOn(gs, today), ever = gs.some(g => g.v > 0);
   const fresh = l => l.filter(e => e.date >= HOURS.addDays(today, -13)), cur = goal ? [{ date: '', v: goal }] : [], now = HOURS.versus(fresh(list), cur), c = now.change; // the averages are measured against today's target, so a change shows at once
   const was = tr.change == null ? '' : tr.change < 0 ? `מהיר ב־${-tr.change}% מ־14 הימים שלפני (היה ${HOURS.clockText(tr.was)})` : tr.change > 0 ? `איטי ב־${tr.change}% מ־14 הימים שלפני (היה ${HOURS.clockText(tr.was)})` : 'אותו קצב כמו ב־14 הימים שלפני';
-  el.innerHTML = `<div class="pick"><label>עבודה<select id="kJ">${ids.map(k => { const [p, a, x] = k.split('|'); return `<option value="${esc(k)}"${k === combo ? ' selected' : ''}>${esc(p)}, ${esc(a)} (${x === 'kg' ? 'ק״ג' : 'ארגזים'}, ${count[k]})</option>`; }).join('')}</select></label><label>עובד<select id="kW"><option value="">כולם</option>${people.map(w => `<option${w === whom ? ' selected' : ''}>${esc(w)}</option>`).join('')}</select></label></div>
+  el.innerHTML = tabs + `<div class="pick"><label>עבודה<select id="kJ">${ids.map(k => { const [p, a, x] = k.split('|'); return `<option value="${esc(k)}"${k === combo ? ' selected' : ''}>${star.includes(p) ? '⭐ ' : ''}${esc(p)}, ${esc(a)} (${x === 'kg' ? 'ק״ג' : 'ארגזים'}, ${count[k]})</option>`; }).join('')}</select></label><label>עובד<select id="kW"><option value="">כולם</option>${people.map(w => `<option${w === whom ? ' selected' : ''}>${esc(w)}</option>`).join('')}</select></label></div>
     <div class="quota"><button type="button" class="q" data-goal><small>הזמן שאני מצפה לו</small>${goal ? `<b>${HOURS.clockText(goal)}</b><small>דקות ${per}. לחיצה לשינוי</small>` : '<b class="t">קביעת יעד</b><small>כמה זמן העבודה אמורה לקחת</small>'}</button>
     <div class="l${c == null ? ' free' : c > 0 ? ' over' : ''}"><small>הממוצע ב־14 הימים האחרונים</small><b>${tr.n ? HOURS.clockText(tr.now) : '–'}</b><small>${c == null ? `דקות ${per}` : `${c < 0 ? `מהיר ב־${-c}% מהיעד` : c > 0 ? `איטי ב־${c}% מהיעד` : 'בדיוק ביעד'}<br>${now.met} מתוך ${now.n} בתוך היעד`}</small></div></div>${was ? `<p class="note was">${was}</p>` : ''}
     ${calcHtml(u, goal || (tr.n ? tr.now : HOURS.pace(list)), goal)}
@@ -324,17 +371,18 @@ $('gDlg').querySelector('form').onsubmit = e => { if (!e.submitter || e.submitte
 $('tasks').oninput = e => { if (e.target.id !== 'kQ') return; const c = e.target.closest('.calc'); calcQ[c.dataset.u] = e.target.value; $('kR').innerHTML = calcCells(c.dataset.u, Number(c.dataset.v)); };
 $('tasks').onchange = e => { if (e.target.id === 'kJ') { combo = e.target.value; whom = ''; } else if (e.target.id === 'kW') whom = e.target.value; renderTasks(); };
 $('tasks').onclick = e => {
-  if (e.target.closest('[data-goal]')) { openGoal(); return; }
+  if (e.target.closest('[data-goal]')) { openGoal(); return; } if (e.target.closest('[data-stars]')) { openStars(); return; } if (e.target.closest('[data-send]')) { daySend(); return; }
+  const n = e.target.closest('#scope button, #who button, [data-day], [data-job]'); if (n) { const d = n.dataset; if (d.s) scope = d.s; else if (d.only) { only = d.only === '1'; day = ''; } else if (d.job) { scope = 'job'; combo = d.job; whom = ''; window.scrollTo(0, 0); } else if (d.day) day = d.day; renderTasks(); return; }
   const g = e.target.closest('.hit'), b = e.target.closest('[data-del]'); if (g) tipFor(Number(g.dataset.i)); if (!b || !confirm('למחוק את המדידה הזאת? אי אפשר להחזיר אותה.')) return;
   put('hoursTasks', (get('hoursTasks', []) || []).filter(x => x.id !== b.dataset.del)); if (linked()) { HOURS.queue([{ op: 'taskdel', id: b.dataset.del }]); sync(); } renderTasks();
 };
 async function sync() {
   if (!linked()) return; const d = await HOURS.sync();
   state = d.ok ? '✓' : d.error === 'bad key' ? 'הקישור לסניף הוחלף, צריך קישור חדש.' : d.error === 'offline' ? 'אין אינטרנט. מה שרואים כאן הוא מהעדכון האחרון.' : 'הגיליון לא ענה, ננסה שוב.';
-  if (!$('dlg').open && !$('qDlg').open && !$('gDlg').open && (document.activeElement || {}).id !== 'kQ') render();
+  if (!$('dlg').open && !$('qDlg').open && !$('gDlg').open && !$('sDlg').open && (document.activeElement || {}).id !== 'kQ') render();
 }
 render(); sync(); setInterval(() => { if (!document.hidden) sync(); }, 60000); addEventListener('online', sync);
-addEventListener('storage', () => { if (!$('dlg').open && !$('qDlg').open && !$('gDlg').open) render(); });
+addEventListener('storage', () => { if (!$('dlg').open && !$('qDlg').open && !$('gDlg').open && !$('sDlg').open) render(); });
 addEventListener('pageshow', e => { if (e.persisted) { render(); sync(); } }); document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); sync(); } });
 </script>
 </body>
